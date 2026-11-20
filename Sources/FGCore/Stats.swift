@@ -49,7 +49,6 @@ public struct StatsSnapshot: Codable {
     public var timelineResets = 0
     public var networkFramesLost = 0
     public var decodeErrors = 0
-    public var displayTicksWithoutFrame = 0
     public var queueDepth = 0
     public var targetDelayMs = 0.0
     public var jitterMarginMs = 0.0
@@ -63,6 +62,11 @@ public struct StatsSnapshot: Codable {
     public var decodeMs = Series([])
     public var arrivalIntervalMs = Series([])
     public var distinctIntervalMs = Series([])
+    public var displayTickMs = Series([])
+    /// How long before its display time the presenter is asked for a frame.
+    public var presentLeadMs = Series([])
+    /// Confirmed display time minus the time the frame was aimed at.
+    public var presentErrorMs = Series([])
     public init() {}
 }
 
@@ -168,6 +172,9 @@ public final class PipelineStats {
         s.decodeMs = Series(series["decode", default: []])
         s.arrivalIntervalMs = Series(series["arrival", default: []])
         s.distinctIntervalMs = Series(series["distinctInterval", default: []])
+        s.displayTickMs = Series(series["tick", default: []])
+        s.presentLeadMs = Series(series["lead", default: []])
+        s.presentErrorMs = Series(series["presentError", default: []])
         return s
     }
 }

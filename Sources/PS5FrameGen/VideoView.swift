@@ -1,0 +1,175 @@
+import AppKit
+import CoreVideo
+import FGCore
+import Metal
+import QuartzCore
+import SwiftUI
+
+/// Draws the pipeline's frames with Metal. Each display refresh it asks the pipeline which frame is due,
+/// and it records when the display actually showed each frame, which is the only timing reported as "presented".
+final class VideoView: NSView {
+    private let pipeline: FramePipeline
+    private let device: MTLDevice
+    private let commands: MTLCommandQueue
+    private var state: MTLRenderPipelineState!
+    private var cache: CVMetalTextureCache?
+    private let metalLayer = CAMetalLayer()
+    private var link: CADisplayLink?
+    private var renderThread: Thread?
+    private var lastBuffer: CVPixelBuffer?
+    private var needsRedraw = false
+    private var lastTarget = 0.0
+    private var refreshInterval = 1.0 / 60
+
+    init(pipeline: FramePipeline) {
+        self.pipeline = pipeline
+        device = MTLCreateSystemDefaultDevice()!
+        commands = device.makeCommandQueue()!
+        super.init(frame: .zero)
+        wantsLayer = true
+        metalLayer.device = device
+        metalLayer.pixelFormat = .bgra8Unorm
+        metalLayer.framebufferOnly = true
+        metalLayer.colorspace = CGColorSpace(name: CGColorSpace.itur_709)
+        metalLayer.backgroundColor = NSColor.black.cgColor
+        metalLayer.maximumDrawableCount = 3
+        metalLayer.displaySyncEnabled = true
+        CVMetalTextureCacheCreate(nil, nil, device, nil, &cache)
+        let library = try! device.makeLibrary(source: Self.shader, options: nil)
+        let d = MTLRenderPipelineDescriptor()
+        d.vertexFunction = library.makeFunction(name: "vertexMain")
+        d.fragmentFunction = library.makeFunction(name: "fragmentMain")
+        d.colorAttachments[0].pixelFormat = .bgra8Unorm
+        state = try! device.makeRenderPipelineState(descriptor: d)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func makeBackingLayer() -> CALayer { metalLayer }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        link?.invalidate()
+        link = nil
+        renderThread?.cancel()
+        guard window != nil else { return }
+        resizeDrawable()
+        // The display link runs on its own thread so interface work on the main thread can never delay a frame.
+        // (CAMetalDisplayLink was measured here at a fixed 41.6 ms lead before display, so drawables are requested directly instead.)
+        let l = displayLink(target: self, selector: #selector(tick(_:)))
+        let hz = Float(window?.screen?.maximumFramesPerSecond ?? 60)
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: hz, maximum: hz, preferred: hz)
+        link = l
+        let t = Thread {
+            l.add(to: .current, forMode: .default)
+            while !Thread.current.isCancelled { RunLoop.current.run(mode: .default, before: .distantFuture) }
+        }
+        t.name = "video.present"
+        t.qualityOfService = .userInteractive
+        renderThread = t
+        t.start()
+    }
+
+    override func layout() { super.layout(); resizeDrawable() }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); resizeDrawable() }
+
+    private func resizeDrawable() {
+        let scale = window?.backingScaleFactor ?? 2
+        metalLayer.contentsScale = scale
+        let size = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
+        if metalLayer.drawableSize != size { metalLayer.drawableSize = size; needsRedraw = true }
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let delta = link.targetTimestamp - lastTarget
+        lastTarget = link.targetTimestamp
+        // Measured on this Mac: a drawable timed for the refresh after the link's target is shown one refresh after that, on every frame.
+        // Aiming two refreshes out gives exact 16.7 ms spacing; aiming closer made frames land one refresh late at random.
+        let target = link.targetTimestamp + 2 * refreshInterval
+        if delta > 1.0 / 400, delta < 1.0 / 20 {
+            // Callbacks can skip a refresh; the shortest recent spacing is the display's real interval.
+            refreshInterval = delta < refreshInterval * 1.2 ? delta : refreshInterval * 0.999 + delta * 0.001
+        }
+        let interval = refreshInterval
+        pipeline.stats.update { $0.displayRefreshHz = 1 / interval }
+        pipeline.stats.sample("tick", ms: delta * 1000)
+        pipeline.setPresentLead(target - Clock.now())
+        let frame = pipeline.dequeue(vsync: target, refreshInterval: interval)
+        if let frame { lastBuffer = frame.buffer }
+        guard frame != nil || needsRedraw, let buffer = lastBuffer else { return }
+        needsRedraw = false
+        guard let drawable = metalLayer.nextDrawable() else { return }
+        draw(buffer, frame: frame, drawable: drawable, target: target)
+    }
+
+    private func texture(_ pb: CVPixelBuffer, plane: Int, format: MTLPixelFormat) -> CVMetalTexture? {
+        guard let cache else { return nil }
+        var out: CVMetalTexture?
+        CVMetalTextureCacheCreateTextureFromImage(nil, cache, pb, nil, format, CVPixelBufferGetWidthOfPlane(pb, plane), CVPixelBufferGetHeightOfPlane(pb, plane), plane, &out)
+        return out
+    }
+
+    private func draw(_ pb: CVPixelBuffer, frame: ScheduledFrame?, drawable: CAMetalDrawable, target: Double) {
+        guard let luma = texture(pb, plane: 0, format: .r8Unorm), let chroma = texture(pb, plane: 1, format: .rg8Unorm),
+              let lt = CVMetalTextureGetTexture(luma), let ct = CVMetalTextureGetTexture(chroma),
+              let cb = commands.makeCommandBuffer() else { return }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        pass.colorAttachments[0].storeAction = .store
+        guard let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
+        // Fit the picture inside the drawable, keeping its aspect ratio.
+        let dw = Double(drawable.texture.width), dh = Double(drawable.texture.height)
+        let sw = Double(CVPixelBufferGetWidth(pb)), sh = Double(CVPixelBufferGetHeight(pb))
+        let fit = min(dw / sw, dh / sh)
+        var scale = SIMD2<Float>(Float(sw * fit / dw), Float(sh * fit / dh))
+        enc.setRenderPipelineState(state)
+        enc.setVertexBytes(&scale, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
+        enc.setFragmentTexture(lt, index: 0)
+        enc.setFragmentTexture(ct, index: 1)
+        enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        enc.endEncoding()
+        if let frame {
+            let stats = pipeline.stats
+            drawable.addPresentedHandler { d in
+                guard d.presentedTime > 0 else { return }
+                stats.presented(at: d.presentedTime, generated: frame.generated, arrival: frame.arrival)
+                let error = d.presentedTime - target
+                stats.sample("presentError", ms: error * 1000)
+
+            }
+            stats.submitted(at: Clock.now(), generated: frame.generated)
+        }
+        cb.addCompletedHandler { _ in _ = (luma, chroma, pb) }
+        cb.present(drawable, atTime: target - 1.3 * refreshInterval)
+        cb.commit()
+    }
+
+    private static let shader = """
+    #include <metal_stdlib>
+    using namespace metal;
+    struct VOut { float4 position [[position]]; float2 uv; };
+    vertex VOut vertexMain(uint vid [[vertex_id]], constant float2 &scale [[buffer(0)]]) {
+        float2 p = float2(vid & 1 ? 1.0 : -1.0, vid & 2 ? -1.0 : 1.0);
+        VOut o;
+        o.position = float4(p * scale, 0, 1);
+        o.uv = float2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+        return o;
+    }
+    // BT.709 video-range YCbCr to RGB.
+    fragment float4 fragmentMain(VOut in [[stage_in]], texture2d<float> luma [[texture(0)]], texture2d<float> chroma [[texture(1)]]) {
+        constexpr sampler s(filter::linear, address::clamp_to_edge);
+        float y = (luma.sample(s, in.uv).r - 16.0 / 255.0) * (255.0 / 219.0);
+        float2 c = (chroma.sample(s, in.uv).rg - 128.0 / 255.0) * (255.0 / 224.0);
+        float3 rgb = float3(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x);
+        return float4(saturate(rgb), 1);
+    }
+    """
+}
+
+struct VideoSurface: NSViewRepresentable {
+    let pipeline: FramePipeline
+    func makeNSView(context: Context) -> VideoView { VideoView(pipeline: pipeline) }
+    func updateNSView(_ nsView: VideoView, context: Context) {}
+}

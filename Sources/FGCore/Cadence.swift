@@ -97,13 +97,14 @@ public final class CadenceDetector {
     private var last: LumaSignature?
     private var scores: [Float] = []
     private var flags: [Bool] = []
+    private var recentMotion: [Float] = []
     private let window = 120
     private let floorThreshold: Float = 0.25
     private let ceilThreshold: Float = 3.0
 
     public init() {}
 
-    public func reset() { last = nil; scores.removeAll(); flags.removeAll(); pattern = .unknown; threshold = floorThreshold }
+    public func reset() { last = nil; scores.removeAll(); flags.removeAll(); recentMotion.removeAll(); pattern = .unknown; threshold = floorThreshold }
 
     public func classify(_ pb: CVPixelBuffer) -> FrameVerdict {
         let sig = LumaSignature(pb)
@@ -120,7 +121,15 @@ public final class CadenceDetector {
         // With an established alternating cadence, lean toward the expected class so a noisy repeat or a slow-moving new frame is not misread.
         if pattern == .half, let lastFlag = flags.last { thr *= lastFlag ? 1.6 : 0.6 }
         let distinct = score > thr
-        let cut = distinct && ((d.mad > 14 && d.histogramDistance > 0.30 && d.changedFraction > 0.45) || d.mad > 48)
+        // A cut changes the brightness distribution or jumps far above the motion seen just before it; a pan does neither.
+        let typical = recentMotion.isEmpty ? 0 : recentMotion.sorted()[recentMotion.count / 2]
+        let cut = distinct && ((d.mad > 14 && d.histogramDistance > 0.18 && d.changedFraction > 0.4)
+            || (recentMotion.count >= 8 && d.mad > 18 && d.changedFraction > 0.45 && d.mad > 1.8 * typical)
+            || d.mad > 48)
+        if distinct, !cut {
+            recentMotion.append(d.mad)
+            if recentMotion.count > 30 { recentMotion.removeFirst() }
+        }
         flags.append(distinct)
         if flags.count > window { flags.removeFirst() }
         updatePattern()

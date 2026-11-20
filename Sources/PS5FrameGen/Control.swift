@@ -1,0 +1,105 @@
+import CoreVideo
+import FGCore
+import Foundation
+
+extension AppModel {
+    private nonisolated func onMain<T>(_ body: @MainActor () -> T) -> T {
+        if Thread.isMainThread { return MainActor.assumeIsolated(body) }
+        return DispatchQueue.main.sync { MainActor.assumeIsolated(body) }
+    }
+
+    private nonisolated func encode<T: Encodable>(_ v: T) -> Any {
+        (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(v))) ?? [:]
+    }
+
+    /// Handles one control request. Runs on the control connection's thread.
+    nonisolated func handle(_ req: [String: Any], client: Int) -> [String: Any] {
+        func fail(_ m: String) -> [String: Any] { ["ok": false, "error": m] }
+        func int(_ k: String, _ d: Int) -> Int { (req[k] as? NSNumber)?.intValue ?? d }
+        func double(_ k: String) -> Double? { (req[k] as? NSNumber)?.doubleValue }
+        func runSteps(_ steps: [SyntheticStep]) -> [String: Any] {
+            do { return ["ok": true, "duration_ms": try mixer.run(steps, owner: client)] }
+            catch { return fail("\(error)") }
+        }
+        guard let cmd = req["cmd"] as? String else { return fail("missing cmd") }
+        switch cmd {
+        case "status":
+            let (phase, detail, console, enhancement, rtt, hw, profile) = onMain { () -> (String, String, String, Bool, Double, Bool, Any) in
+                var detail = ""
+                if case .failed(let m) = self.phase { detail = m }
+                if case .connecting(let m) = self.phase { detail = m }
+                let name: String
+                switch self.phase {
+                case .needsSetup: name = "needs_setup"
+                case .ready: name = "ready"
+                case .connecting: name = "connecting"
+                case .streaming: name = "streaming"
+                case .fixture: name = "fixture"
+                case .failed: name = "failed"
+                }
+                return (name, detail, self.credentials.console?.nickname ?? "", self.enhancement, self.rttMs, self.hardwareDecode, self.encode(self.profile))
+            }
+            return ["ok": true, "phase": phase, "detail": detail, "console": console, "enhancement": enhancement, "round_trip_ms": rtt,
+                    "hardware_decode": hw, "stream_profile": profile, "input": encode(mixer.status), "audio": encode(audio.snapshot)]
+        case "stats":
+            return ["ok": true, "stats": encode(pipeline.stats.snapshot()), "audio": encode(audio.snapshot)]
+        case "reset_stats":
+            pipeline.stats.reset()
+            return ["ok": true]
+        case "enhance":
+            guard let on = req["on"] as? Bool else { return fail("enhance needs on: true|false") }
+            onMain { self.setEnhancement(on) }
+            return ["ok": true, "enhancement": on]
+        case "set":
+            if let s = double("inference_scale") { onMain { self.setInferenceScale(s) } }
+            if let m = req["muted"] as? Bool { onMain { self.muted = m } }
+            return ["ok": true]
+        case "connect":
+            onMain { self.connect() }
+            return ["ok": true]
+        case "disconnect":
+            onMain { self.disconnect() }
+            return ["ok": true]
+        case "press":
+            guard let buttons = req["buttons"] as? [String], !buttons.isEmpty else { return fail("press needs buttons: [names]") }
+            return runSteps([SyntheticStep(durationMs: int("ms", 100), buttons: buttons)])
+        case "stick":
+            guard let side = req["side"] as? String else { return fail("stick needs side: left|right") }
+            return runSteps([SyntheticStep(durationMs: int("ms", 200), stick: side, x: double("x") ?? 0, y: double("y") ?? 0)])
+        case "trigger":
+            guard let side = req["side"] as? String else { return fail("trigger needs side: l2|r2") }
+            return runSteps([SyntheticStep(durationMs: int("ms", 200), trigger: side, value: double("value") ?? 1)])
+        case "sequence":
+            guard let raw = req["steps"], let data = try? JSONSerialization.data(withJSONObject: raw), let steps = try? JSONDecoder().decode([SyntheticStep].self, from: data), !steps.isEmpty
+            else { return fail("sequence needs steps: [{at_ms, ms, buttons | stick,x,y | trigger,value}]") }
+            return runSteps(steps)
+        case "release_all":
+            mixer.releaseAll()
+            return ["ok": true]
+        case "estop":
+            mixer.emergencyStop()
+            return ["ok": true, "emergency_stop": true]
+        case "resume":
+            mixer.resume()
+            return ["ok": true, "emergency_stop": false]
+        case "capture":
+            let which = req["which"] as? String ?? "source"
+            guard let pb = which == "presented" ? pipeline.latestPresented : pipeline.latestSource else { return fail("no frame yet") }
+            let stamp = Int(Date().timeIntervalSince1970 * 1000)
+            let path = (req["path"] as? String).map { NSString(string: $0).expandingTildeInPath } ?? ControlPath.directory.appendingPathComponent("captures/\(which)-\(stamp).png").path
+            guard ImageExport.writePNG(pb, to: URL(fileURLWithPath: path)) else { return fail("could not write \(path)") }
+            return ["ok": true, "path": path, "width": CVPixelBufferGetWidth(pb), "height": CVPixelBufferGetHeight(pb), "which": which]
+        case "fixture":
+            guard let name = req["name"] as? String else { return fail("fixture needs name") }
+            let dir = NSString(string: req["dir"] as? String ?? "fixtures").expandingTildeInPath
+            let loop = req["loop"] as? Bool ?? true
+            if let error = onMain({ self.startFixture(directory: dir, name: name, loop: loop) }) { return fail(error) }
+            return ["ok": true]
+        case "fixture_stop":
+            onMain { self.stopFixture() }
+            return ["ok": true]
+        default:
+            return fail("unknown cmd \(cmd)")
+        }
+    }
+}

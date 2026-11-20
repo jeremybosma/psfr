@@ -42,6 +42,7 @@ public final class FramePipeline {
     private var generation = 0
 
     private var lastPresentTick: Double?
+    private var presentLead = 0.0
     private var latestSourceBuffer: CVPixelBuffer?
     private var latestPresentedBuffer: CVPixelBuffer?
 
@@ -135,7 +136,8 @@ public final class FramePipeline {
         let jitters = offsets.map { $0.offset - minOffset }.sorted()
         let jitterMargin = min(0.025, max(0.001, jitters[min(jitters.count - 1, Int(Double(jitters.count) * 0.95))]))
         let interpolating = context.arrival - lastInterpolationGap < 1.0
-        let wanted = (interpolating ? period + interpolationEstimate : 0) + jitterMargin + 0.002
+        lock.lock(); let lead = presentLead; lock.unlock()
+        let wanted = (interpolating ? period + interpolationEstimate : 0) + jitterMargin + lead + 0.002
         delay = reset ? wanted : delay + min(0.002, max(-0.0005, wanted - delay))
         let target = media + minOffset + delay
 
@@ -235,6 +237,15 @@ public final class FramePipeline {
     }
 
     // MARK: Presentation
+
+    /// How far ahead of its display time the presenter must pick a frame. A generated frame has to be ready this early, so it is part of the delay budget.
+    public func setPresentLead(_ seconds: Double) {
+        lock.lock()
+        let v = min(0.05, max(0, seconds))
+        presentLead = v > presentLead ? v : presentLead * 0.995 + v * 0.005
+        lock.unlock()
+        stats.sample("lead", ms: seconds * 1000)
+    }
 
     /// Returns the frame to show at the display refresh that will be visible at `vsync`, or nil to keep the current picture.
     public func dequeue(vsync: Double, refreshInterval: Double) -> ScheduledFrame? {
