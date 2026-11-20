@@ -1,0 +1,263 @@
+import CoreVideo
+import Foundation
+
+public struct ScheduledFrame {
+    public let buffer: CVPixelBuffer
+    /// Host time at which the frame should reach the display.
+    public let target: Double
+    public let generated: Bool
+    /// Arrival time of the source frame this picture came from (the newer one for a generated frame).
+    public let arrival: Double
+    public let serial: Int
+}
+
+/// Turns decoded stream frames into a paced queue of frames to present:
+/// repeats are recognised, missing in-between frames are generated, and every frame gets a display deadline.
+public final class FramePipeline {
+    public let stats = PipelineStats()
+    public var onVerdict: ((Int, FrameVerdict) -> Void)?
+
+    private let lock = NSLock()
+    private var queue: [ScheduledFrame] = []
+    private var serial = 0
+    private var enhancement: Bool
+    private var outputFPS: Double
+    private var inferenceScale: Double
+    private let maxQueue = 6
+
+    private let ingestLock = NSLock()
+    private let detector = CadenceDetector()
+    private var offsets: [(arrival: Double, offset: Double)] = []
+    private var previous: (buffer: CVPixelBuffer, media: Double, target: Double, index: Int)?
+    private var delay = 0.0
+    private var lastInterpolationGap = 0.0
+    private var lastRealEnqueue = 0.0
+    private var interpolationEstimate = 0.012
+    private var recentInterpolation: [Double] = []
+
+    private var interpolator: VTInterpolator?
+    private var interpolatorPending = false
+    private var jobs: AsyncStream<Job>.Continuation?
+    private var pendingJobs = 0
+    private var generation = 0
+
+    private var lastPresentTick: Double?
+    private var latestSourceBuffer: CVPixelBuffer?
+    private var latestPresentedBuffer: CVPixelBuffer?
+
+    private struct Job { let previous: CVPixelBuffer; let current: CVPixelBuffer; let target: Double; let arrival: Double; let generation: Int }
+
+    public init(enhancement: Bool = true, outputFPS: Double = 60, inferenceScale: Double = 1) {
+        self.enhancement = enhancement; self.outputFPS = outputFPS; self.inferenceScale = inferenceScale
+        stats.update { $0.enhancement = enhancement; $0.targetFPS = outputFPS }
+        let stream = AsyncStream<Job> { self.jobs = $0 }
+        Task.detached(priority: .userInitiated) { [weak self] in
+            for await job in stream { await self?.run(job) }
+        }
+    }
+
+    deinit { jobs?.finish() }
+
+    public var isEnhancementOn: Bool { lock.lock(); defer { lock.unlock() }; return enhancement }
+    public var latestSource: CVPixelBuffer? { lock.lock(); defer { lock.unlock() }; return latestSourceBuffer }
+    public var latestPresented: CVPixelBuffer? { lock.lock(); defer { lock.unlock() }; return latestPresentedBuffer }
+
+    public func setEnhancement(_ on: Bool) {
+        lock.lock()
+        let changed = enhancement != on
+        enhancement = on
+        if changed { queue.removeAll(); generation += 1; lastPresentTick = nil }
+        lock.unlock()
+        if changed { resetTimeline(countReset: false) }
+        stats.update { $0.enhancement = on }
+    }
+
+    public func setInferenceScale(_ scale: Double) {
+        ingestLock.lock(); inferenceScale = scale; interpolator = nil; ingestLock.unlock()
+    }
+
+    /// Clears all history after a stream discontinuity, so nothing is interpolated across it and no stale frame is shown.
+    public func discontinuity() {
+        lock.lock(); queue.removeAll(); generation += 1; lastPresentTick = nil; lock.unlock()
+        ingestLock.lock(); detector.reset(); ingestLock.unlock()
+        resetTimeline(countReset: true)
+    }
+
+    private func resetTimeline(countReset: Bool) {
+        ingestLock.lock()
+        offsets.removeAll(); previous = nil
+        interpolator?.resetHistory()
+        ingestLock.unlock()
+        if countReset { stats.update { $0.timelineResets += 1 } }
+    }
+
+    // MARK: Ingest
+
+    public func ingest(_ buffer: CVPixelBuffer, context: FrameContext) {
+        ingestLock.lock(); defer { ingestLock.unlock() }
+        let t0 = Clock.now()
+        let verdict = detector.classify(buffer)
+        stats.sample("cadence", ms: (Clock.now() - t0) * 1000)
+        stats.received(at: context.arrival, distinct: verdict.distinct)
+        onVerdict?(context.index, verdict)
+        let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
+        lock.lock(); latestSourceBuffer = buffer; let enhance = enhancement; lock.unlock()
+        stats.update { $0.width = width; $0.height = height; $0.cadencePattern = self.detector.pattern.rawValue; $0.cadenceThreshold = Double(self.detector.threshold) }
+
+        guard enhance else {
+            enqueue(buffer, target: context.arrival, generated: false, arrival: context.arrival)
+            return
+        }
+        prepareInterpolator(width: width, height: height)
+        guard verdict.distinct else {
+            // A long run of "repeats" still refreshes the picture, so a misread slow fade can never freeze the image.
+            if context.arrival - lastRealEnqueue > 0.25 {
+                lastRealEnqueue = context.arrival
+                enqueue(buffer, target: context.arrival + delay, generated: false, arrival: context.arrival)
+            }
+            return
+        }
+
+        let period = 1 / outputFPS
+        let media = Double(context.index) / context.streamFPS
+        let offset = context.arrival - media
+        var reset = offsets.isEmpty
+        if let minOffset = offsets.map({ $0.offset }).min(), abs(offset - minOffset) > 0.12 { reset = true }
+        if let p = previous, context.index <= p.index { reset = true }
+        if reset {
+            offsets.removeAll(); previous = nil
+            if detector.pattern != .native { lastInterpolationGap = context.arrival }
+            stats.update { $0.timelineResets += 1 }
+        }
+        offsets.append((context.arrival, offset))
+        offsets.removeAll { $0.arrival < context.arrival - 1.5 }
+        let minOffset = offsets.map { $0.offset }.min()!
+        let jitters = offsets.map { $0.offset - minOffset }.sorted()
+        let jitterMargin = min(0.025, max(0.001, jitters[min(jitters.count - 1, Int(Double(jitters.count) * 0.95))]))
+        let interpolating = context.arrival - lastInterpolationGap < 1.0
+        let wanted = (interpolating ? period + interpolationEstimate : 0) + jitterMargin + 0.002
+        delay = reset ? wanted : delay + min(0.002, max(-0.0005, wanted - delay))
+        let target = media + minOffset + delay
+
+        if verdict.sceneCut {
+            stats.update { $0.sceneCuts += 1 }
+            interpolator?.resetHistory()
+        } else if let p = previous {
+            let gap = Int(((media - p.media) / period).rounded())
+            if gap >= 2, gap <= 4 {
+                lastInterpolationGap = context.arrival
+                submit(Job(previous: p.buffer, current: buffer, target: target - period, arrival: context.arrival, generation: currentGeneration()))
+            } else if gap > 4 {
+                interpolator?.resetHistory()
+            }
+        }
+        lastRealEnqueue = context.arrival
+        enqueue(buffer, target: target, generated: false, arrival: context.arrival)
+        previous = (buffer, media, target, context.index)
+        let d = delay
+        stats.update { $0.targetDelayMs = d * 1000; $0.jitterMarginMs = jitterMargin * 1000 }
+    }
+
+    private func currentGeneration() -> Int { lock.lock(); defer { lock.unlock() }; return generation }
+
+    private func prepareInterpolator(width: Int, height: Int) {
+        if let i = interpolator, i.width == width, i.height == height { return }
+        guard !interpolatorPending else { return }
+        interpolatorPending = true
+        let scale = inferenceScale
+        // Model loading can take longer than a frame, so it never runs on the decode path.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let made = try? VTInterpolator(width: width, height: height, inferenceScale: scale)
+            guard let self else { return }
+            self.ingestLock.lock()
+            self.interpolator = made
+            self.interpolatorPending = made == nil
+            self.ingestLock.unlock()
+            self.stats.update {
+                $0.interpolator = made == nil ? "unavailable" : "VTLowLatencyFrameInterpolation"
+                $0.inferenceWidth = made?.inferenceWidth ?? 0; $0.inferenceHeight = made?.inferenceHeight ?? 0
+            }
+        }
+    }
+
+    private func submit(_ job: Job) {
+        guard interpolator != nil else { return }
+        lock.lock()
+        let busy = pendingJobs >= 2
+        if !busy { pendingJobs += 1 }
+        lock.unlock()
+        // A backlog means generation cannot keep up; skipping keeps delay bounded.
+        if busy { stats.update { $0.generatedFailed += 1 }; return }
+        jobs?.yield(job)
+    }
+
+    private func run(_ job: Job) async {
+        defer { jobFinished() }
+        guard let engine = currentEngine(), job.generation == currentGeneration() else { return }
+        let start = Clock.now()
+        if start > job.target + 0.5 / outputFPS { stats.update { $0.generatedLate += 1; $0.generatedFailed += 1 }; return }
+        do {
+            let out = try await engine.interpolate(previous: job.previous, current: job.current)
+            let done = Clock.now()
+            let ms = (done - start) * 1000
+            stats.generated(at: done, ms: ms, late: done > job.target)
+            recordInterpolation(seconds: ms / 1000)
+            guard job.generation == currentGeneration() else { return }
+            enqueue(out, target: job.target, generated: true, arrival: job.arrival)
+        } catch {
+            stats.update { $0.generatedFailed += 1 }
+        }
+    }
+
+    private func jobFinished() { lock.lock(); pendingJobs -= 1; lock.unlock() }
+
+    private func currentEngine() -> VTInterpolator? { ingestLock.lock(); defer { ingestLock.unlock() }; return interpolator }
+
+    private func recordInterpolation(seconds: Double) {
+        ingestLock.lock(); defer { ingestLock.unlock() }
+        recentInterpolation.append(seconds)
+        if recentInterpolation.count > 60 { recentInterpolation.removeFirst() }
+        let sorted = recentInterpolation.sorted()
+        interpolationEstimate = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))] + 0.0015
+    }
+
+    private func enqueue(_ buffer: CVPixelBuffer, target: Double, generated: Bool, arrival: Double) {
+        lock.lock(); defer { lock.unlock() }
+        serial += 1
+        let f = ScheduledFrame(buffer: buffer, target: target, generated: generated, arrival: arrival, serial: serial)
+        let i = queue.firstIndex { $0.target > target } ?? queue.count
+        queue.insert(f, at: i)
+        if queue.count > maxQueue {
+            let drop = queue.count - 2
+            queue.removeFirst(drop)
+            stats.update { $0.droppedOverflow += drop }
+        }
+    }
+
+    // MARK: Presentation
+
+    /// Returns the frame to show at the display refresh that will be visible at `vsync`, or nil to keep the current picture.
+    public func dequeue(vsync: Double, refreshInterval: Double) -> ScheduledFrame? {
+        lock.lock(); defer { lock.unlock() }
+        var dropped = 0
+        while queue.count >= 2, queue[1].target <= vsync + 0.25 * refreshInterval { queue.removeFirst(); dropped += 1 }
+        if dropped > 0 { stats.update { $0.droppedLate += dropped } }
+        guard let head = queue.first else {
+            stats.update { $0.queueDepth = 0 }
+            return nil
+        }
+        let ticksPerFrame = enhancement ? max(1, Int((1 / outputFPS / refreshInterval).rounded())) : 1
+        let ticksSince = lastPresentTick.map { Int(((vsync - $0) / refreshInterval).rounded()) } ?? Int.max
+        let lateness = vsync - head.target
+        // Staying exactly on cadence gets a little slack, so a deadline drifting across a refresh boundary costs one hiccup rather than a run of them.
+        let slack = ticksSince == ticksPerFrame ? 0.6 : 0.5
+        let due = (ticksSince >= ticksPerFrame && lateness >= -slack * refreshInterval) || (ticksSince >= 1 && lateness > 0.9 * refreshInterval)
+        let depth = queue.count
+        stats.update { $0.queueDepth = depth }
+        guard due else { return nil }
+        queue.removeFirst()
+        lastPresentTick = vsync
+        latestPresentedBuffer = head.buffer
+        return head
+    }
+}
