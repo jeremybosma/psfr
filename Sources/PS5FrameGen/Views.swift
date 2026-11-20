@@ -129,6 +129,11 @@ struct DiagnosticsView: View {
                 row("Generated", "\(fps(s.generatedFPS)) FPS")
                 row("Generation time", "\(ms(s.interpolationMs.p50)) (p95 \(ms(s.interpolationMs.p95)))")
                 row("Generated too late / skipped", "\(s.generatedLate) / \(s.generatedFailed)")
+                Picker("Pacing", selection: Binding(get: { model.pacing }, set: { model.setPacing($0) })) {
+                    Text("Smooth").tag(Pacing.smooth)
+                    Text("Responsive").tag(Pacing.responsive)
+                }
+                .help("Smooth waits out more network jitter for even motion. Responsive cuts delay and shows more frames late on an uneven network.")
                 Picker("Inference", selection: Binding(get: { model.inferenceScale }, set: { model.setInferenceScale($0) })) {
                     Text("Full resolution").tag(1.0)
                     Text("2/3 (faster, softer)").tag(0.6667)

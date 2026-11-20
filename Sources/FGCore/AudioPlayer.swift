@@ -102,23 +102,26 @@ public final class AudioPlayer {
         }
         smoothedFill += (Double(filled) - smoothedFill) * 0.02
         // Clock drift between console and Mac is absorbed one sample frame at a time, which is inaudible.
-        var skip = 0
-        let slack = rate * 0.012
-        if smoothedFill > Double(targetFrames) + slack, filled > frames + 1 { skip = 1; status.framesDropped += 1 }
-        else if smoothedFill < Double(targetFrames) - slack { skip = -1; status.framesInserted += 1 }
+        // The further the buffer is from its target, the more often one frame is skipped or repeated: at most 1 in 64 (about 1.5%).
+        let error = smoothedFill - Double(targetFrames)
+        let slack = rate * 0.008
+        let every = abs(error) > 4 * slack ? 64 : (abs(error) > slack ? 256 : 0)
+        let direction = error > 0 ? 1 : -1
         let gain: Float = muted ? 0 : 1.0 / 32768
         var produced = 0
         while produced < frames, filled > 0 {
             let l = ring[readIndex], r = channels > 1 ? ring[readIndex + 1] : l
             left[produced] = Float(l) * gain; right[produced] = Float(r) * gain
             produced += 1
-            if skip == -1, produced == 1, produced < frames {
+            let correct = every > 0 && produced % every == 0
+            if correct, direction < 0, produced < frames {
                 left[produced] = Float(l) * gain; right[produced] = Float(r) * gain
                 produced += 1
+                status.framesInserted += 1
             }
             readIndex = (readIndex + channels) % ring.count
             filled -= 1
-            if skip == 1, produced == 1, filled > 0 { readIndex = (readIndex + channels) % ring.count; filled -= 1 }
+            if correct, direction > 0, filled > 0 { readIndex = (readIndex + channels) % ring.count; filled -= 1; status.framesDropped += 1 }
         }
         if produced < frames {
             for i in produced..<frames { left[i] = 0; right[i] = 0 }

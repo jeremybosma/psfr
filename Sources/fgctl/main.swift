@@ -9,6 +9,7 @@ fgctl: control the running PS5 Frame Gen player
   fgctl status                               connection, controller, audio state
   fgctl stats                                performance measurements
   fgctl reset-stats
+  fgctl trace [N]                            the last N received frames: arrival time, verdict, encoded size
   fgctl connect | disconnect
   fgctl discover [ADDRESS]                   look for consoles on the network
   fgctl enhance on|off                       frame generation
@@ -18,9 +19,10 @@ fgctl: control the running PS5 Frame Gen player
   fgctl sequence FILE|-                      timed steps as JSON: [{"at_ms":0,"ms":300,"stick":"right","x":0.6,"y":0}, ...]
   fgctl release                              release all synthetic input now
   fgctl estop | resume                       latch synthetic input off / allow it again
-  fgctl capture [PATH] [source|presented]    save the current frame as PNG
+  fgctl capture [PATH] [source|presented|generated]
+                                             save the current frame as PNG; "generated" saves previous | generated | next
   fgctl fixture NAME [DIR] | fixture-stop    play an offline test pattern
-  fgctl set inference-scale S | set muted true|false
+  fgctl set inference-scale S | set muted true|false | set pacing smooth|responsive
   fgctl raw '{"cmd":"status"}'               send one JSON request
 
 Buttons: \(PadButton.allCases.map { $0.rawValue }.joined(separator: " "))
@@ -41,6 +43,7 @@ case "discover":
     request = ["cmd": "discover"]
     if let h = arg(0) { request["host"] = h }
 case "reset-stats": request = ["cmd": "reset_stats"]
+case "trace": request = ["cmd": "trace", "count": Int(arg(0) ?? "240") ?? 240]
 case "release": request = ["cmd": "release_all"]
 case "fixture-stop": request = ["cmd": "fixture_stop"]
 case "enhance":
@@ -71,6 +74,7 @@ case "set":
     request = ["cmd": "set"]
     if key == "inference-scale" { request["inference_scale"] = Double(value) ?? 1 }
     if key == "muted" { request["muted"] = value == "true" }
+    if key == "pacing" { request["pacing"] = value }
 case "raw":
     guard let json = arg(0), let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { die("usage: fgctl raw '{\"cmd\":...}'") }
     request = obj

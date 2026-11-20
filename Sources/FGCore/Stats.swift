@@ -3,13 +3,15 @@ import Foundation
 /// A bounded series of samples with percentile summaries.
 public struct Series: Codable {
     public var count = 0
-    public var mean = 0.0, p50 = 0.0, p95 = 0.0, p99 = 0.0, max = 0.0, min = 0.0
+    public var mean = 0.0, p50 = 0.0, p80 = 0.0, p90 = 0.0, p95 = 0.0, p99 = 0.0, max = 0.0, min = 0.0
     public init(_ v: [Double]) {
         guard !v.isEmpty else { return }
         let s = v.sorted()
         count = s.count
         mean = s.reduce(0, +) / Double(s.count)
         p50 = s[s.count / 2]
+        p80 = s[Swift.min(s.count - 1, Int(Double(s.count) * 0.80))]
+        p90 = s[Swift.min(s.count - 1, Int(Double(s.count) * 0.90))]
         p95 = s[Swift.min(s.count - 1, Int(Double(s.count) * 0.95))]
         p99 = s[Swift.min(s.count - 1, Int(Double(s.count) * 0.99))]
         max = s.last!; min = s.first!
@@ -24,6 +26,7 @@ public struct StatsSnapshot: Codable {
     public var width = 0, height = 0
     public var inferenceWidth = 0, inferenceHeight = 0
     public var interpolator = "none"
+    public var pacing = "smooth"
     public var cadencePattern = "unknown"
     public var cadenceThreshold = 0.0
     // Rates over the last second.
@@ -67,6 +70,8 @@ public struct StatsSnapshot: Codable {
     public var presentLeadMs = Series([])
     /// Confirmed display time minus the time the frame was aimed at.
     public var presentErrorMs = Series([])
+    /// How much later than the steadiest recent delivery each new picture arrived.
+    public var arrivalJitterMs = Series([])
     public init() {}
 }
 
@@ -90,7 +95,7 @@ public final class PipelineStats {
         snap.enhancement = keepStatic.enhancement; snap.targetFPS = keepStatic.targetFPS
         snap.displayRefreshHz = keepStatic.displayRefreshHz; snap.width = keepStatic.width; snap.height = keepStatic.height
         snap.inferenceWidth = keepStatic.inferenceWidth; snap.inferenceHeight = keepStatic.inferenceHeight
-        snap.interpolator = keepStatic.interpolator
+        snap.interpolator = keepStatic.interpolator; snap.pacing = keepStatic.pacing
         events.removeAll(); series.removeAll(); lastPresented = nil; lastArrival = nil; lastDistinct = nil
         start = Clock.now()
     }
@@ -175,6 +180,7 @@ public final class PipelineStats {
         s.displayTickMs = Series(series["tick", default: []])
         s.presentLeadMs = Series(series["lead", default: []])
         s.presentErrorMs = Series(series["presentError", default: []])
+        s.arrivalJitterMs = Series(series["jitter", default: []])
         return s
     }
 }

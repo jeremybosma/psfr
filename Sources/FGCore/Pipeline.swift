@@ -11,6 +11,14 @@ public struct ScheduledFrame {
     public let serial: Int
 }
 
+/// How much network jitter the pacer absorbs before a frame counts as late.
+public enum Pacing: String, Codable {
+    /// Covers 95% of measured arrival jitter, up to 25 ms: the most even motion.
+    case smooth
+    /// Covers the median jitter, up to 8 ms: less delay, more frames shown late on an uneven network.
+    case responsive
+}
+
 /// Turns decoded stream frames into a paced queue of frames to present:
 /// repeats are recognised, missing in-between frames are generated, and every frame gets a display deadline.
 public final class FramePipeline {
@@ -23,6 +31,7 @@ public final class FramePipeline {
     private var enhancement: Bool
     private var outputFPS: Double
     private var inferenceScale: Double
+    private var pacing = Pacing.smooth
     private let maxQueue = 6
 
     private let ingestLock = NSLock()
@@ -45,6 +54,8 @@ public final class FramePipeline {
     private var presentLead = 0.0
     private var latestSourceBuffer: CVPixelBuffer?
     private var latestPresentedBuffer: CVPixelBuffer?
+    private var latestGeneratedSet: [CVPixelBuffer] = []
+    private var traceRing: [[String: Any]] = []
 
     private struct Job { let previous: CVPixelBuffer; let current: CVPixelBuffer; let target: Double; let arrival: Double; let generation: Int }
 
@@ -62,6 +73,10 @@ public final class FramePipeline {
     public var isEnhancementOn: Bool { lock.lock(); defer { lock.unlock() }; return enhancement }
     public var latestSource: CVPixelBuffer? { lock.lock(); defer { lock.unlock() }; return latestSourceBuffer }
     public var latestPresented: CVPixelBuffer? { lock.lock(); defer { lock.unlock() }; return latestPresentedBuffer }
+    /// The last frames received, oldest first: arrival time, stream index, verdict, and encoded size.
+    public var trace: [[String: Any]] { lock.lock(); defer { lock.unlock() }; return traceRing }
+    /// The most recent generated frame between the two real frames it was made from: [previous, generated, current].
+    public var latestGenerated: [CVPixelBuffer] { lock.lock(); defer { lock.unlock() }; return latestGeneratedSet }
 
     public func setEnhancement(_ on: Bool) {
         lock.lock()
@@ -72,6 +87,8 @@ public final class FramePipeline {
         if changed { resetTimeline(countReset: false) }
         stats.update { $0.enhancement = on }
     }
+
+    public func setPacing(_ p: Pacing) { ingestLock.lock(); pacing = p; ingestLock.unlock(); stats.update { $0.pacing = p.rawValue } }
 
     public func setInferenceScale(_ scale: Double) {
         ingestLock.lock(); inferenceScale = scale; interpolator = nil; ingestLock.unlock()
@@ -101,6 +118,11 @@ public final class FramePipeline {
         stats.sample("cadence", ms: (Clock.now() - t0) * 1000)
         stats.received(at: context.arrival, distinct: verdict.distinct)
         onVerdict?(context.index, verdict)
+        lock.lock()
+        traceRing.append(["t_ms": (context.arrival * 1000).rounded() , "index": context.index, "distinct": verdict.distinct, "cut": verdict.sceneCut, "bytes": context.encodedBytes,
+                          "score": Double(verdict.difference?.maxTile ?? -1), "mad": Double(verdict.difference?.mad ?? -1)])
+        if traceRing.count > 600 { traceRing.removeFirst() }
+        lock.unlock()
         let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
         lock.lock(); latestSourceBuffer = buffer; let enhance = enhancement; lock.unlock()
         stats.update { $0.width = width; $0.height = height; $0.cadencePattern = self.detector.pattern.rawValue; $0.cadenceThreshold = Double(self.detector.threshold) }
@@ -133,8 +155,10 @@ public final class FramePipeline {
         offsets.append((context.arrival, offset))
         offsets.removeAll { $0.arrival < context.arrival - 1.5 }
         let minOffset = offsets.map { $0.offset }.min()!
+        stats.sample("jitter", ms: (offset - minOffset) * 1000)
         let jitters = offsets.map { $0.offset - minOffset }.sorted()
-        let jitterMargin = min(0.025, max(0.001, jitters[min(jitters.count - 1, Int(Double(jitters.count) * 0.95))]))
+        let (percentile, cap) = pacing == .smooth ? (0.95, 0.025) : (0.5, 0.008)
+        let jitterMargin = min(cap, max(0.001, jitters[min(jitters.count - 1, Int(Double(jitters.count) * percentile))]))
         let interpolating = context.arrival - lastInterpolationGap < 1.0
         lock.lock(); let lead = presentLead; lock.unlock()
         let wanted = (interpolating ? period + interpolationEstimate : 0) + jitterMargin + lead + 0.002
@@ -205,11 +229,14 @@ public final class FramePipeline {
             stats.generated(at: done, ms: ms, late: done > job.target)
             recordInterpolation(seconds: ms / 1000)
             guard job.generation == currentGeneration() else { return }
+            setLatestGenerated([job.previous, out, job.current])
             enqueue(out, target: job.target, generated: true, arrival: job.arrival)
         } catch {
             stats.update { $0.generatedFailed += 1 }
         }
     }
+
+    private func setLatestGenerated(_ set: [CVPixelBuffer]) { lock.lock(); latestGeneratedSet = set; lock.unlock() }
 
     private func jobFinished() { lock.lock(); pendingJobs -= 1; lock.unlock() }
 

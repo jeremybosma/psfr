@@ -1,0 +1,79 @@
+[
+  {
+    "inferenceSize" : "1920x1080",
+    "interpolationMsMedian" : 10.158875025808811,
+    "interpolationMsP95" : 10.683875065296888,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 16,
+    "psnrBlend" : 22.24642894979144,
+    "psnrGenerated" : 35.579991572028014,
+    "psnrRepeatPrevious" : 20.570120559540026,
+    "source" : "synthetic lossless 1080p"
+  },
+  {
+    "inferenceSize" : "1280x720",
+    "interpolationMsMedian" : 6.042333319783211,
+    "interpolationMsP95" : 6.378000136464834,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 16,
+    "psnrBlend" : 22.24642894979144,
+    "psnrGenerated" : 30.258473643691545,
+    "psnrRepeatPrevious" : 20.570120559540026,
+    "source" : "synthetic lossless 1080p"
+  },
+  {
+    "inferenceSize" : "960x540",
+    "interpolationMsMedian" : 5.013041663914919,
+    "interpolationMsP95" : 5.168916657567024,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 16,
+    "psnrBlend" : 22.24642894979144,
+    "psnrGenerated" : 28.614366537336483,
+    "psnrRepeatPrevious" : 20.570120559540026,
+    "source" : "synthetic lossless 1080p"
+  },
+  {
+    "inferenceSize" : "1920x1080",
+    "interpolationMsMedian" : 10.130374692380428,
+    "interpolationMsP95" : 10.446916799992323,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 48,
+    "psnrBlend" : 22.68972277816538,
+    "psnrGenerated" : 32.70359326116611,
+    "psnrRepeatPrevious" : 20.373023283508353,
+    "source" : "synthetic lossless 1080p"
+  },
+  {
+    "inferenceSize" : "1280x720",
+    "interpolationMsMedian" : 6.009624805301428,
+    "interpolationMsP95" : 6.461791694164276,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 48,
+    "psnrBlend" : 22.68972277816538,
+    "psnrGenerated" : 29.570642394893746,
+    "psnrRepeatPrevious" : 20.373023283508353,
+    "source" : "synthetic lossless 1080p"
+  },
+  {
+    "inferenceSize" : "960x540",
+    "interpolationMsMedian" : 4.974708426743746,
+    "interpolationMsP95" : 5.37716643884778,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 48,
+    "psnrBlend" : 22.68972277816538,
+    "psnrGenerated" : 28.4186407930937,
+    "psnrRepeatPrevious" : 20.373023283508353,
+    "source" : "synthetic lossless 1080p"
+  },
+  {
+    "inferenceSize" : "1920x1080",
+    "interpolationMsMedian" : 10.103916749358177,
+    "interpolationMsP95" : 10.471750050783157,
+    "pairs" : 40,
+    "panPixelsBetweenSources" : 16,
+    "psnrBlend" : 22.28551363033414,
+    "psnrGenerated" : 36.354830876234004,
+    "psnrRepeatPrevious" : 20.597335841793626,
+    "source" : "H.264 15 Mbit\/s decoded 1080p"
+  }
+]

@@ -44,6 +44,8 @@ extension AppModel {
                     "hardware_decode": hw, "stream_profile": profile, "input": encode(mixer.status), "audio": encode(audio.snapshot)]
         case "stats":
             return ["ok": true, "stats": encode(pipeline.stats.snapshot()), "audio": encode(audio.snapshot)]
+        case "trace":
+            return ["ok": true, "frames": Array(pipeline.trace.suffix(int("count", 240)))]
         case "reset_stats":
             pipeline.stats.reset()
             return ["ok": true]
@@ -54,6 +56,7 @@ extension AppModel {
         case "set":
             if let s = double("inference_scale") { onMain { self.setInferenceScale(s) } }
             if let m = req["muted"] as? Bool { onMain { self.muted = m } }
+            if let p = (req["pacing"] as? String).flatMap(Pacing.init(rawValue:)) { onMain { self.setPacing(p) } }
             return ["ok": true]
         case "connect":
             onMain { self.connect() }
@@ -85,6 +88,14 @@ extension AppModel {
             return ["ok": true, "emergency_stop": false]
         case "capture":
             let which = req["which"] as? String ?? "source"
+            if which == "generated" {
+                // Previous real frame, generated frame, next real frame, side by side.
+                let set = pipeline.latestGenerated
+                guard set.count == 3, let image = ImageExport.sideBySide(set) else { return fail("no generated frame yet") }
+                let path = (req["path"] as? String).map { NSString(string: $0).expandingTildeInPath } ?? ControlPath.directory.appendingPathComponent("captures/generated-\(Int(Date().timeIntervalSince1970 * 1000)).png").path
+                guard ImageExport.writePNG(image, to: URL(fileURLWithPath: path)) else { return fail("could not write \(path)") }
+                return ["ok": true, "path": path, "which": which, "layout": "previous | generated | next"]
+            }
             guard let pb = which == "presented" ? pipeline.latestPresented : pipeline.latestSource else { return fail("no frame yet") }
             let stamp = Int(Date().timeIntervalSince1970 * 1000)
             let path = (req["path"] as? String).map { NSString(string: $0).expandingTildeInPath } ?? ControlPath.directory.appendingPathComponent("captures/\(which)-\(stamp).png").path
