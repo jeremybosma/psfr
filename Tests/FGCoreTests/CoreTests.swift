@@ -1,4 +1,173 @@
+import CoreVideo
 import XCTest
 @testable import FGCore
 
-final class CoreTests: XCTestCase {}
+final class CadenceTests: XCTestCase {
+    private func verdicts(_ ticks: [(scene: Int, tick: Int)]) -> (CadenceDetector, [FrameVerdict]) {
+        var scenes: [Int: FixtureScene] = [:]
+        let detector = CadenceDetector()
+        var out: [FrameVerdict] = []
+        for t in ticks {
+            let scene = scenes[t.scene] ?? FixtureScene(width: 640, height: 360, seed: UInt64(t.scene + 1), panPerTick: 4)
+            scenes[t.scene] = scene
+            out.append(detector.classify(scene.render(tick: t.tick)))
+        }
+        return (detector, out)
+    }
+
+    func testRepeatedFramesAreRecognisedInHalfRateStream() {
+        let (detector, v) = verdicts((0..<80).map { (0, $0 / 2 * 2) })
+        for i in 1..<80 { XCTAssertEqual(v[i].distinct, i % 2 == 0, "frame \(i)") }
+        XCTAssertEqual(detector.pattern, .half)
+    }
+
+    func testNativeRateStreamKeepsEveryFrame() {
+        let (detector, v) = verdicts((0..<60).map { (0, $0) })
+        XCTAssertTrue(v.allSatisfy { $0.distinct })
+        XCTAssertEqual(detector.pattern, .native)
+        XCTAssertFalse(v.dropFirst().contains { $0.sceneCut }, "a steady pan is not a cut")
+    }
+
+    func testStillSceneHasNoNewPictures() {
+        let (detector, v) = verdicts((0..<60).map { _ in (0, 10) })
+        XCTAssertFalse(v.dropFirst().contains { $0.distinct })
+        XCTAssertEqual(detector.pattern, .still)
+    }
+
+    func testCadenceChangeIsFollowed() {
+        let ticks = (0..<60).map { (0, $0 / 2 * 2) } + (60..<140).map { (0, $0) }
+        let (detector, v) = verdicts(ticks)
+        XCTAssertEqual(detector.pattern, .native)
+        XCTAssertTrue(v[100...].allSatisfy { $0.distinct })
+    }
+
+    func testSceneCutIsFlagged() {
+        let ticks = (0..<40).map { (0, $0) } + (40..<60).map { (1, $0) }
+        let (_, v) = verdicts(ticks)
+        XCTAssertTrue(v[40].sceneCut)
+        XCTAssertFalse(v[1..<40].contains { $0.sceneCut })
+        XCTAssertFalse(v[41...].contains { $0.sceneCut })
+    }
+}
+
+final class InputTests: XCTestCase {
+    private func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
+
+    func testEveryPressEndsByItself() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 80, buttons: ["cross"])], owner: 1)
+        wait(0.03)
+        XCTAssertEqual(m.status.state.buttons, PadButton.cross.mask)
+        wait(0.12)
+        XCTAssertEqual(m.status.state, .neutral)
+    }
+
+    func testSticksAndTriggers() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 200, stick: "right", x: 0.5, y: -1), SyntheticStep(durationMs: 200, trigger: "r2", value: 0.5)], owner: 1)
+        wait(0.03)
+        let s = m.status.state
+        XCTAssertEqual(s.rx, 16383); XCTAssertEqual(s.ry, -32767); XCTAssertEqual(s.r2, 127)
+    }
+
+    func testSequenceRunsStepsAtTheirTimes() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        let total = try m.run([SyntheticStep(atMs: 0, durationMs: 60, buttons: ["dpad_up"]), SyntheticStep(atMs: 120, durationMs: 60, buttons: ["dpad_down"])], owner: 1)
+        XCTAssertEqual(total, 180)
+        wait(0.03); XCTAssertEqual(m.status.buttons, ["dpad_up"])
+        wait(0.06); XCTAssertEqual(m.status.buttons, [])
+        wait(0.06); XCTAssertEqual(m.status.buttons, ["dpad_down"])
+        wait(0.08); XCTAssertEqual(m.status.buttons, [])
+    }
+
+    func testEmergencyStopLatchesUntilResume() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 5000, buttons: ["r1"])], owner: 1)
+        m.emergencyStop()
+        XCTAssertEqual(m.status.state, .neutral)
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50, buttons: ["r1"])], owner: 1))
+        m.resume()
+        XCTAssertNoThrow(try m.run([SyntheticStep(durationMs: 50, buttons: ["r1"])], owner: 1))
+    }
+
+    func testClientDisconnectReleasesItsInput() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 5000, stick: "left", x: 1, y: 0)], owner: 7)
+        wait(0.02)
+        XCTAssertNotEqual(m.status.state, .neutral)
+        m.ownerDisconnected(7)
+        XCTAssertEqual(m.status.state, .neutral)
+    }
+
+    func testStreamLossReleasesAndBlocks() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 5000, buttons: ["l1"])], owner: 1)
+        m.setStreamActive(false)
+        wait(0.02)
+        XCTAssertEqual(m.status.state, .neutral)
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50, buttons: ["l1"])], owner: 1))
+    }
+
+    func testPhysicalControllerTakesOver() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 5000, stick: "right", x: 1, y: 0)], owner: 1)
+        var pad = ControllerState(); pad.buttons = PadButton.circle.mask
+        m.setPhysical(pad, connected: true, name: "Test pad")
+        wait(0.02)
+        XCTAssertEqual(m.status.state, pad, "only the physical state is sent")
+        XCTAssertEqual(m.status.syntheticActions, 0)
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50, buttons: ["cross"])], owner: 1))
+    }
+
+    func testLimitsAndNamesAreChecked() {
+        let m = InputMixer(); m.setStreamActive(true)
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: InputMixer.maxActionMs + 1, buttons: ["cross"])], owner: 1))
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50, buttons: ["jump"])], owner: 1))
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50)], owner: 1))
+    }
+}
+
+final class PlumbingTests: XCTestCase {
+    func testNALSplitting() {
+        let bytes: [UInt8] = [0, 0, 0, 1, 0x67, 1, 2, 0, 0, 1, 0x68, 3, 0, 0, 0, 1, 0x65, 9, 9, 9]
+        let ranges = bytes.withUnsafeBufferPointer { splitNALUnits($0) }
+        XCTAssertEqual(ranges.map { Array(bytes[$0]) }, [[0x67, 1, 2], [0x68, 3], [0x65, 9, 9, 9]])
+    }
+
+    func testControlSocketRoundTripAndDisconnect() throws {
+        let path = NSTemporaryDirectory() + "fg-test-\(getpid()).sock"
+        let gone = expectation(description: "disconnect reported")
+        let server = ControlServer(path: path, handler: { req, _ in ["ok": true, "echo": req["cmd"] ?? ""] }, onDisconnect: { _ in gone.fulfill() })
+        try server.start()
+        do {
+            let client = try ControlClient(path: path)
+            XCTAssertEqual(try client.send(["cmd": "status"])["echo"] as? String, "status")
+        }
+        wait(for: [gone], timeout: 2)
+        server.stop()
+    }
+
+    func testPassThroughShowsNewestFrameAndCountsTheSkippedOne() {
+        let p = FramePipeline(enhancement: false)
+        let scene = FixtureScene(width: 640, height: 360)
+        let now = Clock.now()
+        p.ingest(scene.render(tick: 0), context: FrameContext(index: 0, streamFPS: 60, arrival: now, encodedBytes: 0))
+        p.ingest(scene.render(tick: 1), context: FrameContext(index: 1, streamFPS: 60, arrival: now + 0.004, encodedBytes: 0))
+        let f = p.dequeue(vsync: now + 0.02, refreshInterval: 1.0 / 120)
+        XCTAssertNotNil(f)
+        XCTAssertEqual(f?.arrival, now + 0.004)
+        XCTAssertEqual(p.stats.snapshot().droppedLate, 1)
+        XCTAssertNil(p.dequeue(vsync: now + 0.03, refreshInterval: 1.0 / 120))
+    }
+
+    func testQueueStaysBounded() {
+        let p = FramePipeline(enhancement: false)
+        let scene = FixtureScene(width: 640, height: 360)
+        let now = Clock.now()
+        for i in 0..<40 { p.ingest(scene.render(tick: i), context: FrameContext(index: i, streamFPS: 60, arrival: now + Double(i) / 60, encodedBytes: 0)) }
+        XCTAssertGreaterThan(p.stats.snapshot().droppedOverflow, 0)
+        var served = 0
+        while p.dequeue(vsync: now + 10, refreshInterval: 1.0 / 60) != nil { served += 1 }
+        XCTAssertLessThanOrEqual(served, 6)
+    }
+}

@@ -22,10 +22,10 @@ exec "$(dirname "$0")/python3" -m grpc_tools.protoc "$@"
 P
 chmod +x "$V/pyenv/bin/protoc"
 BREW="$(brew --prefix)"
-export PKG_CONFIG_PATH="$BREW/opt/curl/lib/pkgconfig:$BREW/opt/openssl@3/lib/pkgconfig:$BREW/lib/pkgconfig"
+export PKG_CONFIG_PATH="$BREW/opt/curl/lib/pkgconfig:$BREW/opt/openssl@4/lib/pkgconfig:$BREW/lib/pkgconfig"
 cmake -S "$V/chiaki-ng" -B "$V/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  -DCMAKE_PREFIX_PATH="$BREW/opt/curl;$BREW/opt/openssl@3;$BREW" \
+  -DCMAKE_PREFIX_PATH="$BREW/opt/curl;$BREW/opt/openssl@4;$BREW" \
   -DPROTOC="$V/pyenv/bin/protoc" -DPYTHON_EXECUTABLE="$V/pyenv/bin/python3" -DPython3_EXECUTABLE="$V/pyenv/bin/python3" \
   -DCHIAKI_ENABLE_GUI=OFF -DCHIAKI_ENABLE_CLI=OFF -DCHIAKI_ENABLE_TESTS=OFF \
   -DCHIAKI_ENABLE_SETSU=OFF -DCHIAKI_ENABLE_STEAMDECK_NATIVE=OFF -DCHIAKI_ENABLE_STEAM_SHORTCUT=OFF \

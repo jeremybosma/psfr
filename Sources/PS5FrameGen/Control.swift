@@ -1,5 +1,6 @@
 import CoreVideo
 import FGCore
+import FGRemote
 import Foundation
 
 extension AppModel {
@@ -95,6 +96,9 @@ extension AppModel {
             let loop = req["loop"] as? Bool ?? true
             if let error = onMain({ self.startFixture(directory: dir, name: name, loop: loop) }) { return fail(error) }
             return ["ok": true]
+        case "discover":
+            let hosts = ConsoleNetwork.discover(host: req["host"] as? String, timeoutMs: int("timeout_ms", 2000))
+            return ["ok": true, "consoles": hosts.map { ["address": $0.address, "name": $0.name, "ps5": $0.isPS5, "state": $0.state, "running_app": $0.runningApp] }]
         case "fixture_stop":
             onMain { self.stopFixture() }
             return ["ok": true]

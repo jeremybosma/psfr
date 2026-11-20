@@ -197,7 +197,10 @@ struct SetupView: View {
                 Text("This only reads your account number, which the console needs for pairing. Your password stays with Sony.").foregroundStyle(.secondary)
                 HStack {
                     Button(model.credentials.accountID == nil ? "Sign In…" : "Sign In Again…") { showLogin = true }
-                    TextField("or paste the redirect address", text: $pasted).textFieldStyle(.roundedBorder)
+                    Button("Sign In With Safari") { NSWorkspace.shared.open(PSNAccount.loginURL) }
+                }
+                HStack {
+                    TextField("If you used Safari: paste the address of the final \"redirect\" page", text: $pasted).textFieldStyle(.roundedBorder)
                     Button("Use") { resolve(pasted) }.disabled(pasted.isEmpty)
                 }
             }

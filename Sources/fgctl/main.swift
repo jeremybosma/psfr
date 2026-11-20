@@ -10,6 +10,7 @@ fgctl: control the running PS5 Frame Gen player
   fgctl stats                                performance measurements
   fgctl reset-stats
   fgctl connect | disconnect
+  fgctl discover [ADDRESS]                   look for consoles on the network
   fgctl enhance on|off                       frame generation
   fgctl press BUTTON[,BUTTON...] [MS]        press and release (default 100 ms, max 10000)
   fgctl stick left|right X Y [MS]            deflect a stick, -1...1, y positive is down (default 200 ms)
@@ -36,6 +37,9 @@ func arg(_ i: Int) -> String? { i < args.count ? args[i] : nil }
 var request: [String: Any]
 switch command {
 case "status", "stats", "connect", "disconnect", "estop", "resume": request = ["cmd": command]
+case "discover":
+    request = ["cmd": "discover"]
+    if let h = arg(0) { request["host"] = h }
 case "reset-stats": request = ["cmd": "reset_stats"]
 case "release": request = ["cmd": "release_all"]
 case "fixture-stop": request = ["cmd": "fixture_stop"]

@@ -14,7 +14,7 @@ let package = Package(
             linkerSettings: [
                 .unsafeFlags([
                     "-L\(vendor)/build/lib", "-L\(vendor)/build/third-party", "-L\(vendor)/build/third-party/nanopb",
-                    "-L\(brew)/opt/openssl@3/lib", "-L\(brew)/opt/curl/lib", "-L\(brew)/lib",
+                    "-L\(brew)/opt/openssl@4/lib", "-L\(brew)/opt/curl/lib", "-L\(brew)/lib",
                 ]),
                 .linkedLibrary("chiaki"), .linkedLibrary("jerasure"), .linkedLibrary("gf_complete"),
                 .linkedLibrary("protobuf-nanopb"), .linkedLibrary("opus"), .linkedLibrary("json-c"),
