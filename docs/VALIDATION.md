@@ -84,7 +84,7 @@ disconnect, stream loss, physical takeover, control socket, queue bounds.
 
 ### Baseline
 
-The session connected in about 2 s. Unmodified 1080p video displayed, 48 kHz stereo audio played, the
+The session connected in about 3 s. Unmodified 1080p video displayed, 48 kHz stereo audio played, the
 VideoToolbox decoder reported hardware acceleration (1.6 ms per frame), round trip to the console 4.5 ms.
 
 ### What the stream actually contains
@@ -155,7 +155,7 @@ generated, 20,279 confirmed on display (9,823 generated).
 - Per 30 s window: 51 to 59 frames confirmed per second, 2 to 12% of intervals off cadence.
 - 589 generated frames (6%) missed their slot and 328 were skipped, 356 frames dropped late, 169 stream frames
   lost on the network, 0 decode errors, 49 timeline resets after delivery stalls.
-- Audio stayed with the video: buffer within 20 ms of its target at 10 of 12 samples and never growing, but
+- Audio stayed with the video: buffer within 20 ms of its target at 9 of 12 samples and never growing, but
   there were 56 underruns (brief silences) and 17 resyncs in six minutes, all following network stalls.
 
 ## Not done, and limits
