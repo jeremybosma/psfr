@@ -15,14 +15,13 @@ final class SessionBox {
 @MainActor
 final class AppModel: ObservableObject {
     enum Phase: Equatable {
-        case needsSetup, ready, connecting(String), streaming, fixture(String), failed(String)
+        case needsSetup, ready, connecting(String), streaming, failed(String)
         var label: String {
             switch self {
             case .needsSetup: return "Not paired"
             case .ready: return "Ready"
             case .connecting(let m): return m
             case .streaming: return "Connected"
-            case .fixture(let n): return "Test pattern: \(n)"
             case .failed: return "Disconnected"
             }
         }
@@ -67,7 +66,6 @@ final class AppModel: ObservableObject {
     var keyboard: KeyboardPad?
     @Published var showKeys = false
     private var server: ControlServer?
-    private var fixture: (player: FixturePlayer, decoder: VideoDecoder)?
     private var timer: Timer?
 
     init() {
@@ -81,8 +79,6 @@ final class AppModel: ObservableObject {
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
         keyboard = KeyboardPad(mixer: mixer) { [weak self] in
-            // FG_TEST_KEYBOARD_ON_FIXTURE lets the focus rules be exercised without a console.
-            if case .fixture = self?.phase, ProcessInfo.processInfo.environment["FG_TEST_KEYBOARD_ON_FIXTURE"] != nil { return true }
             return self?.phase == .streaming
         }
         mixer.onState = { [box] state in box.get()?.setController(state) }
@@ -91,10 +87,7 @@ final class AppModel: ObservableObject {
         do { try s.start(); server = s } catch { note("Control socket unavailable: \(error.localizedDescription)") }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in Task { @MainActor in self?.refresh() } }
         let args = CommandLine.arguments
-        if let i = args.firstIndex(of: "--fixture"), i + 1 < args.count {
-            let dir = args.firstIndex(of: "--fixtures").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "fixtures"
-            DispatchQueue.main.async { _ = self.startFixture(directory: dir, name: args[i + 1], loop: true) }
-        } else if args.contains("--connect") {
+        if args.contains("--connect") {
             DispatchQueue.main.async { self.connect() }
         }
     }
@@ -175,14 +168,13 @@ final class AppModel: ObservableObject {
     }
 
     var isActive: Bool {
-        switch phase { case .streaming, .connecting, .fixture: return true; default: return false }
+        switch phase { case .streaming, .connecting: return true; default: return false }
     }
 
     // MARK: Live session
 
     func connect() {
         guard let console = credentials.console, let account = credentials.accountID, let tokens = credentials.psn else { showSetup = true; return }
-        stopFixture()
         guard box.get() == nil else { return }
         route = .none
         phase = .connecting("Looking for \(console.nickname) on this network…")
@@ -338,39 +330,8 @@ final class AppModel: ObservableObject {
     }
 
     func disconnect() {
-        stopFixture()
         teardown()
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
-    }
-
-    // MARK: Offline fixtures
-
-    func startFixture(directory: String, name: String, loop: Bool) -> String? {
-        teardown()
-        stopFixture()
-        do {
-            let player = try FixturePlayer(directory: URL(fileURLWithPath: directory), name: name)
-            let decoder = VideoDecoder(codec: player.manifest.codec)
-            let pipeline = pipeline
-            decoder.onFrame = { pb, ctx, ms in pipeline.stats.sample("decode", ms: ms); pipeline.ingest(pb, context: ctx) }
-            decoder.onError = { _ in pipeline.stats.update { $0.decodeErrors += 1 } }
-            player.loop = loop
-            player.onFinished = { [weak self] in Task { @MainActor in if case .fixture = self?.phase { self?.stopFixture(); self?.phase = .ready } } }
-            pipeline.discontinuity()
-            pipeline.stats.reset()
-            fixture = (player, decoder)
-            player.start(decoder: decoder)
-            phase = .fixture(name)
-            return nil
-        } catch {
-            return error.localizedDescription
-        }
-    }
-
-    func stopFixture() {
-        fixture?.player.stop()
-        fixture = nil
-        if case .fixture = phase { phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready }
     }
 
     func shutdown() {

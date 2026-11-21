@@ -1,6 +1,5 @@
 .build/
 vendor/
-fixtures/
 build/
 *.xcodeproj
 .DS_Store

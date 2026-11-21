@@ -10,7 +10,7 @@ Built for an Apple silicon Mac on macOS 27.
 
 > PSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games. All trademarks belong to their owners and are used here only to describe what the software works with.
 
-![The player showing a test stream](docs/images/player.png)
+![PSFR streaming GTA VI from a PS5 over the internet, frame generation on](docs/images/player.png)
 
 A generated frame (middle) between the two real frames it was made from, GTA VI over the internet:
 
@@ -69,7 +69,7 @@ flowchart LR
 Requirements: macOS 27, Xcode 27 command line tools, Homebrew.
 
 ```sh
-brew install cmake pkgconf ninja miniupnpc libevent curl opus json-c openssl@4 ffmpeg
+brew install cmake pkgconf ninja miniupnpc libevent curl opus json-c openssl@4
 ./scripts/build-chiaki.sh     # fetches chiaki-ng v1.10.1 (commit f30da0aa), applies patches/, builds libchiaki.a
 ./scripts/make-app.sh         # builds everything and assembles build/PSFR.app
 open "build/PSFR.app"
@@ -198,23 +198,6 @@ controller. It cannot get stuck:
 
 `fgctl status` reports `route` (`local` or `internet`). To keep libchiaki's full log of a connection attempt,
 start the app with `FG_SESSION_LOG=/path/to/file`; the file can contain addresses and session keys, so delete it afterwards.
-
-## Offline fixtures
-
-```sh
-.build/release/fgbench gen --fixtures fixtures           # encodes five deterministic test streams with ffmpeg
-.build/release/fgbench run --fixtures fixtures           # runs them through decode, cadence, generation, pacing
-.build/release/fgbench quality --fixtures fixtures --evidence evidence/offline
-.build/release/fgbench quality4                          # three generated frames per pair, as used for 120 FPS
-.build/release/fgbench upscale --image frame.png         # compares scaling methods on a 1080p picture
-.build/release/fgbench timing                            # generation time against job rhythm and GPU wake-up
-fgctl fixture dup30in60 fixtures                         # play one in the app, with real presentation timing
-```
-
-The fixtures are a moving synthetic city scene with a fixed HUD panel: true 60 FPS motion, 30 FPS content
-repeated into 60, a still scene, scene cuts, and an irregular stream with cadence changes, jitter, stalls,
-and lost frames. `quality` withholds every second frame of true 60 FPS motion, regenerates it, and compares
-it with the withheld original.
 
 ## Limits
 

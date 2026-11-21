@@ -8,7 +8,7 @@ swift build -c release
 APP="$ROOT/build/PSFR.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses"
-cp .build/release/PSFR .build/release/fgctl .build/release/fgbench "$APP/Contents/MacOS/"
+cp .build/release/PSFR .build/release/fgctl "$APP/Contents/MacOS/"
 cp LICENSE NOTICE.md "$APP/Contents/Resources/Licenses/" 2>/dev/null || true
 cp vendor/chiaki-ng/LICENSES/AGPL-3.0-only-OpenSSL.txt "$APP/Contents/Resources/Licenses/chiaki-ng-AGPL-3.0-only-OpenSSL.txt" 2>/dev/null || true
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"

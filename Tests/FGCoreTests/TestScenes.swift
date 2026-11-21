@@ -1,5 +1,6 @@
 import CoreVideo
 import Foundation
+@testable import FGCore
 
 public struct FixtureFrame: Codable {
     /// Position in the stream; a jump of more than one means frames were lost before this one.
@@ -185,75 +186,4 @@ public enum FixtureLibrary {
         }
         return FixtureManifest(name: name, width: width, height: height, streamFPS: 60, codec: .h264, frames: frames)
     }
-}
-
-/// Plays an encoded fixture (Annex-B elementary stream plus manifest) in real time into a decoder,
-/// following the manifest's delivery schedule, so the whole live path except the network is exercised.
-public final class FixturePlayer {
-    public let manifest: FixtureManifest
-    private let units: [Data]
-    private var thread: Thread?
-    private var stopped = false
-    public var loop = false
-    public var onFinished: (() -> Void)?
-
-    public init(directory: URL, name: String) throws {
-        manifest = try JSONDecoder().decode(FixtureManifest.self, from: Data(contentsOf: directory.appendingPathComponent(name + ".json")))
-        let data = try Data(contentsOf: directory.appendingPathComponent(name + ".h264"))
-        units = Self.splitAccessUnits(data)
-    }
-
-    /// Splits on access unit delimiters (the fixtures are encoded with aud=1).
-    static func splitAccessUnits(_ data: Data) -> [Data] {
-        var out: [Data] = []
-        data.withUnsafeBytes { raw in
-            let b = raw.bindMemory(to: UInt8.self)
-            var starts: [Int] = []
-            var i = 0
-            while i + 4 < b.count {
-                if b[i] == 0, b[i + 1] == 0, b[i + 2] == 1, b[i + 3] & 0x1f == 9 {
-                    starts.append(i > 0 && b[i - 1] == 0 ? i - 1 : i)
-                    i += 4
-                } else { i += 1 }
-            }
-            for (n, s) in starts.enumerated() {
-                let e = n + 1 < starts.count ? starts[n + 1] : b.count
-                out.append(Data(UnsafeBufferPointer(rebasing: b[s..<e])))
-            }
-        }
-        return out
-    }
-
-    public var frameCount: Int { min(units.count, manifest.frames.count) }
-
-    public func start(decoder: VideoDecoder) {
-        stopped = false
-        let t = Thread { [weak self] in
-            guard let self else { return }
-            var base = Clock.now() + 0.1
-            var indexBase = 0
-            repeat {
-                for i in 0..<self.frameCount {
-                    if self.stopped { return }
-                    let f = self.manifest.frames[i]
-                    let due = base + f.deliveryMs / 1000
-                    let wait = due - Clock.now()
-                    if wait > 0 { Thread.sleep(forTimeInterval: wait) }
-                    let arrival = Clock.now()
-                    self.units[i].withUnsafeBytes { raw in
-                        _ = decoder.decode(raw.bindMemory(to: UInt8.self), context: FrameContext(index: indexBase + f.streamIndex, streamFPS: self.manifest.streamFPS, arrival: arrival, encodedBytes: raw.count))
-                    }
-                }
-                let last = self.manifest.frames[self.frameCount - 1]
-                base += last.deliveryMs / 1000 + 1 / self.manifest.streamFPS
-                indexBase += last.streamIndex + 1
-            } while self.loop && !self.stopped
-            self.onFinished?()
-        }
-        t.qualityOfService = .userInteractive
-        thread = t
-        t.start()
-    }
-
-    public func stop() { stopped = true }
 }

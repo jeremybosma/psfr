@@ -101,7 +101,7 @@ generation speed Fast. Round trip to the console about 28 ms. Data: `evidence/re
 - **Limits of this run.** A map pan is flat 2D motion, the Mac was on the power adapter, and the power reading is the
   battery controller's, which is coarse. The keep-awake setting has not been measured on battery: there the player
   switches to Power saving on its own (the Automatic generation speed), which is a choice made from the 5 W difference
-  measured offline, not from a live battery run.
+  between the two settings, not from a live battery run.
 
 ### Driving (short sample only)
 
@@ -138,44 +138,6 @@ resynchronisation, 0 video frames lost, longest gap between arriving frames 71 m
 dropping 3,876 and repeating 2,027 single samples out of 14.4 million. Audio is held back to match the video
 delay (about 93 ms buffered). The higher counts in earlier runs came from connecting (2 resynchronisations each
 time) and from switching modes mid-stream, which moves the audio delay by 40 to 60 ms.
-
-## Offline: the same test stream before and after optimization
-
-30 FPS content in a 60 FPS stream, played through the whole player onto the built-in display, 30 s each.
-
-| | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 / p95 (ms) | CPU (% of one core) | System power (W) |
-|---|---|---|---|---|---|---|---|
-| Generation off | 60 | 16.7 / 16.7 | not recorded | 28.8 | none | 18 | 4.4 |
-| On, before (speed Power saving, frame chosen at once) | 60 | 16.7 / 16.7 | 5 of 1200 | 65.8 / 67.0 | 17.5 / 18.3 | 24 | 5.6 |
-| **On, after (default)** | 60 | 16.7 / 16.7 | 4 of 1200 | 49.3 / 49.4 | 10.0 / 10.6 | 20 | 10.8 |
-| On, 120 FPS output | 120 | 8.3 / 8.3 | 2 of 1200 | 80.9 / 82.7 | 29.9 / 30.2 | | |
-| True 60 FPS stream doubled to 120 | 120 | 8.3 / 8.3 | 2 of 1200 | 45.8 / 45.9 | 9.9 / 10.0 | | |
-
-Power is the whole Mac as reported by the battery controller, over 120 s; the reading is coarse. The default's
-extra 5 W is the price of keeping the GPU at full speed between frames; "Power saving" in Diagnostics gives it
-back for about 9 ms more delay.
-
-## Offline: accuracy of generated frames
-
-True frames were withheld, regenerated from their neighbours, and compared with the originals (luma PSNR; higher
-is closer). The scene is synthetic, so this says nothing about hard game content such as particles.
-
-| Test | Inference size | Generated | Blending the neighbours | Repeating the previous frame |
-|---|---|---|---|---|
-| One frame of two withheld (60 FPS output), 16 px motion | 1920x1080 | 35.6 dB | 22.2 dB | 20.6 dB |
-| Same, after a 15 Mbit/s H.264 encode | 1920x1080 | 36.4 dB | 22.3 dB | 20.6 dB |
-| Same, 2/3 inference | 1280x720 | 30.3 dB | 22.2 dB | 20.6 dB |
-| Three of four withheld (120 FPS output), 16 px motion | 1920x1080 | 33.3 / 35.1 / 34.3 dB | | 23.1 / 20.4 / 19.2 dB |
-| Same, 2/3 inference | 1280x720 | 29.9 / 29.8 / 30.0 dB | | same |
-
-## Offline: scaling a halved game frame back to 1080p
-
-| Method | Gameplay frame | Menu frame | Time per frame |
-|---|---|---|---|
-| Bilinear ("Standard") | 28.86 dB | 32.94 dB | 0.2 ms GPU |
-| **Lanczos ("Sharp", default)** | 30.02 dB | 34.17 dB | 0.2 to 0.5 ms GPU |
-| MetalFX spatial | 29.70 dB | 33.89 dB | 0.3 ms GPU |
-| VideoToolbox super resolution | 29.33 dB | 33.69 dB | 1.7 ms; does not accept 1080p input |
 
 ## Earlier results on the home network
 

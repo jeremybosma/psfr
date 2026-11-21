@@ -21,7 +21,6 @@ fgctl: control the running PSFR player
   fgctl estop | resume                       latch synthetic input off / allow it again
   fgctl capture [PATH] [source|presented|generated]
                                              save the current frame as PNG; "generated" saves previous | generated | next
-  fgctl fixture NAME [DIR] | fixture-stop    play an offline test pattern
   fgctl set inference-scale S | set muted true|false | set pacing smooth|responsive
   fgctl raw '{"cmd":"status"}'               send one JSON request
 
@@ -45,7 +44,6 @@ case "discover":
 case "reset-stats": request = ["cmd": "reset_stats"]
 case "trace": request = ["cmd": "trace", "count": Int(arg(0) ?? "240") ?? 240]
 case "release": request = ["cmd": "release_all"]
-case "fixture-stop": request = ["cmd": "fixture_stop"]
 case "enhance":
     guard let v = arg(0), v == "on" || v == "off" else { die("usage: fgctl enhance on|off") }
     request = ["cmd": "enhance", "on": v == "on"]
@@ -66,9 +64,6 @@ case "sequence":
 case "capture":
     request = ["cmd": "capture", "which": arg(1) ?? "source"]
     if let p = arg(0) { request["path"] = URL(fileURLWithPath: NSString(string: p).expandingTildeInPath).path }
-case "fixture":
-    guard let name = arg(0) else { die("usage: fgctl fixture NAME [DIR]") }
-    request = ["cmd": "fixture", "name": name, "dir": URL(fileURLWithPath: arg(1) ?? "fixtures").path]
 case "fullscreen":
     request = ["cmd": "fullscreen"]
     if let v = arg(0) { request["on"] = v == "on" }

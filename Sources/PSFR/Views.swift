@@ -41,7 +41,7 @@ struct ContentView: View {
     }
 
     private var showsVideo: Bool {
-        switch model.phase { case .streaming, .fixture: return true; default: return false }
+        switch model.phase { case .streaming: return true; default: return false }
     }
 
     private var statusPills: some View {
@@ -72,7 +72,6 @@ struct ContentView: View {
     private var phaseColor: Color {
         switch model.phase {
         case .streaming: return .green
-        case .fixture: return .blue
         case .connecting: return .yellow
         case .failed: return .red
         default: return .gray

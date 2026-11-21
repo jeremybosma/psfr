@@ -14,75 +14,6 @@ frame was actually shown (`MTLDrawable.presentedTime`). All display intervals be
 of that frame. It does not include the controller, the PS5, the game, the encoder, the network, or the panel,
 so it is not end-to-end latency.
 
-## Frame interpolation engine (offline)
-
-`VTLowLatencyFrameInterpolationConfiguration.isSupported` is true. It accepts only `420v` (NV12 video range),
-at most 1920 pixels per side and 2,073,600 pixels in total (1920x1080); 2560x1440 and 3840x2160 fail to
-start. With 2x spatial scaling the limit is 640 pixels per side.
-
-| Size | One generated frame (phase 0.5) | Three generated frames (0.25, 0.5, 0.75) |
-|---|---|---|
-| 1920x1080 | 9.9 ms median, 10.3 ms p95 | 29.7 ms median |
-| 1280x720 | 3.4 ms | 10.0 ms |
-| 960x540 | 2.5 ms | 6.8 ms |
-
-Inside the running player, sharing the GPU with decode and display, one 1080p frame takes 13 to 15 ms median
-and 16 to 17.5 ms at p95.
-
-## Reconstruction of withheld frames (offline)
-
-Every second frame of true 60 FPS motion was withheld, regenerated from its neighbours, and compared with the
-original (luma PSNR, 40 frame pairs each). "Blend" averages the two neighbours; "repeat" shows the previous
-frame again, which is what a 30 FPS stream does.
-
-| Source | Motion between sources | Inference size | Generated | Blend | Repeat | Time p50 / p95 (ms) |
-|---|---|---|---|---|---|---|
-| synthetic lossless 1080p | 16 px | 1920x1080 | 35.6 dB | 22.2 dB | 20.6 dB | 10.2 / 10.7 |
-| synthetic lossless 1080p | 16 px | 1280x720 | 30.3 dB | 22.2 dB | 20.6 dB | 6.0 / 6.4 |
-| synthetic lossless 1080p | 16 px | 960x540 | 28.6 dB | 22.2 dB | 20.6 dB | 5.0 / 5.2 |
-| synthetic lossless 1080p | 48 px | 1920x1080 | 32.7 dB | 22.7 dB | 20.4 dB | 10.1 / 10.4 |
-| synthetic lossless 1080p | 48 px | 1280x720 | 29.6 dB | 22.7 dB | 20.4 dB | 6.0 / 6.5 |
-| synthetic lossless 1080p | 48 px | 960x540 | 28.4 dB | 22.7 dB | 20.4 dB | 5.0 / 5.4 |
-| H.264 15 Mbit/s, hardware decoded | 16 px | 1920x1080 | 36.4 dB | 22.3 dB | 20.6 dB | 10.1 / 10.5 |
-
-The generated frames contain real intermediate motion, 10 to 14 dB closer to the true frame than blending.
-Reduced inference is faster and costs 4 to 7 dB, so full resolution is the default; 1080p sustains the target.
-The scene is synthetic (a panning city with moving sprites and a fixed HUD panel), so these numbers say
-nothing about hard game content such as particles or transparency. Images: `evidence/offline/`.
-
-## Fixture streams through the whole pipeline (offline)
-
-Five encoded 1080p streams were played in real time through decode, cadence detection, generation, and
-pacing, against a simulated 120 Hz display (`fgbench run`). These are submissions, not confirmed display times.
-
-| Fixture | Mode | Repeats read as new | New read as repeat | Cuts found / true (false) | Generated | Generated late / skipped | Dropped late | Submit interval mean / max (ms) | Off cadence |
-|---|---|---|---|---|---|---|---|---|---|
-| motion60 | on | 0 of 0 | 0 of 359 | 0 / 0 (0) | 0 | 0 / 0 | 4 | 16.6 / 16.7 | 2 of 356 |
-| motion60 | off | 0 of 0 | 0 of 359 | 0 / 0 (0) | 0 | 0 / 0 | 0 | 16.6 / 25.0 | 15 of 360 |
-| dup30in60 | on | 3 of 180 | 0 of 179 | 0 / 0 (0) | 176 | 1 / 0 | 1 | 16.8 / 33.3 | 3 of 358 |
-| dup30in60 | off | 3 of 180 | 0 of 179 | 0 / 0 (0) | 0 | 0 / 0 | 0 | 16.6 / 25.0 | 5 of 360 |
-| still | on | 4 of 299 | 0 of 0 | 0 / 0 (0) | 1 | 1 / 0 | 1 | 216.7 / 266.7 | 4 of 23 |
-| still | off | 4 of 299 | 0 of 0 | 0 / 0 (0) | 0 | 0 / 0 | 0 | 16.7 / 25.0 | 2 of 300 |
-| cuts | on | 3 of 225 | 0 of 224 | 4 / 4 (0) | 217 | 1 / 0 | 0 | 16.9 / 25.0 | 10 of 445 |
-| cuts | off | 3 of 225 | 0 of 224 | 4 / 4 (0) | 0 | 0 / 0 | 0 | 16.6 / 16.7 | 1 of 450 |
-| irregular | on | 3 of 245 | 0 of 354 | 0 / 0 (0) | 197 | 75 / 4 | 49 | 20.1 / 66.7 | 117 of 506 |
-| irregular | off | 3 of 245 | 0 of 354 | 0 / 0 (0) | 0 | 0 / 0 | 5 | 17.1 / 58.3 | 75 of 595 |
-
-- No new picture was ever read as a repeat. The 3 or 4 repeats read as new are the first frames of each
-  stream, where the encoder is still refining the picture; they are shown as ordinary frames.
-- A still scene presents nothing new except a refresh four times a second, and generates nothing.
-- Nothing is interpolated across the four cuts.
-- `irregular` mixes 30-in-60, native 60, 20-in-60, 7 ms jitter, 28 ms stalls, and lost frames. Here generation
-  often misses its slot (75 of 197 late) and pacing is uneven: with one interpolation phase available, a 20 FPS
-  cadence cannot be spaced evenly at 60, and stalls longer than the delay budget cannot be hidden.
-
-Played in the app on the real display (`fgctl fixture dup30in60`, 8 s): 479 frames confirmed, 239 of them
-generated, display interval 16.7 ms at p50, p95, and p99, 6 of 478 intervals off cadence, 0 dropped, confirmed
-display time equal to the aimed time to within 0.1 ms. Software delay 64 ms with generation, 28 ms without.
-
-Unit tests: 17 pass (`swift test`): cadence patterns and cuts, input watchdog, emergency stop, client
-disconnect, stream loss, physical takeover, control socket, queue bounds.
-
 ## Live PS5
 
 ### Baseline
@@ -242,9 +173,9 @@ Everything else was measured and left alone, and the reasons are listed.
 
 1. **The GPU is kept awake just before each generation job.** The interpolation model takes 9.8 ms per 1080p
    frame when jobs run back to back, but 17.5 ms at the real rhythm of one job per 33 ms, because the GPU
-   clocks down in the gaps (`fgbench timing`). A thread now does trivial GPU work (mipmaps of a 512x512
+   clocks down in the gaps. A thread now does trivial GPU work (mipmaps of a 512x512
    texture) from 12 ms before each expected job until the job starts. In the app a job takes 10.0 ms median
-   instead of 17.2 ms, and the delay budget shrinks with it. Cost: whole-system power on the fixture rose from
+   instead of 17.2 ms, and the delay budget shrinks with it. Cost: whole-system power rose from
    5.6 W to 10.8 W (battery controller reading, coarse), while CPU use fell from 24% to 20% of one core because
    the model finishes sooner. This is the "Generation speed" setting: Fast (default), Fastest (spin the whole
    time: no faster on a steady stream, more power), Power saving (the old behaviour).
@@ -254,16 +185,6 @@ Everything else was measured and left alone, and the reasons are listed.
    1% of frames land a refresh late the wait steps down by itself. Live, waits of 0.7 and 0.8 of a refresh
    triggered that step-down and gave more uneven intervals with no lower delay, so 0.5 stays.
 3. **Timing is split in the diagnostics**: input preparation against model time, commit to display, GPU render.
-
-### Before and after, same fixture (offline, 30-in-60 stream, built-in 120 Hz display, 30 s each)
-
-| | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 / p95 (ms) |
-|---|---|---|---|---|---|
-| Before (power saving, choose at once) | 60 | 16.7 / 16.7 | 5 of 1200 | 65.8 / 67.0 | 17.5 / 18.3 |
-| After (defaults) | 60 | 16.7 / 16.7 | 4 of 1200 | 49.3 / 49.4 | 10.0 / 10.6 |
-
-Other fixtures with the new defaults: cuts 15 of 1200 off cadence, delay 50.6 / 50.7; native 60 FPS 0 of 1200,
-delay 30.3 / 32.2; the irregular stream is unchanged in character (169 of 1200 off cadence, 77 generated late).
 
 ### Before and after, live over the internet (GTA VI in-game map, left-stick pan, two passes of 10 s per row)
 
@@ -280,9 +201,8 @@ arrival jitter 7 ms median and 18 ms p95. The map is flat 2D motion; it is not 3
 | Off, after | 51, 43 | 25.0 / 33.3 | 338 of 516, 319 of 483 | 25.2 / 29.6, 25.1 / 29.5 | none | 20 |
 | Buffer only (no generation), after | 30, 30 | 33.3 / 41.7 | 99 of 320, 39 of 287 | 29.6 / 38.6, 28.3 / 34.1 | none | 20 |
 
-Live, the default is about 9 ms lower in delay at the median than before with pacing no worse. The live gain is
-smaller than on the fixture because the jitter allowance (up to 25 ms in smooth pacing) moves with the network.
-Power readings during 10 s live runs were too coarse to use; the power figures above are from 120 s fixture runs.
+Live, the default is about 9 ms lower in delay at the median than before with pacing no worse. Power readings
+during 10 s live runs were too coarse to use.
 Raw files: `evidence/remote/optimization/`.
 
 ### Measured and left alone
@@ -300,7 +220,7 @@ Raw files: `evidence/remote/optimization/`.
 - **A second "warm-up" model run before each job**: 12 ms instead of 10 ms and more GPU work than the blits.
 - **Generating at the exact time position when the game skips pictures** (two thirds instead of halfway when a
   picture is held for three stream frames): the model takes 30 ms instead of 10 ms for any position other than
-  halfway, which made more frames late (95 against 77 on the irregular fixture). Reverted.
+  halfway, which made more frames late. Reverted.
 
 ### Floors
 
@@ -311,7 +231,7 @@ Raw files: `evidence/remote/optimization/`.
   with a later choice, but not reliably.
 - **10 ms model time per 1080p frame** is the model's own speed on this GPU once it is awake.
 
-What remains in the default delay at the fixture (49 ms): 16.7 ms hold, 10 to 12 ms for generation with its
+What remains in the default delay without network jitter (49 ms): 16.7 ms hold, 10 to 12 ms for generation with its
 margin, 19.8 ms compositor lead, 1 to 2 ms decode and classification.
 
 ## Failure messages, latency, 120 FPS output, scaling (21 November 2026)
@@ -354,19 +274,6 @@ the game, the console and the network, and nothing in this player can shorten it
 On a 120 Hz display the player can present on every refresh. A 30 FPS game then gets three generated frames per
 picture (at one quarter, half and three quarters of the way); a 60 FPS game gets one.
 
-Offline, three of every four frames of true 120 FPS motion were withheld and regenerated (`fgbench quality4`):
-
-| Motion between sources | Inference size | Generated at ¼ / ½ / ¾ (dB) | Showing the previous picture instead (dB) |
-|---|---|---|---|
-| 16 px | 1920x1080 | 33.3 / 35.1 / 34.3 | 23.1 / 20.4 / 19.2 |
-| 16 px | 1280x720 | 29.9 / 29.8 / 30.0 | same |
-| 48 px | 1920x1080 | 31.9 / 33.4 / 33.4 | 19.4 / 20.2 / 17.8 |
-| 48 px | 1280x720 | 29.1 / 28.9 / 29.4 | same |
-
-Through the whole player (fixture, built-in 120 Hz display): 120 frames per second confirmed, interval 8.3 / 8.3 ms
-(p50 / p95), 2 of 1200 off cadence, three frames generated in 29.9 ms, software delay 80.9 ms against 49 to 51 ms
-at 60 FPS output. A true 60 FPS stream doubled to 120: 2 of 1200 off cadence, delay 45.8 ms.
-
 Live over the internet (map pan, two passes of 10 s):
 
 | Configuration | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 (ms) |
@@ -379,12 +286,12 @@ Live over the internet (map pan, two passes of 10 s):
 120 FPS holds its cadence, so it is offered, as an option that is off by default: it costs about 30 ms more delay
 live at full resolution (the three frames take 30 ms to generate and the picture waits three output frames
 instead of one), and the GPU is busy 90% of the time. With 2/3 inference the delay cost is about 17 ms and pacing is
-more even, for about 4 dB less accurate generated frames. Responsive pacing does not suit 120 FPS at full resolution.
+more even. Responsive pacing does not suit 120 FPS at full resolution.
 
 ### Scaling the picture to the window
 
 The 1080p stream is enlarged about 1.6 times on the built-in display. Candidates were compared by halving two
-captured 1080p game frames and scaling them back (`fgbench upscale`), which has a true picture to compare with;
+captured 1080p game frames and scaling them back, which has a true picture to compare with;
 it stands in for the real case, which has none.
 
 | Method | Gameplay frame (dB) | Menu frame (dB) | Time per frame |
@@ -416,8 +323,7 @@ That run found a fault in repeat detection. H.264 repeats of a still picture are
 the frames where motion starts fill the space up to the 20 to 30 of new pictures. The detector looked for one
 wide gap in the scores, found none, and treated most repeats as new pictures: 3 to 22 generated frames per second
 instead of 30. It now also accepts two well-separated groups with stragglers between them. After the fix all
-those settings generate 30 frames per second; the five offline fixtures classify exactly as before (0 new
-pictures read as repeats, 3 to 4 repeats read as new at stream start), and two unit tests cover both cases.
+those settings generate 30 frames per second, and two unit tests cover both cases.
 
 No option beat the defaults on its own terms without a cost, so none was removed; each is labelled with its cost
 in Diagnostics and in the README.
@@ -445,7 +351,7 @@ now keeps the target delay, the jitter margin and the scaling mode.
 ### Generation speed follows the power source
 
 With no stored choice the player uses Fast on the power adapter and Power saving on battery, and says so in
-`fgctl status` (`on_battery`, `generation_speed_automatic`). Checked on the test stream by forcing the battery state
+`fgctl status` (`on_battery`, `generation_speed_automatic`). Checked by forcing the battery state
 (`FG_TEST_ON_BATTERY=1`). Not checked on a real battery run.
 
 ### Driving

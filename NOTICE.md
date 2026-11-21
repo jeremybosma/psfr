@@ -46,7 +46,7 @@ The PlayStation Network sign-in uses the client identifier, endpoints, and flow 
 ## Build-time only
 
 CMake 4.5.1, Ninja 1.13.2, pkgconf 3.0.11, protobuf 6.33.6 and grpcio-tools 1.80.1 (Python, for nanopb's
-generator), and ffmpeg 8.1.1 with libx264 (to encode the offline test streams). None of these is part of the app.
+generator). None of these is part of the app.
 
 ## Studied, not reused
 

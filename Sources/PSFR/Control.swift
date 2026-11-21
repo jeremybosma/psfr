@@ -36,7 +36,6 @@ extension AppModel {
                 case .ready: name = "ready"
                 case .connecting: name = "connecting"
                 case .streaming: name = "streaming"
-                case .fixture: name = "fixture"
                 case .failed: name = "failed"
                 }
                 return (name, detail, self.credentials.console?.nickname ?? "", self.enhancement, self.rttMs, self.hardwareDecode, self.encode(self.profile), self.route.rawValue, self.credentials.psn != nil)
@@ -151,18 +150,9 @@ extension AppModel {
             let path = (req["path"] as? String).map { NSString(string: $0).expandingTildeInPath } ?? ControlPath.directory.appendingPathComponent("captures/\(which)-\(stamp).png").path
             guard ImageExport.writePNG(pb, to: URL(fileURLWithPath: path)) else { return fail("could not write \(path)") }
             return ["ok": true, "path": path, "width": CVPixelBufferGetWidth(pb), "height": CVPixelBufferGetHeight(pb), "which": which]
-        case "fixture":
-            guard let name = req["name"] as? String else { return fail("fixture needs name") }
-            let dir = NSString(string: req["dir"] as? String ?? "fixtures").expandingTildeInPath
-            let loop = req["loop"] as? Bool ?? true
-            if let error = onMain({ self.startFixture(directory: dir, name: name, loop: loop) }) { return fail(error) }
-            return ["ok": true]
         case "discover":
             let hosts = ConsoleNetwork.discover(host: req["host"] as? String, timeoutMs: int("timeout_ms", 2000))
             return ["ok": true, "consoles": hosts.map { ["address": $0.address, "name": $0.name, "ps5": $0.isPS5, "state": $0.state, "running_app": $0.runningApp] }]
-        case "fixture_stop":
-            onMain { self.stopFixture() }
-            return ["ok": true]
         default:
             return fail("unknown cmd \(cmd)")
         }

@@ -26,7 +26,6 @@ let package = Package(
         .target(name: "FGRemote", dependencies: ["FGCore", "CChiakiShim"]),
         .executableTarget(name: "PSFR", dependencies: ["FGCore", "FGRemote"]),
         .executableTarget(name: "fgctl", dependencies: ["FGCore"]),
-        .executableTarget(name: "fgbench", dependencies: ["FGCore"]),
         .testTarget(name: "FGCoreTests", dependencies: ["FGCore"]),
     ]
 )
