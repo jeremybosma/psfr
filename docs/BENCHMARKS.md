@@ -72,6 +72,51 @@ new pictures and only 3 to 22 frames per second were generated. The detector was
 after the fix (the earlier files are kept under `evidence/remote/stream_settings/before_cadence_fix/`). The
 720p, 1080p30, 25 and 35 Mbit/s rows were measured before the fix, where they already worked.
 
+## Sustained run (internet, default settings, on the power adapter)
+
+Thirty minutes of continuous left-stick panning on the in-game map, sampled once a minute with the statistics reset
+each time, so a drift would show as a trend. Defaults: generation on, smooth pacing, 60 FPS output, sharp scaling,
+generation speed Fast. Round trip to the console about 28 ms. Data: `evidence/remote/soak/soak_30min.jsonl`.
+
+| | Minutes 1–10 | Minutes 11–20 | Minutes 21–30 |
+|---|---|---|---|
+| Shown / s | 59–60 | 60 | 60 |
+| Interval p50 / p95 (ms) | 16.7 / 16.7 | 16.7 / 16.7 | 16.7 / 16.7 |
+| Off cadence, of 1200 a minute | 14–22 | 16–22 | 11–42 |
+| Software delay p50 (ms) | 59.3–64.3 | 60.8–64.1 | 59.0–64.2 |
+| Software delay p95 (ms) | 66.8–74.8 | 69.0–75.8 | 66.3–78.2 |
+| Generation p50 / p95 (ms) | 10.0 / 11.0–12.0 | 10.0 / 11.2–11.7 | 10.0 / 10.9–11.8 |
+| Queue depth | 1–2 | 2–3 | 1–3 |
+| Network frames lost | 0 | 0 | 0 |
+| Audio underruns (running total) | 2 → 4 | 4 → 6 | 7 → 9 |
+| Audio resyncs | 0 | 0 | 0 |
+| Thermal state | nominal | nominal | nominal |
+| Whole-system power (W, coarse) | 9.1–12.2 | 9.9–13.4 | 9.4–12.8 |
+| Player CPU, % of one core | 21.5–22.6 | 21.6–22.4 | 21.5–21.9 |
+
+- **No drift.** Generation time is 10.0 ms at the median in every one of the 30 minutes and delay moves within the
+  same 5 ms band at the start and the end. The Mac never left the nominal thermal state.
+- **Audio** dropped out about once every four minutes (seven underruns in 30 minutes, each a few milliseconds) and
+  never had to resynchronise.
+- **Limits of this run.** A map pan is flat 2D motion, the Mac was on the power adapter, and the power reading is the
+  battery controller's, which is coarse. The keep-awake setting has not been measured on battery: there the player
+  switches to Power saving on its own (the Automatic generation speed), which is a choice made from the 5 W difference
+  measured offline, not from a live battery run.
+
+### Driving (short sample only)
+
+An attempt to make the sustained run real driving used a script that steers along the satnav route
+(`scripts/live-drive.py`). It held a two-lane rural road for about two minutes and then crashed at a junction, so
+there is no sustained driving result. The two minutes at speed, same settings and route
+(`evidence/remote/drive/drive.jsonl`, minutes 1–2; later minutes are a stationary car and do not count):
+
+| Minute | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 / p95 (ms) | Generated late |
+|---|---|---|---|---|---|---|
+| 1 (includes un-pausing) | 42 | 16.7 / 25.0 | 99 of 1200 | 61.4 / 68.3 | 10.0 / 10.6 | 41 |
+| 2 | 60 | 16.7 / 16.7 | 25 of 1200 | 64.4 / 72.8 | 10.0 / 10.8 | 41 |
+
+Generated frames were not inspected for artifacts in driving, and the four modes were not compared there.
+
 ## Controller input to picture (internet)
 
 A synthetic stick deflection on the still in-game map, timed to the first changed frame. 24 samples per mode.
@@ -144,6 +189,7 @@ numbers are not comparable with the tables above, which use a different network 
 - A physical controller. None was available; see [CONTROLLER_TEST.md](CONTROLLER_TEST.md).
 - Latency with a camera pointed at the screen. All timings are software timestamps up to the compositor.
 - GPU utilisation, and power during live play (the live runs were too short for the battery controller's reading).
-- The home network after optimization, fast action, driving, and any game other than GTA VI.
+- The home network after optimization, fast action, sustained driving (two minutes only), picture quality of generated
+  frames at driving speed, running on battery, and any game other than GTA VI.
 - A console that is really switched off and a router that really blocks the connection (messages were checked by
   injecting those failures).

@@ -415,6 +415,39 @@ pictures read as repeats, 3 to 4 repeats read as new at stream start), and two u
 No option beat the defaults on its own terms without a cost, so none was removed; each is labelled with its cost
 in Diagnostics and in the README.
 
+## Keyboard focus, sustained run (21 November 2026)
+
+### Keyboard input only while the player is in front
+
+A key pressed with another app in front had reached the console in one test. The cause was that key events delivered
+straight to the player's process make AppKit report the app as active with a key window even when another app is
+frontmost. The keyboard now requires all of: streaming, app active, app frontmost according to the workspace, the
+player window key, no sheet open, and no text field being edited. Every held key is released when any of these stops
+being true, and a timer re-checks held keys against real focus. Unit tests cover the gate (`KeyboardGateTests`).
+Checked live: with Finder in front, a key delivered to the player was logged as `app_frontmost false, used false` and
+no button reached the console; with the player in front the same key was used. `fgctl raw '{"cmd":"key_log"}'` shows
+the log.
+
+### Thirty-minute run
+
+See "Sustained run" in [BENCHMARKS.md](BENCHMARKS.md): no drift in generation time or delay, thermal state nominal
+throughout. A first attempt was discarded because the pan drifted off the map after three minutes; it exposed a bug
+where resetting statistics also reset the target delay, which shrank the audio buffer and caused dropouts. The reset
+now keeps the target delay, the jitter margin and the scaling mode.
+
+### Generation speed follows the power source
+
+With no stored choice the player uses Fast on the power adapter and Power saving on battery, and says so in
+`fgctl status` (`on_battery`, `generation_speed_automatic`). Checked on the test stream by forcing the battery state
+(`FG_TEST_ON_BATTERY=1`). Not checked on a real battery run.
+
+### Driving
+
+Quit Mission was selected with the owner's permission and a script drove along the satnav route. It kept the lane for
+about two minutes and then hit a truck at a junction, which brought a one-star wanted level; the run was stopped and
+the game paused. Only a two-minute sample came out of it (BENCHMARKS.md). `fgctl raw '{"cmd":"pixels",...}'` (a small
+RGB grid of any region of the newest frame) and `scripts/fgsock.py` were added for that script.
+
 ## Not done, and limits
 
 - **Keyboard focus**: keys are meant to count only while the player window is in front, and a held key was seen

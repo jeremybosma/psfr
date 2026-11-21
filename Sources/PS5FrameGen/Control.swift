@@ -118,6 +118,13 @@ extension AppModel {
             var out: [String: Any] = ["ok": true, "input_to_decoded_ms": decoded, "still_before_ms": r.stillBeforeMs]
             if let d = r.displayedMs { out["input_to_display_ms"] = d }
             return out
+        case "pixels":
+            // A region of the newest decoded frame as a small RGB grid, base64: {x, y, w, h} in stream pixels, {out_w, out_h} samples.
+            guard let pb = pipeline.latestSource else { return fail("no frame yet") }
+            let rect = CGRect(x: int("x", 0), y: int("y", 0), width: int("w", CVPixelBufferGetWidth(pb)), height: int("h", CVPixelBufferGetHeight(pb)))
+            let ow = min(256, max(1, int("out_w", 64))), oh = min(256, max(1, int("out_h", 36)))
+            guard let data = ImageExport.rgbGrid(pb, rect: rect, width: ow, height: oh) else { return fail("could not read the frame") }
+            return ["ok": true, "width": ow, "height": oh, "rgb": data.base64EncodedString()]
         case "key_log":
             return ["ok": true, "events": onMain { self.keyboard?.log ?? [] }, "input": encode(mixer.status)]
         case "release_all":

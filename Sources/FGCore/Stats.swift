@@ -106,6 +106,8 @@ public final class PipelineStats {
         snap.displayRefreshHz = keepStatic.displayRefreshHz; snap.width = keepStatic.width; snap.height = keepStatic.height
         snap.inferenceWidth = keepStatic.inferenceWidth; snap.inferenceHeight = keepStatic.inferenceHeight
         snap.interpolator = keepStatic.interpolator; snap.pacing = keepStatic.pacing; snap.generation = keepStatic.generation; snap.generationSpeed = keepStatic.generationSpeed; snap.presentChooseAfter = keepStatic.presentChooseAfter
+        // The audio buffer follows the target delay, so clearing the measurements must not clear it.
+        snap.targetDelayMs = keepStatic.targetDelayMs; snap.jitterMarginMs = keepStatic.jitterMarginMs; snap.scaling = keepStatic.scaling
         events.removeAll(); series.removeAll(); lastPresented = nil; lastArrival = nil; lastDistinct = nil
         start = Clock.now()
     }
