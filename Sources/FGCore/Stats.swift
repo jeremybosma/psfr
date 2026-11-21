@@ -27,6 +27,9 @@ public struct StatsSnapshot: Codable {
     public var inferenceWidth = 0, inferenceHeight = 0
     public var interpolator = "none"
     public var pacing = "smooth"
+    public var generationSpeed = "fast"
+    /// How long after the display link fires the frame is chosen, in refreshes; it steps down if frames miss their refresh.
+    public var presentChooseAfter = 0.0
     /// False only in the measurement mode that paces real frames through the buffer without generating any.
     public var generation = true
     public var cadencePattern = "unknown"
@@ -60,6 +63,10 @@ public struct StatsSnapshot: Codable {
     // Distributions over the recent window (about the last 10 seconds), milliseconds.
     public var presentIntervalMs = Series([])
     public var presentIntervalOutliers = 0
+    /// From handing the frame to Metal until the display showed it, GPU time for the draw, and commit until the GPU finished.
+    public var commitToDisplayMs = Series([]), renderGPUMs = Series([]), commitToRenderedMs = Series([])
+    /// Generation time split into preparing inputs (copies, scaling) and the model itself.
+    public var interpolationPrepareMs = Series([]), interpolationModelMs = Series([])
     public var presentIntervalSamples = 0
     public var softwareDelayMs = Series([])
     public var interpolationMs = Series([])
@@ -97,7 +104,7 @@ public final class PipelineStats {
         snap.enhancement = keepStatic.enhancement; snap.targetFPS = keepStatic.targetFPS
         snap.displayRefreshHz = keepStatic.displayRefreshHz; snap.width = keepStatic.width; snap.height = keepStatic.height
         snap.inferenceWidth = keepStatic.inferenceWidth; snap.inferenceHeight = keepStatic.inferenceHeight
-        snap.interpolator = keepStatic.interpolator; snap.pacing = keepStatic.pacing; snap.generation = keepStatic.generation
+        snap.interpolator = keepStatic.interpolator; snap.pacing = keepStatic.pacing; snap.generation = keepStatic.generation; snap.generationSpeed = keepStatic.generationSpeed; snap.presentChooseAfter = keepStatic.presentChooseAfter
         events.removeAll(); series.removeAll(); lastPresented = nil; lastArrival = nil; lastDistinct = nil
         start = Clock.now()
     }
@@ -175,6 +182,7 @@ public final class PipelineStats {
         s.presentIntervalOutliers = pi.filter { abs($0 - expected) > expected * 0.25 }.count
         s.softwareDelayMs = Series(series["delay", default: []])
         s.interpolationMs = Series(series["interp", default: []])
+        s.interpolationPrepareMs = Series(series["conform", default: []]); s.interpolationModelMs = Series(series["process", default: []])
         s.cadenceAnalysisMs = Series(series["cadence", default: []])
         s.decodeMs = Series(series["decode", default: []])
         s.arrivalIntervalMs = Series(series["arrival", default: []])
@@ -182,6 +190,7 @@ public final class PipelineStats {
         s.displayTickMs = Series(series["tick", default: []])
         s.presentLeadMs = Series(series["lead", default: []])
         s.presentErrorMs = Series(series["presentError", default: []])
+        s.commitToDisplayMs = Series(series["commitToGlass", default: []]); s.renderGPUMs = Series(series["gpuRender", default: []]); s.commitToRenderedMs = Series(series["commitToGpuDone", default: []])
         s.arrivalJitterMs = Series(series["jitter", default: []])
         return s
     }

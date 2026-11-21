@@ -69,12 +69,19 @@ case "capture":
 case "fixture":
     guard let name = arg(0) else { die("usage: fgctl fixture NAME [DIR]") }
     request = ["cmd": "fixture", "name": name, "dir": URL(fileURLWithPath: arg(1) ?? "fixtures").path]
+case "fullscreen":
+    request = ["cmd": "fullscreen"]
+    if let v = arg(0) { request["on"] = v == "on" }
 case "set":
     guard let key = arg(0), let value = arg(1) else { die("usage: fgctl set inference-scale S | set muted true|false") }
     request = ["cmd": "set"]
     if key == "inference-scale" { request["inference_scale"] = Double(value) ?? 1 }
     if key == "muted" { request["muted"] = value == "true" }
     if key == "pacing" { request["pacing"] = value }
+    if key == "generation-speed" { request["generation_speed"] = value }
+    if key == "present-ahead" { request["present_ahead"] = Double(value) ?? 2 }
+    if key == "present-handover" { request["present_handover"] = Double(value) ?? 1.3 }
+    if key == "present-choose-after" { request["present_choose_after"] = Double(value) ?? 0 }
     if key == "generation" { request["generation"] = value == "on" || value == "true" }
 case "raw":
     guard let json = arg(0), let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { die("usage: fgctl raw '{\"cmd\":...}'") }

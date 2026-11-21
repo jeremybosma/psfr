@@ -33,6 +33,7 @@ public final class FramePipeline {
     private var inferenceScale: Double
     private var pacing = Pacing.smooth
     private var generate = true
+    private let keepAwake = GPUKeepAwake()
     private let maxQueue = 6
 
     private let ingestLock = NSLock()
@@ -92,6 +93,12 @@ public final class FramePipeline {
     /// With generation off and enhancement on, real frames are still paced through the jitter buffer but nothing is generated.
     /// It exists to measure the buffer's effect apart from generation's.
     public func setGeneration(_ on: Bool) { ingestLock.lock(); generate = on; ingestLock.unlock(); stats.update { $0.generation = on } }
+
+    public func setGenerationSpeed(_ s: GenerationSpeed) {
+        keepAwake.setMode(s)
+        ingestLock.lock(); recentInterpolation.removeAll(); ingestLock.unlock()
+        stats.update { $0.generationSpeed = s.rawValue }
+    }
 
     public func setPacing(_ p: Pacing) { ingestLock.lock(); pacing = p; ingestLock.unlock(); stats.update { $0.pacing = p.rawValue } }
 
@@ -178,6 +185,7 @@ public final class FramePipeline {
             if gap >= 2, gap <= 4, generate {
                 lastInterpolationGap = context.arrival
                 submit(Job(previous: p.buffer, current: buffer, target: target - period, arrival: context.arrival, generation: currentGeneration()))
+                keepAwake.expectJob(at: context.arrival + Double(gap) * period)
             } else if gap > 4 {
                 interpolator?.resetHistory()
             }
@@ -228,7 +236,10 @@ public final class FramePipeline {
         let start = Clock.now()
         if start > job.target + 0.5 / outputFPS { stats.update { $0.generatedLate += 1; $0.generatedFailed += 1 }; return }
         do {
+            keepAwake.jobStarted()
+            defer { keepAwake.jobFinished() }
             let out = try await engine.interpolate(previous: job.previous, current: job.current)
+            stats.sample("conform", ms: engine.lastConformMs); stats.sample("process", ms: engine.lastProcessMs)
             let done = Clock.now()
             let ms = (done - start) * 1000
             stats.generated(at: done, ms: ms, late: done > job.target)

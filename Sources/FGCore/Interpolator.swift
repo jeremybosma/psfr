@@ -24,6 +24,9 @@ public final class VTInterpolator {
     private var conformedCache: (source: CVPixelBuffer, conformed: CVPixelBuffer)?
     private var counter: Int64 = 0
     private let needsExtendedPixels: Bool
+    /// Milliseconds the last call spent preparing inputs and inside the model.
+    public private(set) var lastConformMs = 0.0, lastProcessMs = 0.0
+    public var copiesInputs: Bool { needsExtendedPixels || inferenceWidth != width || inferenceHeight != height }
 
     /// - Parameter inferenceScale: 1 runs at source size; 0.5...1 reduces the size the model sees.
     public init(width: Int, height: Int, inferenceScale: Double = 1) throws {
@@ -87,10 +90,13 @@ public final class VTInterpolator {
     public func resetHistory() { conformedCache = nil }
 
     public func interpolate(previous: CVPixelBuffer, current: CVPixelBuffer, phase: Float = 0.5) async throws -> CVPixelBuffer {
+        let t0 = Clock.now()
         let prev = try conform(previous)
         let cur = try conform(current)
         conformedCache = (current, cur)
         let dst = try take(destinationPool)
+        let t1 = Clock.now()
+        defer { lastConformMs = (t1 - t0) * 1000; lastProcessMs = (Clock.now() - t1) * 1000 }
         counter += 2
         guard let src = VTFrameProcessorFrame(buffer: cur, presentationTimeStamp: CMTime(value: counter, timescale: 120)),
               let prv = VTFrameProcessorFrame(buffer: prev, presentationTimeStamp: CMTime(value: counter - 2, timescale: 120)),

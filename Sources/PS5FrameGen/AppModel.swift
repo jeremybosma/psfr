@@ -38,6 +38,7 @@ final class AppModel: ObservableObject {
     @Published var showSetup = false
     @Published var inferenceScale = 1.0
     @Published var pacing = Pacing.smooth
+    @Published var generationSpeed = GenerationSpeed.fast
     @Published var rttMs = 0.0
     @Published var hardwareDecode = false
     @Published var muted = false
@@ -61,6 +62,8 @@ final class AppModel: ObservableObject {
     init() {
         if let d = UserDefaults.standard.data(forKey: "profile"), let p = try? JSONDecoder().decode(StreamProfile.self, from: d) { profile = p }
         if let p = UserDefaults.standard.string(forKey: "pacing").flatMap(Pacing.init(rawValue:)) { pacing = p; pipeline.setPacing(p) }
+        if let s = UserDefaults.standard.string(forKey: "generationSpeed").flatMap(GenerationSpeed.init(rawValue:)) { generationSpeed = s }
+        pipeline.setGenerationSpeed(generationSpeed)
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
         keyboard = KeyboardPad(mixer: mixer) { [weak self] in self?.phase == .streaming }
@@ -101,6 +104,12 @@ final class AppModel: ObservableObject {
         pacing = p
         pipeline.setPacing(p)
         UserDefaults.standard.set(p.rawValue, forKey: "pacing")
+    }
+
+    func setGenerationSpeed(_ s: GenerationSpeed) {
+        generationSpeed = s
+        pipeline.setGenerationSpeed(s)
+        UserDefaults.standard.set(s.rawValue, forKey: "generationSpeed")
     }
 
     func setInferenceScale(_ s: Double) {

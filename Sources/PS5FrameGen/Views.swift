@@ -180,6 +180,12 @@ struct DiagnosticsView: View {
                     Text("Responsive").tag(Pacing.responsive)
                 }
                 .help("Smooth waits out more network jitter for even motion. Responsive cuts delay and shows more frames late on an uneven network.")
+                Picker("Generation speed", selection: Binding(get: { model.generationSpeed }, set: { model.setGenerationSpeed($0) })) {
+                    Text("Fast").tag(GenerationSpeed.fast)
+                    Text("Fastest (most power)").tag(GenerationSpeed.fastest)
+                    Text("Power saving (slower)").tag(GenerationSpeed.normal)
+                }
+                .help("The GPU slows down when it idles between frames. Fast keeps it awake just before each frame is generated: about 9 ms less delay for about 5 W more power. Power saving leaves it alone.")
                 Picker("Inference", selection: Binding(get: { model.inferenceScale }, set: { model.setInferenceScale($0) })) {
                     Text("Full resolution").tag(1.0)
                     Text("2/3 (faster, softer)").tag(0.6667)

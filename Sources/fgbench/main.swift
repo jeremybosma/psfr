@@ -1,6 +1,10 @@
 import CoreVideo
 import FGCore
 import Foundation
+import Metal
+
+final class SpinGate: @unchecked Sendable { var window = 0.0, from = 0.0, busy = false }
+let spinGate = SpinGate()
 
 // Offline fixture generation and measurement. Nothing here touches a PS5.
 
@@ -238,6 +242,62 @@ do {
             }
         }
         printJSON(reports)
+    case "timing":
+        // Generation time when jobs run back to back and when they arrive at the 30-per-second rhythm of a live stream.
+        let scale = Double(option("scale", "1"))!
+        let scene = FixtureScene(width: 1920, height: 1080, seed: 1, panPerTick: 8)
+        let frames = (0..<12).map { scene.render(tick: $0 * 2) }
+        let engine = try VTInterpolator(width: 1920, height: 1080, inferenceScale: scale)
+        let warmLead = Double(option("warm", "0"))!
+        spinGate.window = Double(option("spin-window", "0"))! / 1000
+        let small = try VTInterpolator(width: 1920, height: 1080, inferenceScale: 0.34)
+        let warmEngine = option("warm-engine", "full") == "small" ? small : engine
+        func power() -> Double {
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/ioreg"); p.arguments = ["-r", "-n", "AppleSmartBattery", "-w0"]
+            let pipe = Pipe(); p.standardOutput = pipe; try? p.run()
+            let text = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            guard let r = text.range(of: "\"SystemLoad\"=") else { return -1 }
+            return Double(text[r.upperBound...].prefix { $0.isNumber }) ?? -1
+        }
+        if let size = Int(option("spin", "0")), size > 0, let dev = MTLCreateSystemDefaultDevice(), let q = dev.makeCommandQueue() {
+            // Continuous small GPU jobs, to see whether GPU load alone keeps the model at full speed.
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: size, height: size, mipmapped: true)
+            d.usage = [.shaderRead, .renderTarget]
+            let tex = dev.makeTexture(descriptor: d)!
+            let pause = UInt32(option("spin-pause-us", "0"))!
+            Thread.detachNewThread {
+                while true {
+                    if spinGate.window > 0, Clock.now() < spinGate.from || spinGate.busy { usleep(200); continue }
+                    let cb = q.makeCommandBuffer()!
+                    let blit = cb.makeBlitCommandEncoder()!
+                    blit.generateMipmaps(for: tex); blit.endEncoding()
+                    cb.commit(); cb.waitUntilCompleted()
+                    if pause > 0 { usleep(pause) }
+                }
+            }
+        }
+        for gapMs in [0.0, 33.3, 16.7, 8.3] {
+            var times: [Double] = []
+            var next = Clock.now()
+            var watts: [Double] = []
+            for i in 0..<(gapMs == 33.3 ? 240 : 70) {
+                if gapMs == 33.3, warmLead > 0 {
+                    // A throwaway job timed to end as the real one starts, to keep the hardware at speed.
+                    let w = next + gapMs / 1000 - warmLead / 1000 - Clock.now(); if w > 0 { usleep(useconds_t(w * 1_000_000)) }
+                    _ = try await warmEngine.interpolate(previous: frames[0], current: frames[1])
+                }
+                if gapMs == 33.3, i % 40 == 39 { watts.append(power()) }
+                if gapMs > 0 { next += gapMs / 1000; spinGate.from = next - spinGate.window; spinGate.busy = false; let w = next - Clock.now(); if w > 0 { usleep(useconds_t(w * 1_000_000)) } }
+                let t0 = Clock.now()
+                spinGate.busy = option("spin-through", "no") != "yes"
+                _ = try await engine.interpolate(previous: frames[i % 11], current: frames[i % 11 + 1])
+                spinGate.busy = true
+                times.append((Clock.now() - t0) * 1000)
+            }
+            let s = Series(Array(times.dropFirst(10)))
+            print(String(format: "inference %dx%d, one job every %5.1f ms: median %5.2f ms, p95 %5.2f ms", engine.inferenceWidth, engine.inferenceHeight, gapMs, s.p50, s.p95)
+                  + (watts.isEmpty ? "" : "  system load mW: \(watts.map { Int($0) })"))
+        }
     case "quality":
         let evidence = args.contains("--evidence") ? URL(fileURLWithPath: option("evidence", "evidence")) : nil
         printJSON(try await quality(evidence: evidence, fixtures: fixtureDir))

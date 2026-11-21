@@ -1,3 +1,4 @@
+import AppKit
 import CoreVideo
 import FGCore
 import FGRemote
@@ -58,6 +59,17 @@ extension AppModel {
             if let m = req["muted"] as? Bool { onMain { self.muted = m } }
             if let p = (req["pacing"] as? String).flatMap(Pacing.init(rawValue:)) { onMain { self.setPacing(p) } }
             if let g = req["generation"] as? Bool { pipeline.setGeneration(g) }
+            if let s = (req["generation_speed"] as? String).flatMap(GenerationSpeed.init(rawValue:)) { onMain { self.setGenerationSpeed(s) } }
+            if let a = double("present_ahead") { PresentTuning.ahead = a }
+            if let h = double("present_handover") { PresentTuning.handover = h }
+            if let c = double("present_choose_after") { PresentTuning.chooseAfter = c }
+            return ["ok": true]
+        case "fullscreen":
+            let want = req["on"] as? Bool
+            onMain {
+                guard let w = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil && !($0 is NSPanel) }) else { return }
+                if want == nil || want != w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
+            }
             return ["ok": true]
         case "connect":
             onMain { self.connect() }
