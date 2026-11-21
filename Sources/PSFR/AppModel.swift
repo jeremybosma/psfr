@@ -93,6 +93,8 @@ final class AppModel: ObservableObject {
     }
 
     var blockedBeforeRetry: InternetFailure?
+    /// A console waking from rest mode often misses the first attempt and answers the second, so one silent attempt is retried.
+    var retriedSilentConsole = false
 
     func note(_ m: String) {
         messages.append(m)
@@ -177,6 +179,7 @@ final class AppModel: ObservableObject {
         guard let console = credentials.console, let account = credentials.accountID, let tokens = credentials.psn else { showSetup = true; return }
         guard box.get() == nil else { return }
         route = .none
+        blockedBeforeRetry = nil; retriedSilentConsole = false
         phase = .connecting("Looking for \(console.nickname) on this network…")
         let profile = profile
         Task.detached { [weak self] in
@@ -285,6 +288,12 @@ final class AppModel: ObservableObject {
             case .canceled:
                 phase = .ready
             case .consoleSilent:
+                if let p = pending, !p.portGuessing, !retriedSilentConsole {
+                    retriedSilentConsole = true
+                    note("The console did not answer; trying once more in case it was waking up.")
+                    connectOverInternet(console: p.console, account: p.account, tokens: p.tokens, profile: p.profile, portGuessing: false)
+                    return
+                }
                 phase = .failed("PlayStation Network accepted the request, but \(name) did not answer within 30 seconds. It is switched off completely, has no internet connection, or is in rest mode without \"Stay Connected to the Internet\" and \"Enable Turning On PS5 from Network\" (Settings → System → Power Saving → Features Available in Rest Mode). Nothing can switch it on from here; someone at home has to press its power button.")
             case .blocked(let random, let increment):
                 if let p = pending, !p.portGuessing {
