@@ -7,6 +7,7 @@ let brew = "/opt/homebrew"
 let package = Package(
     name: "PSFR",
     platforms: [.macOS("27.0")],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0")],
     targets: [
         .target(
             name: "CChiakiShim",
@@ -24,7 +25,10 @@ let package = Package(
         ),
         .target(name: "FGCore"),
         .target(name: "FGRemote", dependencies: ["FGCore", "CChiakiShim"]),
-        .executableTarget(name: "PSFR", dependencies: ["FGCore", "FGRemote"]),
+        .executableTarget(
+            name: "PSFR", dependencies: ["FGCore", "FGRemote", .product(name: "Sparkle", package: "Sparkle")],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+        ),
         .executableTarget(name: "fgctl", dependencies: ["FGCore"]),
         .testTarget(name: "FGCoreTests", dependencies: ["FGCore"]),
     ]

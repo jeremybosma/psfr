@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds the release binaries and assembles "PSFR.app" in build/.
+# Builds the release binaries and assembles "PSFR.app" in build/, signed ad hoc for use on this Mac.
+# scripts/release.sh turns it into a signed, notarized download with automatic updates.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -7,7 +8,8 @@ cd "$ROOT"
 swift build -c release
 APP="$ROOT/build/PSFR.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses" "$APP/Contents/Frameworks"
+cp -R .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$APP/Contents/Frameworks/"
 cp .build/release/PSFR .build/release/fgctl "$APP/Contents/MacOS/"
 cp LICENSE NOTICE.md "$APP/Contents/Resources/Licenses/" 2>/dev/null || true
 cp vendor/chiaki-ng/LICENSES/AGPL-3.0-only-OpenSSL.txt "$APP/Contents/Resources/Licenses/chiaki-ng-AGPL-3.0-only-OpenSSL.txt" 2>/dev/null || true
@@ -23,8 +25,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleExecutable</key><string>PSFR</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>0.1.0</string>
-	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleShortVersionString</key><string>VERSION</string>
+	<key>CFBundleVersion</key><string>BUILD</string>
 	<key>LSMinimumSystemVersion</key><string>27.0</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
 	<key>NSHighResolutionCapable</key><true/>
@@ -34,5 +36,6 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+sed -i '' -e "s/>VERSION</>${PSFR_VERSION:-1.0.0}</" -e "s/>BUILD</>${PSFR_BUILD:-1}</" "$APP/Contents/Info.plist"
 codesign --force --sign - --deep "$APP" >/dev/null 2>&1
 echo "$APP"

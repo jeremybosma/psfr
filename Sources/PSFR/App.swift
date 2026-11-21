@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -12,10 +13,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) { onTerminate?() }
 }
 
+/// Automatic updates through Sparkle. Only a packaged release carries a feed address and key, so a development build never checks.
+@MainActor
+final class AppUpdater: ObservableObject {
+    private let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+    let isConfigured: Bool
+
+    init() {
+        let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
+        let feed = URL(string: Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String ?? "")
+        isConfigured = Data(base64Encoded: key)?.count == 32 && feed?.scheme == "https"
+        if isConfigured { controller.startUpdater() }
+    }
+
+    func checkForUpdates() { controller.checkForUpdates(nil) }
+}
+
 @main
 struct PSFRApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel()
+    @StateObject private var updater = AppUpdater()
 
     var body: some Scene {
         Window("PSFR", id: "player") {
@@ -35,6 +53,7 @@ struct PSFRApp: App {
                     ])
                     NSApp.activate(ignoringOtherApps: true)
                 }
+                Button("Check for Updates…") { updater.checkForUpdates() }.disabled(!updater.isConfigured)
             }
             CommandMenu("Playback") {
                 Button(model.isActive ? "Stop" : "Start") { model.isActive ? model.disconnect() : model.connect() }.keyboardShortcut("r")

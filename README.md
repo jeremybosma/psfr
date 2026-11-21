@@ -199,6 +199,22 @@ controller. It cannot get stuck:
 `fgctl status` reports `route` (`local` or `internet`). To keep libchiaki's full log of a connection attempt,
 start the app with `FG_SESSION_LOG=/path/to/file`; the file can contain addresses and session keys, so delete it afterwards.
 
+## Download, updates, and the website
+
+A signed build is at https://psfr.jeremybosma.nl. Installed copies check `https://psfr.jeremybosma.nl/appcast.xml`
+with [Sparkle](https://sparkle-project.org) and update themselves; **PSFR → Check for Updates…** checks at once.
+A build made with `scripts/make-app.sh` has no feed address and never checks.
+
+```sh
+./scripts/release.sh 1.0.1 2     # version, build number (must rise every release)
+cd site && vercel deploy --prod  # publishes the site, the download and the update feed
+```
+
+`release.sh` copies the Homebrew libraries into the app, signs everything with the Developer ID, notarizes it
+(`xcrun notarytool store-credentials psfr-notary` once), signs the update with the Sparkle key in the keychain,
+and writes the zip, a source archive, `appcast.xml` and `version.json` into `site/`. The site itself is plain
+HTML in `site/`; see `site/README.md`.
+
 ## Limits
 
 - One Mac and one console were used for everything here: an M5 MacBook Pro and a PS5 running GTA VI.

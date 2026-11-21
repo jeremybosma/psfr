@@ -35,9 +35,10 @@ Without it the internet connection fails certificate verification on this setup.
 | libevent | 2.1.13 (Homebrew) | BSD-3-Clause | Linked by libchiaki |
 | curl | 8.23.0 (Homebrew) | curl | Linked by libchiaki (remote connection code, unused here) |
 | OpenSSL | 4.1.0 (Homebrew) | Apache-2.0 | Cryptography inside libchiaki |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | 2.x (Swift package) | MIT | Automatic updates |
 
 The Homebrew libraries are linked dynamically from `/opt/homebrew`; their licence texts ship with
-each Homebrew package. chiaki-ng's licence text is copied into the app bundle under
+each Homebrew package. The downloadable build carries copies of them, and of their own dependencies, inside the app. chiaki-ng's licence text is copied into the app bundle under
 `Contents/Resources/Licenses`.
 
 The PlayStation Network sign-in uses the client identifier, endpoints, and flow of chiaki-ng's

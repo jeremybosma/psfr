@@ -10,3 +10,5 @@ credentials.json
 *.bundle
 evidence/**/*.png
 evidence/**/*.jpg
+.vercel
+site/download/*.zip

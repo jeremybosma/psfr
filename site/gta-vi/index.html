@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GTA VI at 60 FPS on a Mac, with PSFR</title>
+<meta name="description" content="GTA VI renders 30 pictures a second on PS5. PSFR streams it to your Mac over Remote Play and shows it at 60, with the measured numbers and the honest tradeoff.">
+<link rel="canonical" href="https://psfr.jeremybosma.nl/gta-vi">
+<meta name="theme-color" content="#170938">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PSFR">
+<meta property="og:title" content="GTA VI. 60 FPS. On your Mac.">
+<meta property="og:description" content="GTA VI renders 30 pictures a second on PS5. PSFR streams it to your Mac over Remote Play and shows it at 60, with the measured numbers and the honest tradeoff.">
+<meta property="og:url" content="https://psfr.jeremybosma.nl/gta-vi">
+<meta property="og:image" content="https://psfr.jeremybosma.nl/assets/og-gta-vi.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GTA VI gameplay streamed to a Mac with PSFR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GTA VI. 60 FPS. On your Mac.">
+<meta name="twitter:description" content="GTA VI renders 30 pictures a second on PS5. PSFR streams it to your Mac over Remote Play and shows it at 60, with the measured numbers and the honest tradeoff.">
+<meta name="twitter:image" content="https://psfr.jeremybosma.nl/assets/og-gta-vi.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap">
+<script src="/js-flag.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/gta.css">
+<script src="/main.js" defer></script>
+</head>
+<body class="page-gta">
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="gnav" aria-label="Site">
+  <div class="gnav__inner">
+    <a class="gnav__mark" href="/" aria-label="PSFR home"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="4.5" height="14" rx="1.6" fill="currentColor"/><rect x="9.75" y="5" width="4.5" height="14" rx="1.6" fill="#2997ff"/><rect x="16.5" y="5" width="4.5" height="14" rx="1.6" fill="currentColor"/></svg></a>
+    <ul class="gnav__list">
+      <li><a href="/">Overview</a></li>
+      <li><a href="/gta-vi">GTA VI</a></li>
+      <li class="gnav__opt"><a href="/#numbers">Numbers</a></li>
+      <li class="gnav__opt"><a href="/#away">Away from home</a></li>
+      <li><a href="/#specs">Tech Specs</a></li>
+      <li><a href="https://github.com/jeremybosma/psfr" rel="noopener">Source</a></li>
+    </ul>
+  </div>
+</nav>
+
+<nav class="lnav" aria-label="PSFR">
+  <div class="lnav__inner">
+    <a class="lnav__title" href="/">PSFR</a>
+    <div class="lnav__menu" id="lnav-menu">
+      <a href="/">Overview</a>
+      <a href="/gta-vi" aria-current="page">GTA VI</a>
+      <a href="/#specs">Tech Specs</a>
+    </div>
+    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <a class="btn btn--small lnav__cta" href="/download/PSFR.zip" download>Download</a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <section class="g-hero" id="overview">
+    <div class="g-hero__sky"></div>
+    <div class="g-hero__sun"></div>
+    <svg class="g-palm g-palm--l" viewBox="0 0 200 400" aria-hidden="true" focusable="false"><path d="M94 400C99 300 92 200 107 108l9 3c-14 90-4 190-6 289z"/><path d="M112 108C80 70 40 70 8 96c36-12 72-4 104 12z"/><path d="M112 108C90 50 50 30 18 38c38 6 68 32 94 70z"/><path d="M112 108c-2-58 18-88 48-102-20 30-32 64-48 102z"/><path d="M112 108c28-44 64-48 86-28-30-4-60 10-86 28z"/><path d="M112 108c38-12 68 2 82 32-24-22-54-28-82-32z"/><path d="M112 108c-36-8-68 10-82 42 24-24 54-34 82-42z"/><path d="M112 108c-14 10-22 28-20 48 6-18 12-34 20-48z"/><path d="M112 108c16 8 26 26 26 46-8-18-16-32-26-46z"/></svg>
+    <svg class="g-palm g-palm--l2" viewBox="0 0 200 400" aria-hidden="true" focusable="false"><path d="M94 400C99 300 92 200 107 108l9 3c-14 90-4 190-6 289z"/><path d="M112 108C80 70 40 70 8 96c36-12 72-4 104 12z"/><path d="M112 108C90 50 50 30 18 38c38 6 68 32 94 70z"/><path d="M112 108c-2-58 18-88 48-102-20 30-32 64-48 102z"/><path d="M112 108c28-44 64-48 86-28-30-4-60 10-86 28z"/><path d="M112 108c38-12 68 2 82 32-24-22-54-28-82-32z"/><path d="M112 108c-36-8-68 10-82 42 24-24 54-34 82-42z"/><path d="M112 108c-14 10-22 28-20 48 6-18 12-34 20-48z"/><path d="M112 108c16 8 26 26 26 46-8-18-16-32-26-46z"/></svg>
+    <svg class="g-palm g-palm--r" viewBox="0 0 200 400" aria-hidden="true" focusable="false"><path d="M94 400C99 300 92 200 107 108l9 3c-14 90-4 190-6 289z"/><path d="M112 108C80 70 40 70 8 96c36-12 72-4 104 12z"/><path d="M112 108C90 50 50 30 18 38c38 6 68 32 94 70z"/><path d="M112 108c-2-58 18-88 48-102-20 30-32 64-48 102z"/><path d="M112 108c28-44 64-48 86-28-30-4-60 10-86 28z"/><path d="M112 108c38-12 68 2 82 32-24-22-54-28-82-32z"/><path d="M112 108c-36-8-68 10-82 42 24-24 54-34 82-42z"/><path d="M112 108c-14 10-22 28-20 48 6-18 12-34 20-48z"/><path d="M112 108c16 8 26 26 26 46-8-18-16-32-26-46z"/></svg>
+    <div class="g-hero__ground"></div>
+    <div class="g-hero__content">
+      <div class="wrap">
+        <p class="g-hero__eyebrow reveal">Grand Theft Auto VI &middot; PS5 Remote Play &middot; PSFR</p>
+        <h1 class="g-hero__title reveal d1"><span>GTA VI.</span><span class="hot">60 FPS.</span><span>On your Mac.</span></h1>
+        <p class="g-hero__sub reveal d2">The game renders 30 pictures a second on PS5. PSFR shows it at 60 on your Mac.</p>
+        <div class="cta reveal d3">
+          <a class="btn btn--large" href="/download/PSFR.zip" download>Download PSFR</a>
+          <a class="more" href="#setup">Set it up in three steps</a>
+        </div>
+        <p class="g-hero__meta reveal d3">Free and open source &middot; Requires macOS 27 on Apple silicon &middot; You need your own PS5 and your own copy of the game</p>
+      </div>
+      <figure class="postcard reveal d2">
+        <div class="stamp" aria-hidden="true"><b>60</b><span>FPS</span></div>
+        <img src="/assets/gameplay.jpg" width="1280" height="720" alt="GTA VI gameplay streamed from a PS5 to a Mac with PSFR: two characters standing on a dirt road in front of parked cars">
+        <figcaption class="postcard__cap"><b>Played on a Mac</b><span>GTA VI, streamed from a PS5 over the internet with PSFR.</span></figcaption>
+      </figure>
+      <div class="g-hero__spacer"></div>
+    </div>
+  </section>
+
+  <section class="section section--dark" id="thirty-sixty">
+    <div class="wrap center">
+      <p class="eyebrow reveal">The idea</p>
+      <div class="thirty-sixty reveal d1" role="img" aria-label="30 becomes 60">
+        <span class="n30">30</span>
+        <svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="n60 sunset-text">60</span>
+      </div>
+      <h2 class="headline reveal d1">30 on the console.<br>60 on your screen.</h2>
+      <p class="intro measure reveal d2">GTA VI renders 30 pictures a second on PS5. Over Remote Play those pictures reach your Mac unevenly. PSFR <strong>generates a new frame between each pair</strong> with Apple&rsquo;s low-latency frame interpolation and shows all of them at even intervals.</p>
+      <div class="cadence reveal d2" data-cadence>
+        <div class="cadence__head">
+          <div class="cadence__legend"><span><i></i>Real frame from the PS5</span><span><i class="gen"></i>Frame generated on the Mac</span></div>
+          <div class="seg" role="group" aria-label="Playback speed of this illustration">
+            <button type="button" data-rate="1" aria-pressed="true">Real time</button>
+            <button type="button" data-rate="0.2" aria-pressed="false">Slow motion</button>
+          </div>
+        </div>
+        <div class="lane lane--off">
+          <div class="lane__head"><span class="lane__name">Frame generation off</span><span class="lane__stat">56 frames shown per second &middot; 54% uneven<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup></span></div>
+          <div class="lane__track" aria-hidden="true"><div class="lane__dot"></div></div>
+          <div class="lane__ticks" aria-hidden="true"></div>
+        </div>
+        <div class="lane lane--on">
+          <div class="lane__head"><span class="lane__name">Frame generation on</span><span class="lane__stat">60 frames shown per second &middot; 5% uneven<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup></span></div>
+          <div class="lane__track" aria-hidden="true"><div class="lane__dot"></div></div>
+          <div class="lane__ticks" aria-hidden="true"></div>
+        </div>
+        <p class="cadence__note">The animation is an illustration of the two cadences on a 60 Hz timeline: each tick is one screen refresh, 16.7 ms. The figures beside it are measured.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--light" id="generated-frame">
+    <div class="wrap center">
+      <p class="eyebrow reveal">Real, made, real</p>
+      <h2 class="headline reveal d1">The one in the middle is new.</h2>
+      <p class="intro measure reveal d2">Left and right are real frames from the PS5. The middle one was <strong>generated on the Mac in 10 ms</strong>.<sup><a href="#fn3" aria-label="Footnote 3">3</a></sup> Generated frames are estimates: fast small objects, particles and transparency can smear.</p>
+    </div>
+    <div class="wrap--wide">
+      <figure class="triple reveal d2">
+        <img src="/assets/generated-gameplay.jpg" width="1920" height="359" loading="lazy" alt="Three GTA VI frames side by side: the previous real frame, the generated frame, and the next real frame">
+        <figcaption class="triple__labels"><span>Real frame<small>from the PS5</small></span><span>Generated frame<small>made on the Mac</small></span><span>Real frame<small>from the PS5</small></span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section--dark" id="numbers">
+    <div class="wrap center">
+      <p class="eyebrow reveal">The numbers</p>
+      <h2 class="headline reveal d1">Measured in <span class="sunset-text">gameplay.</span></h2>
+      <p class="intro measure reveal d2">GTA VI, camera panning, streamed over the internet from a PS5 in another house.<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup> Not a lab. Not a trailer.</p>
+    </div>
+    <div class="wrap--wide center">
+      <div class="stats">
+        <div class="stat reveal"><p class="stat__value sunset-text">60</p><p class="stat__label">frames shown per second<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup></p><p class="stat__note">56 with frame generation off.</p></div>
+        <div class="stat reveal d1"><p class="stat__value sunset-text">5<small>%</small></p><p class="stat__label">of frame intervals uneven<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup></p><p class="stat__note">54% with frame generation off.</p></div>
+        <div class="stat reveal d2"><p class="stat__value sunset-text">10<small>ms</small></p><p class="stat__label">to generate a frame<sup><a href="#fn3" aria-label="Footnote 3">3</a></sup></p><p class="stat__note">Median, at full 1080p resolution.</p></div>
+        <div class="stat reveal d3"><p class="stat__value sunset-text">30<small>min</small></p><p class="stat__label">at 60, with no drift<sup><a href="#fn4" aria-label="Footnote 4">4</a></sup></p><p class="stat__note">On the in-game map, checked every minute.</p></div>
+      </div>
+      <p class="caption reveal">Driving has only been sampled for two minutes so far.<sup><a href="#fn5" aria-label="Footnote 5">5</a></sup> <a class="more" href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">Read every measurement</a></p>
+    </div>
+  </section>
+
+  <section class="section g-steps" id="setup">
+    <div class="wrap center">
+      <p class="eyebrow reveal">Set up</p>
+      <h2 class="headline reveal d1">Three steps to Vice City.</h2>
+    </div>
+    <div class="wrap--wide">
+      <ol class="steps">
+        <li class="step reveal"><h3>Pair your PS5</h3><p>Open PSFR and choose <strong>Set Up&hellip;</strong> Sign in to PlayStation, find your console, and type the 8-digit code from the PS5 under Settings &rarr; System &rarr; Remote Play &rarr; Pair Device. Do this once, at home.</p></li>
+        <li class="step reveal d1"><h3>Press Start</h3><p>PSFR finds the console on your home network, or over the internet when you are away.<sup><a href="#fn6" aria-label="Footnote 6">6</a></sup> Start GTA VI on the PS5 as usual.</p></li>
+        <li class="step reveal d2"><h3>Play at 60</h3><p>Frame generation is on by default. Play with the keyboard or a controller connected to your Mac,<sup><a href="#fn7" aria-label="Footnote 7">7</a></sup> and switch <strong>Off / 60 FPS</strong> in the toolbar or with <kbd>⌘E</kbd> to see the difference.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--light" id="tradeoff">
+    <div class="wrap center">
+      <p class="eyebrow reveal">The honest part</p>
+      <h2 class="headline reveal d1">Smooth has a price.</h2>
+    </div>
+    <div class="wrap--wide">
+      <div class="tradeoff reveal d1">
+        <div>
+          <p class="tradeoff__big sunset-text">+37<small>ms</small></p>
+        </div>
+        <div>
+          <h3>About 37 ms of extra delay.</h3>
+          <p class="body">A frame between two pictures cannot exist before the second one arrives, so frame generation has to wait. In the gameplay measurement the player added 65 ms with it on and 28 ms with it off.<sup><a href="#fn2" aria-label="Footnote 2">2</a></sup> For cruising Leonida that is a trade most people will take. If a moment needs the fastest response, switch it off with <kbd>⌘E</kbd> on the same stream, then back on.</p>
+          <p class="body">Remote Play over the internet has its own delay too, before PSFR does anything. And this was measured with one Mac, one PS5 and one connection.<sup><a href="#fn8" aria-label="Footnote 8">8</a></sup></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-cta" id="download">
+    <svg class="g-palm g-palm--l" viewBox="0 0 200 400" aria-hidden="true" focusable="false"><path d="M94 400C99 300 92 200 107 108l9 3c-14 90-4 190-6 289z"/><path d="M112 108C80 70 40 70 8 96c36-12 72-4 104 12z"/><path d="M112 108C90 50 50 30 18 38c38 6 68 32 94 70z"/><path d="M112 108c-2-58 18-88 48-102-20 30-32 64-48 102z"/><path d="M112 108c28-44 64-48 86-28-30-4-60 10-86 28z"/><path d="M112 108c38-12 68 2 82 32-24-22-54-28-82-32z"/><path d="M112 108c-36-8-68 10-82 42 24-24 54-34 82-42z"/><path d="M112 108c-14 10-22 28-20 48 6-18 12-34 20-48z"/><path d="M112 108c16 8 26 26 26 46-8-18-16-32-26-46z"/></svg>
+    <svg class="g-palm g-palm--r" viewBox="0 0 200 400" aria-hidden="true" focusable="false"><path d="M94 400C99 300 92 200 107 108l9 3c-14 90-4 190-6 289z"/><path d="M112 108C80 70 40 70 8 96c36-12 72-4 104 12z"/><path d="M112 108C90 50 50 30 18 38c38 6 68 32 94 70z"/><path d="M112 108c-2-58 18-88 48-102-20 30-32 64-48 102z"/><path d="M112 108c28-44 64-48 86-28-30-4-60 10-86 28z"/><path d="M112 108c38-12 68 2 82 32-24-22-54-28-82-32z"/><path d="M112 108c-36-8-68 10-82 42 24-24 54-34 82-42z"/><path d="M112 108c-14 10-22 28-20 48 6-18 12-34 20-48z"/><path d="M112 108c16 8 26 26 26 46-8-18-16-32-26-46z"/></svg>
+    <div class="wrap">
+      <h2 class="headline reveal">Leonida looks better at 60.</h2>
+      <p class="intro measure center reveal d1">PSFR is free and open source.</p>
+      <div class="cta reveal d2">
+        <a class="btn btn--large" href="/download/PSFR.zip" download>Download PSFR</a>
+      </div>
+      <div class="reveal d2"><p class="version"><!-- VERSION: filled at runtime from /version.json by main.js; the text here is the static fallback -->Version <b data-version>1.0.0</b> (<span data-build>1</span>) &middot; <span data-date>21 November 2026</span> &middot; <span data-size>12 MB</span><br>Requires macOS 27 on Apple silicon &middot; Free and open source</p></div>
+      <div class="cta reveal d3">
+        <a class="more" href="/">More about PSFR</a>
+        <a class="more" href="/download/psfr-source.zip" download>Source code</a>
+        <a class="more" href="https://github.com/jeremybosma/psfr" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <ol class="footer__notes" aria-label="Footnotes">
+      <li id="fn1">Measured on 21 November 2026 on a MacBook Pro with Apple silicon (M5), macOS 27, built-in display at 120 Hz, on AC power. Mac on Wi-Fi in another house, PS5 at home, connected through PlayStation Network, round trip 26 to 33 ms, no frames lost. GTA VI gameplay with the camera panned by the right stick, one 10-second pass per configuration. Stream: 1920&times;1080 H.264 at 60 FPS and 15 Mbit/s. &ldquo;Frames shown&rdquo; counts frames whose display time was confirmed by the system, not frames submitted. An interval is &ldquo;uneven&rdquo; (off cadence) when it is more than 25% away from the median interval: 313 of 585 with frame generation off, 29 of 560 with it on.</li>
+      <li id="fn2">Delay added by the player, median: 28.1 ms with frame generation off, 65.0 ms with it on at 60 FPS, a difference of 37 ms in this run. It runs from an encoded frame leaving the network library to that frame on the display. It is the player&rsquo;s share only, not controller-to-screen latency.</li>
+      <li id="fn3">Median time to generate one frame at 1920&times;1080 with generation speed Fast (the default), 95th percentile 12.8 ms.</li>
+      <li id="fn4">Sustained run: 30 minutes of continuous panning on the in-game map over the internet at default settings, on the power adapter, sampled once a minute. 59 to 60 frames shown per second in each of the first ten minutes and 60 in every minute after; generation time 10.0 ms at the median in every minute; no frames lost; thermal state nominal. A map pan is flat 2D motion. Sustained driving, fast action and running on battery were not measured.</li>
+      <li id="fn5">Two minutes of driving on a rural road were also sampled at the same settings: 60 frames shown per second and 25 of 1,200 intervals uneven in the second minute (the first minute includes un-pausing). Generated frames were not inspected for artifacts at driving speed, and sustained driving and fast action were not measured.</li>
+      <li id="fn6">Away from home needs the PlayStation sign-in from Set Up, and a PS5 that is on, or in rest mode with &ldquo;Stay Connected to the Internet&rdquo; and &ldquo;Enable Turning On PS5 from Network&rdquo; switched on. A PS5 that is fully off cannot be reached. Pairing has to happen once on the console&rsquo;s own network. Some routers block the direct connection.</li>
+      <li id="fn7">From the keyboard, sticks are all-or-nothing (full deflection), so walking speed and fine aiming need a controller. The mouse is not used. A controller connected to the Mac is passed through; at the time of the measurements above this path had not yet been tried with a physical controller. HDR, haptics, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded.</li>
+      <li id="fn8">Everything here was measured with one Mac and one console: an M5 MacBook Pro and a PS5 running GTA VI. Other hardware, networks and games will give different numbers. Generated frames are estimates: fast small objects, particles and transparency can smear.</li>
+    </ol>
+    <div class="footer__legal">
+      <p>PSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games. All trademarks belong to their owners and are used here only to describe what the software works with.</p>
+      <p>PSFR is not an Apple product and is not affiliated with or endorsed by Apple Inc. Apple, Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions.</p>
+      <p>PSFR is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). It links libchiaki from the chiaki-ng project, with which it is not affiliated.</p>
+    </div>
+    <nav class="footer__crumbs" aria-label="Breadcrumb">
+      <a href="/" aria-label="PSFR home"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="4.5" height="14" rx="1.6" fill="currentColor"/><rect x="9.75" y="5" width="4.5" height="14" rx="1.6" fill="#2997ff"/><rect x="16.5" y="5" width="4.5" height="14" rx="1.6" fill="currentColor"/></svg></a><span aria-hidden="true">&rsaquo;</span><a href="/">PSFR</a><span aria-hidden="true">&rsaquo;</span><span>GTA VI</span>
+    </nav>
+    <div class="footer__cols">
+      <div><h3>PSFR</h3><ul><li><a href="/">Overview</a></li><li><a href="/gta-vi">GTA VI at 60 FPS</a></li><li><a href="/#numbers">Numbers</a></li><li><a href="/#specs">Tech Specs</a></li></ul></div>
+      <div><h3>Get it</h3><ul><li><a href="/download/PSFR.zip" download>Download PSFR</a></li><li><a href="/download/psfr-source.zip" download>Source code (zip)</a></li><li>Requires macOS 27 on Apple silicon</li></ul></div>
+      <div><h3>Open source</h3><ul><li><a href="https://github.com/jeremybosma/psfr" rel="noopener">GitHub repository</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">Benchmarks</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/docs/VALIDATION.md" rel="noopener">Methods and limits</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/NOTICE.md" rel="noopener">Licence and notices</a></li></ul></div>
+      <div><h3>Version</h3><ul><li>PSFR <span data-version>1.0.0</span> (<span data-build>1</span>)</li><li><span data-date>21 November 2026</span></li><li><span data-size>12 MB</span></li></ul></div>
+    </div>
+    <div class="footer__base">
+      <span>Copyright &copy; 2026 Jeremy Bosma. Released under AGPL-3.0-only.</span>
+      <span>No tracking. No cookies.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
