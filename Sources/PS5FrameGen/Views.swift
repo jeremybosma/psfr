@@ -27,6 +27,9 @@ struct ContentView: View {
                 .help(model.isActive ? "Stop streaming" : "Start streaming from your PS5")
                 Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: { Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") }
                     .help("Full screen")
+                Button { model.showKeys.toggle() } label: { Label("Keyboard Controls", systemImage: "keyboard") }
+                    .help("Play with the keyboard: shows which key is which button")
+                    .popover(isPresented: $model.showKeys, arrowEdge: .bottom) { KeyboardHelp() }
                 Button { model.showDiagnostics.toggle() } label: { Label("Diagnostics", systemImage: "waveform.path.ecg") }
                     .help("Measurements and advanced settings")
             }
@@ -45,8 +48,12 @@ struct ContentView: View {
         HStack(spacing: 10) {
             Label(model.phase.label, systemImage: "circle.fill")
                 .labelStyle(DotLabel(color: phaseColor))
+            if model.phase == .streaming {
+                Label(model.route == .internet ? "Internet" : "Local network", systemImage: model.route == .internet ? "globe" : "wifi")
+                    .help(model.route == .internet ? "Connected through the internet, set up by PlayStation Network" : "Connected directly on this network")
+            }
             Label(controllerText, systemImage: "gamecontroller.fill")
-                .foregroundStyle(model.input.physicalConnected ? .primary : .secondary)
+                .foregroundStyle(model.input.physicalConnected || model.input.keyboardActive ? .primary : .secondary)
             if showsVideo {
                 Text("\(Int(model.stats.presentedFPS.rounded())) FPS")
                     .monospacedDigit().foregroundStyle(.secondary)
@@ -57,9 +64,9 @@ struct ContentView: View {
     }
 
     private var controllerText: String {
-        if model.input.emergencyStop { return "Synthetic input stopped" }
+        if model.input.emergencyStop { return "Keyboard and agent input stopped" }
         if model.input.syntheticActive { return "Agent input" }
-        return model.input.physicalConnected ? model.input.physicalName : "No controller"
+        return model.input.physicalConnected ? model.input.physicalName : "Keyboard"
     }
 
     private var phaseColor: Color {
@@ -87,7 +94,10 @@ struct ContentView: View {
             case .failed(let m):
                 Text("Could not keep the connection").font(.title2.weight(.semibold))
                 Text(m).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460)
-                Button("Try Again") { model.connect() }.buttonStyle(.borderedProminent).controlSize(.large)
+                HStack {
+                    Button("Set Up…") { model.showSetup = true }.controlSize(.large)
+                    Button("Try Again") { model.connect() }.buttonStyle(.borderedProminent).controlSize(.large)
+                }
             default:
                 Text(model.credentials.console?.nickname ?? "PS5").font(.title2.weight(.semibold))
                 Text("Frame generation is \(model.enhancement ? "on: 30 FPS gameplay is shown at 60 FPS" : "off").").foregroundStyle(.secondary)
@@ -96,6 +106,42 @@ struct ContentView: View {
         }
         .padding(36)
         .foregroundStyle(.white)
+    }
+}
+
+/// The keyboard's controller bindings, grouped the way a controller is laid out.
+struct KeyboardHelp: View {
+    private func keys(_ label: String) -> String {
+        KeyboardPad.bindings.filter { $0.label == label }.map(\.key).joined(separator: " or ")
+    }
+
+    private func group(_ title: String, _ rows: [(String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline)
+            ForEach(rows, id: \.0) { row in
+                HStack { Text(row.0); Spacer(minLength: 16); Text(row.1).monospaced().foregroundStyle(.secondary) }
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 28) {
+                VStack(alignment: .leading, spacing: 14) {
+                    group("Sticks", [("Left stick", "W A S D"), ("Right stick", "↑ ← ↓ →"), ("L3", keys("L3 (press left stick)")), ("R3", keys("R3 (press right stick)"))])
+                    group("D-pad", [("Up / Left / Down / Right", "T F G H")])
+                    group("Shoulders", [("L1", keys("L1")), ("R1", keys("R1")), ("L2", keys("L2")), ("R2", keys("R2"))])
+                }.frame(width: 250)
+                VStack(alignment: .leading, spacing: 14) {
+                    group("Buttons", ["Cross", "Circle", "Square", "Triangle"].map { ($0, keys($0)) })
+                    group("System", [("Options", keys("Options")), ("Create", keys("Create")), ("Touchpad click", keys("Touchpad click")), ("PS button", keys("PS button"))])
+                }.frame(width: 220)
+            }
+            Text("Keys work while this window is in front and a session is running, and let go when you switch away. ⌘. stops keyboard and agent input; press it again to resume.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18)
+        .frame(width: 540)
     }
 }
 
@@ -199,10 +245,12 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Pair with your PS5").font(.title2.weight(.semibold))
             step(1, "Sign in to PlayStation", done: model.credentials.accountID != nil) {
-                Text("This only reads your account number, which the console needs for pairing. Your password stays with Sony.").foregroundStyle(.secondary)
+                Text("This reads your account number for pairing and keeps a sign-in token on this Mac, which PlayStation Network needs to connect you when you are away from home. Your password stays with Sony.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Label(model.credentials.psn == nil ? "Away from home: sign in again to switch it on" : "Away from home: ready", systemImage: model.credentials.psn == nil ? "globe" : "checkmark.circle")
+                    .foregroundStyle(model.credentials.psn == nil ? .orange : .secondary)
                 HStack {
                     Button(model.credentials.accountID == nil ? "Sign In…" : "Sign In Again…") { showLogin = true }
-                    Button("Sign In With Safari") { NSWorkspace.shared.open(PSNAccount.loginURL) }
+                    Button("Sign In With Safari") { NSWorkspace.shared.open(PSNAccount.loginURL()) }
                 }
                 HStack {
                     TextField("If you used Safari: paste the address of the final \"redirect\" page", text: $pasted).textFieldStyle(.roundedBorder)
@@ -255,8 +303,9 @@ struct SetupView: View {
         busy = true; error = nil
         Task {
             do {
-                let id = try await PSNAccount.accountID(fromRedirect: redirect)
-                model.credentials.accountID = id
+                let signedIn = try await PSNAccount.signIn(fromRedirect: redirect)
+                model.credentials.accountID = signedIn.accountID
+                model.credentials.psn = signedIn.tokens
                 model.saveCredentials()
                 pasted = ""
             } catch { self.error = error.localizedDescription }
@@ -311,7 +360,7 @@ struct LoginWebView: NSViewRepresentable {
         let view = WKWebView(frame: .zero, configuration: config)
         view.navigationDelegate = context.coordinator
         view.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
-        view.load(URLRequest(url: PSNAccount.loginURL))
+        view.load(URLRequest(url: PSNAccount.loginURL()))
         return view
     }
 

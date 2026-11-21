@@ -8,11 +8,13 @@
 #include <chiaki/log.h>
 #include <chiaki/opusdecoder.h>
 #include <chiaki/regist.h>
+#include <chiaki/remote/holepunch.h>
 #include <chiaki/session.h>
 
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -25,14 +27,30 @@ struct fg_session {
 	fg_callbacks cb;
 	bool started;
 	bool joined;
+	ChiakiHolepunchSession holepunch;
+	uint8_t console_duid[32];
 };
 
 static void log_cb(ChiakiLogLevel level, const char *msg, void *user)
 {
+	// Set FG_SESSION_LOG to a file path to keep libchiaki's full log for diagnosis. It can hold addresses and session
+	// identifiers, so it is off unless asked for.
+	const char *path = getenv("FG_SESSION_LOG");
+	if(path)
+	{
+		FILE *f = fopen(path, "a");
+		if(f)
+		{
+			fprintf(f, "[%d] %s\n", (int)level, msg);
+			fclose(f);
+		}
+	}
 	const fg_callbacks *cb = user;
 	if(cb && cb->log)
 		cb->log((int)level, msg, cb->user);
 }
+
+static void copy_str(char *dst, size_t size, const char *src);
 
 void fg_init(void)
 {
@@ -85,6 +103,9 @@ static void event_cb(ChiakiEvent *event, void *user)
 		case CHIAKI_EVENT_RUMBLE:
 			s->cb.event(FG_EVENT_RUMBLE, (event->rumble.left << 8) | event->rumble.right, false, NULL, s->cb.user);
 			break;
+		case CHIAKI_EVENT_HOLEPUNCH:
+			s->cb.event(FG_EVENT_DATA_HOLEPUNCH, event->data_holepunch.finished ? 1 : 0, false, NULL, s->cb.user);
+			break;
 		case CHIAKI_EVENT_VIDEO_FEC_FAILURE:
 			s->cb.event(FG_EVENT_FEC_FAILURE, event->video_fec_failure.frame_index, false, NULL, s->cb.user);
 			break;
@@ -100,7 +121,7 @@ fg_session *fg_session_create(const fg_connect *c, const fg_callbacks *callbacks
 	if(!s)
 		return NULL;
 	s->cb = *callbacks;
-	chiaki_log_init(&s->log, CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR, log_cb, &s->cb);
+	chiaki_log_init(&s->log, (getenv("FG_SESSION_LOG") ? CHIAKI_LOG_VERBOSE : 0) | CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR, log_cb, &s->cb);
 
 	ChiakiConnectInfo info = { 0 };
 	info.ps5 = c->ps5;
@@ -120,7 +141,34 @@ fg_session *fg_session_create(const fg_connect *c, const fg_callbacks *callbacks
 	info.packet_loss_max = 0.05;
 	info.auto_regist = false;
 	info.holepunch_session = NULL;
+	if(c->psn_token && c->console_duid)
+	{
+		if(strlen(c->console_duid) != 64)
+		{
+			if(error)
+				*error = (int)CHIAKI_ERR_INVALID_DATA;
+			free(s);
+			return NULL;
+		}
+		for(int i = 0; i < 32; i++)
+		{
+			unsigned int byte = 0;
+			sscanf(c->console_duid + i * 2, "%2x", &byte);
+			s->console_duid[i] = (uint8_t)byte;
+		}
+		s->holepunch = chiaki_holepunch_session_init(c->psn_token, &s->log);
+		if(!s->holepunch)
+		{
+			if(error)
+				*error = (int)CHIAKI_ERR_MEMORY;
+			free(s);
+			return NULL;
+		}
+		chiaki_holepunch_session_force_port_guessing(s->holepunch, c->psn_port_guessing);
+		info.holepunch_session = s->holepunch;
+	}
 
+	// On failure chiaki_session_init releases the holepunch session itself.
 	ChiakiErrorCode err = chiaki_session_init(&s->session, &info, &s->log);
 	if(err != CHIAKI_ERR_SUCCESS)
 	{
@@ -182,6 +230,79 @@ void fg_session_set_controller(fg_session *s, uint32_t buttons, uint8_t l2, uint
 int fg_session_set_login_pin(fg_session *s, const char *pin)
 {
 	return (int)chiaki_session_set_login_pin(&s->session, (const uint8_t *)pin, strlen(pin));
+}
+
+int fg_session_psn_connect(fg_session *s, int *stage)
+{
+	int st = 0;
+	ChiakiErrorCode err = CHIAKI_ERR_UNINITIALIZED;
+	if(!s->holepunch)
+		goto done;
+	err = chiaki_holepunch_upnp_discover(s->holepunch);
+	if(err != CHIAKI_ERR_SUCCESS)
+		goto done;
+	st = 1;
+	err = chiaki_holepunch_session_create(s->holepunch);
+	if(err != CHIAKI_ERR_SUCCESS)
+		goto done;
+	st = 2;
+	err = holepunch_session_create_offer(s->holepunch);
+	if(err != CHIAKI_ERR_SUCCESS)
+		goto done;
+	st = 3;
+	err = chiaki_holepunch_session_start(s->holepunch, s->console_duid, CHIAKI_HOLEPUNCH_CONSOLE_TYPE_PS5);
+	if(err != CHIAKI_ERR_SUCCESS)
+		goto done;
+	st = 4;
+	err = chiaki_holepunch_session_punch_hole(s->holepunch, CHIAKI_HOLEPUNCH_PORT_TYPE_CTRL);
+	if(err == CHIAKI_ERR_SUCCESS)
+		st = 5;
+done:
+	if(stage)
+		*stage = st;
+	return (int)err;
+}
+
+void fg_session_psn_cancel(fg_session *s)
+{
+	if(s->holepunch)
+		chiaki_holepunch_main_thread_cancel(s->holepunch, true);
+}
+
+bool fg_session_psn_nat(fg_session *s, int32_t *increment, bool *random)
+{
+	return s->holepunch && chiaki_holepunch_session_get_stun_allocation(s->holepunch, increment, random);
+}
+
+int fg_psn_list_devices(const char *token, fg_psn_device *out, int max, int *count, const fg_callbacks *log)
+{
+	fg_init();
+	ChiakiLog chlog;
+	chiaki_log_init(&chlog, CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR, log_cb, (void *)log);
+	ChiakiHolepunchDeviceInfo *devices = NULL;
+	size_t n = 0;
+	*count = 0;
+	ChiakiErrorCode err = chiaki_holepunch_list_devices(token, CHIAKI_HOLEPUNCH_CONSOLE_TYPE_PS5, &devices, &n, &chlog);
+	if(err != CHIAKI_ERR_SUCCESS)
+		return (int)err;
+	for(size_t i = 0; i < n && *count < max; i++)
+	{
+		fg_psn_device *d = &out[(*count)++];
+		memset(d, 0, sizeof(*d));
+		copy_str(d->name, sizeof(d->name), devices[i].device_name);
+		for(int b = 0; b < 32; b++)
+			snprintf(d->duid + b * 2, 3, "%02x", devices[i].device_uid[b]);
+		d->remoteplay_enabled = devices[i].remoteplay_enabled;
+	}
+	if(devices)
+		chiaki_holepunch_free_device_list(&devices);
+	return 0;
+}
+
+int fg_psn_client_duid(char *out, size_t size)
+{
+	fg_init();
+	return (int)chiaki_holepunch_generate_client_device_uid(out, &size);
 }
 
 int fg_session_request_idr(fg_session *s) { return (int)chiaki_session_request_idr(&s->session); }

@@ -11,6 +11,10 @@ if [ ! -d "$V/chiaki-ng/.git" ]; then
 fi
 cd "$V/chiaki-ng"
 [ "$(git rev-parse HEAD)" = "$CHIAKI_SHA" ] || { echo "chiaki-ng is not at pinned $CHIAKI_SHA" >&2; exit 1; }
+# Local changes to chiaki-ng, kept as patches so the pinned revision stays verifiable.
+for p in "$ROOT"/patches/*.patch; do
+  git apply --reverse --check "$p" 2>/dev/null || git apply "$p"
+done
 git submodule update --init --depth 1 third-party/nanopb third-party/jerasure third-party/gf-complete
 if [ ! -x "$V/pyenv/bin/python3" ]; then
   python3 -m venv "$V/pyenv"

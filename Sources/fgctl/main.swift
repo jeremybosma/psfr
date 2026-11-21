@@ -75,6 +75,7 @@ case "set":
     if key == "inference-scale" { request["inference_scale"] = Double(value) ?? 1 }
     if key == "muted" { request["muted"] = value == "true" }
     if key == "pacing" { request["pacing"] = value }
+    if key == "generation" { request["generation"] = value == "on" || value == "true" }
 case "raw":
     guard let json = arg(0), let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { die("usage: fgctl raw '{\"cmd\":...}'") }
     request = obj

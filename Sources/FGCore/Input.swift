@@ -53,6 +53,38 @@ public struct ControllerState: Equatable, Codable {
     }
 }
 
+/// What one keyboard key does on the controller.
+public enum KeyAction: Equatable {
+    case button(PadButton)
+    case leftStick(x: Int, y: Int)
+    case rightStick(x: Int, y: Int)
+    case l2, r2
+
+    /// The controller state for a set of held keys. Opposite directions cancel, and a diagonal has the same length as a straight push.
+    public static func state(for held: Set<UInt16>, bindings: [UInt16: KeyAction]) -> ControllerState {
+        var s = ControllerState()
+        var lx = 0, ly = 0, rx = 0, ry = 0
+        for code in held {
+            switch bindings[code] {
+            case .button(let b): s.buttons |= b.mask
+            case .leftStick(let x, let y): lx += x; ly += y
+            case .rightStick(let x, let y): rx += x; ry += y
+            case .l2: s.l2 = 255
+            case .r2: s.r2 = 255
+            case nil: break
+            }
+        }
+        func axes(_ x: Int, _ y: Int) -> (Int16, Int16) {
+            let length = Double(x * x + y * y).squareRoot()
+            guard length > 0 else { return (0, 0) }
+            return (Int16(Double(x) / length * 32767), Int16(Double(y) / length * 32767))
+        }
+        (s.lx, s.ly) = axes(lx, ly)
+        (s.rx, s.ry) = axes(rx, ry)
+        return s
+    }
+}
+
 public struct SyntheticStep: Codable {
     /// Start, in milliseconds after the sequence begins.
     public var atMs: Int
@@ -72,6 +104,8 @@ public struct InputStatus: Codable {
     public var physicalConnected = false
     public var physicalName = ""
     public var physicalHasControl = false
+    /// True while a key bound to the controller is held in the player window.
+    public var keyboardActive = false
     public var syntheticActive = false
     public var syntheticActions = 0
     public var emergencyStop = false
@@ -86,15 +120,16 @@ public enum InputError: Error, CustomStringConvertible {
     public var description: String {
         switch self {
         case .emergencyStop: return "emergency stop is latched; send resume first"
-        case .physicalControl: return "the physical controller has control; synthetic input resumes 1.5 s after it goes idle"
+        case .physicalControl: return "the person at the controller or keyboard has control; synthetic input resumes 1.5 s after they let go"
         case .noStream: return "no active stream"
         case .invalid(let m): return m
         }
     }
 }
 
-/// Merges the physical controller with timed synthetic input and guarantees synthetic input always ends:
-/// every action carries a deadline, and stop, client disconnect, stream loss, and physical takeover all clear it at once.
+/// Merges the physical controller and the keyboard with timed synthetic input and guarantees synthetic input always ends:
+/// every action carries a deadline, and stop, client disconnect, stream loss, and takeover by the person all clear it at once.
+/// The emergency stop silences synthetic input and the keyboard; the physical controller always passes.
 public final class InputMixer {
     public var onState: ((ControllerState) -> Void)?
     public static let maxActionMs = 10_000
@@ -108,6 +143,7 @@ public final class InputMixer {
     private var physicalConnected = false
     private var physicalName = ""
     private var physicalActiveUntil = 0.0
+    private var keyboard = ControllerState()
     private var estop = false
     private var streamActive = false
     private var lastSent: ControllerState?
@@ -130,7 +166,8 @@ public final class InputMixer {
         var synthetic = ControllerState()
         for a in actions where a.start <= now { a.apply(&synthetic) }
         let takeover = now < physicalActiveUntil
-        let merged = takeover || estop || !streamActive ? physical : physical.combined(with: synthetic)
+        let person = estop ? physical : physical.combined(with: keyboard)
+        let merged = takeover || estop || !streamActive ? person : person.combined(with: synthetic)
         let changed = merged != lastSent
         lastSent = merged
         let callback = onState
@@ -148,6 +185,18 @@ public final class InputMixer {
             actions.removeAll()
         }
         lock.unlock()
+    }
+
+    /// The keyboard counts as the person playing: holding a key drops synthetic input, as the controller does.
+    public func setKeyboard(_ state: ControllerState) {
+        lock.lock()
+        keyboard = state
+        if !state.isIdle(), !estop {
+            physicalActiveUntil = Clock.now() + Self.takeoverHold
+            actions.removeAll()
+        }
+        lock.unlock()
+        tick()
     }
 
     public func setStreamActive(_ active: Bool) {
@@ -203,6 +252,7 @@ public final class InputMixer {
         let now = Clock.now()
         s.physicalConnected = physicalConnected; s.physicalName = physicalName
         s.physicalHasControl = now < physicalActiveUntil
+        s.keyboardActive = !keyboard.isIdle() && !estop
         s.syntheticActions = actions.filter { $0.end > now }.count
         s.syntheticActive = s.syntheticActions > 0
         s.emergencyStop = estop; s.streamActive = streamActive

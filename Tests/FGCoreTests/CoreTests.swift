@@ -119,6 +119,43 @@ final class InputTests: XCTestCase {
         XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50, buttons: ["cross"])], owner: 1))
     }
 
+    func testKeyboardMergesAndTakesOverFromSyntheticInput() throws {
+        let m = InputMixer(); m.setStreamActive(true)
+        try m.run([SyntheticStep(durationMs: 5000, buttons: ["r1"])], owner: 1)
+        var keys = ControllerState(); keys.lx = -32767
+        m.setKeyboard(keys)
+        XCTAssertEqual(m.status.state, keys)
+        XCTAssertTrue(m.status.keyboardActive)
+        XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: 50, buttons: ["r1"])], owner: 1))
+        m.setKeyboard(.neutral)
+        XCTAssertEqual(m.status.state, .neutral)
+    }
+
+    func testEmergencyStopSilencesKeyboardButNotController() {
+        let m = InputMixer(); m.setStreamActive(true)
+        var keys = ControllerState(); keys.buttons = PadButton.cross.mask
+        var pad = ControllerState(); pad.buttons = PadButton.circle.mask
+        m.setKeyboard(keys)
+        m.emergencyStop()
+        XCTAssertEqual(m.status.state, .neutral)
+        m.setPhysical(pad, connected: true)
+        wait(0.02)
+        XCTAssertEqual(m.status.state, pad)
+        m.setPhysical(.neutral, connected: true)
+        m.resume()
+        wait(0.02)
+        XCTAssertEqual(m.status.state, keys)
+    }
+
+    func testKeysMapToSticksButtonsAndTriggers() {
+        let b: [UInt16: KeyAction] = [1: .leftStick(x: 0, y: -1), 2: .leftStick(x: 1, y: 0), 3: .leftStick(x: -1, y: 0), 4: .rightStick(x: 0, y: 1), 5: .button(.cross), 6: .r2]
+        let s = KeyAction.state(for: [1, 2, 4, 5, 6, 99], bindings: b)
+        XCTAssertEqual(s.lx, 23169); XCTAssertEqual(s.ly, -23169)
+        XCTAssertEqual(s.rx, 0); XCTAssertEqual(s.ry, 32767)
+        XCTAssertEqual(s.buttons, PadButton.cross.mask); XCTAssertEqual(s.r2, 255); XCTAssertEqual(s.l2, 0)
+        XCTAssertEqual(KeyAction.state(for: [2, 3], bindings: b).lx, 0)
+    }
+
     func testLimitsAndNamesAreChecked() {
         let m = InputMixer(); m.setStreamActive(true)
         XCTAssertThrowsError(try m.run([SyntheticStep(durationMs: InputMixer.maxActionMs + 1, buttons: ["cross"])], owner: 1))

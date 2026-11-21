@@ -22,10 +22,20 @@ public struct RegisteredConsole: Codable, Equatable {
     public var morning: Data
 }
 
+/// PlayStation Network tokens, needed only to reach the console over the internet.
+public struct PSNTokens: Codable, Equatable {
+    public var access: String
+    public var refresh: String
+    public var expires: Date
+}
+
 public struct StoredCredentials: Codable {
     /// The 8-byte PSN account ID, base64 encoded, as chiaki-ng uses it.
     public var accountID: String?
     public var console: RegisteredConsole?
+    public var psn: PSNTokens?
+    /// The console's PlayStation Network device identifier, learned the first time it is reached over the internet.
+    public var consoleDUID: String?
     public init() {}
 }
 
@@ -52,38 +62,78 @@ public struct RemoteError: Error, LocalizedError {
     public var errorDescription: String? { message }
 }
 
-/// Sony's own sign-in page, used once to learn the numeric account ID that console registration requires.
-/// Client ID, secret, and endpoints are the ones chiaki-ng's psn-account-id.py uses for the official Remote Play client.
+/// Sony's own sign-in page. It yields the numeric account ID that console registration requires, and the tokens
+/// PlayStation Network asks for when it connects this Mac to the console over the internet.
+/// Client ID, secret, endpoints, and scopes are the ones chiaki-ng uses for the official Remote Play client.
 public enum PSNAccount {
     static let clientID = "ba495a24-818c-472b-b12d-ff231c1b5745"
     static let clientSecret = "mvaiZkRsAsI1IBkY"
+    static let scopes = "psn:clientapp%20referenceDataService:countryConfig.read%20pushNotification:webSocket.desktop.connect%20sessionManager:remotePlaySession.system.update"
+    static let tokenURL = URL(string: "https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/token")!
     public static let redirectPrefix = "https://remoteplay.dl.playstation.net/remoteplay/redirect"
-    public static var loginURL: URL {
-        URL(string: "https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/authorize?service_entity=urn:service-entity:psn&response_type=code&client_id=\(clientID)&redirect_uri=\(redirectPrefix)&scope=psn:clientapp&request_locale=en_US&ui=pr&service_logo=ps&layout_type=popup&smcid=remoteplay&prompt=always&PlatformPrivacyWs1=minimal&")!
+
+    /// A fresh sign-in address. Each one carries a new client device identifier, which internet play requires.
+    public static func loginURL() -> URL {
+        var duid = [CChar](repeating: 0, count: 64)
+        _ = fg_psn_client_duid(&duid, duid.count)
+        return URL(string: "https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/authorize?service_entity=urn:service-entity:psn&response_type=code&client_id=\(clientID)&redirect_uri=\(redirectPrefix)&scope=\(scopes)&request_locale=en_US&ui=pr&service_logo=ps&layout_type=popup&smcid=remoteplay&prompt=always&PlatformPrivacyWs1=minimal&duid=\(String(cString: duid))&")!
     }
 
-    /// Exchanges the one-time code in the redirect URL for the account ID. The token is used once and discarded.
-    public static func accountID(fromRedirect redirect: String) async throws -> String {
-        guard let comps = URLComponents(string: redirect.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let code = comps.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty
-        else { throw RemoteError("That address has no sign-in code. Copy the full address of the page that says \"redirect\".") }
-        let basic = Data("\(clientID):\(clientSecret)".utf8).base64EncodedString()
-        var req = URLRequest(url: URL(string: "https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/token")!)
+    private static var basic: String { Data("\(clientID):\(clientSecret)".utf8).base64EncodedString() }
+
+    private static func requestTokens(_ grant: String) async throws -> PSNTokens? {
+        var req = URLRequest(url: tokenURL)
         req.httpMethod = "POST"
         req.setValue("Basic \(basic)", forHTTPHeaderField: "Authorization")
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        req.httpBody = Data("grant_type=authorization_code&code=\(code)&redirect_uri=\(redirectPrefix)&".utf8)
-        let (tokenData, tokenResponse) = try await URLSession.shared.data(for: req)
-        guard (tokenResponse as? HTTPURLResponse)?.statusCode == 200,
-              let token = ((try? JSONSerialization.jsonObject(with: tokenData)) as? [String: Any])?["access_token"] as? String
+        req.httpBody = Data("\(grant)&scope=\(scopes)&redirect_uri=\(redirectPrefix)&".utf8)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let access = json["access_token"] as? String, let refresh = json["refresh_token"] as? String
+        else { return nil }
+        return PSNTokens(access: access, refresh: refresh, expires: Date().addingTimeInterval((json["expires_in"] as? NSNumber)?.doubleValue ?? 3600))
+    }
+
+    /// Exchanges the one-time code in the redirect URL for the account ID and the tokens.
+    public static func signIn(fromRedirect redirect: String) async throws -> (accountID: String, tokens: PSNTokens) {
+        guard let comps = URLComponents(string: redirect.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let code = comps.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty
+        else { throw RemoteError("That address has no sign-in code. Copy the full address of the page that says \"redirect\".") }
+        guard let tokens = try await requestTokens("grant_type=authorization_code&code=\(code)")
         else { throw RemoteError("PlayStation Network did not accept the sign-in code. Sign in again; each code works once.") }
-        var info = URLRequest(url: URL(string: "https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/token/\(token)")!)
+        var info = URLRequest(url: tokenURL.appendingPathComponent(tokens.access))
         info.setValue("Basic \(basic)", forHTTPHeaderField: "Authorization")
         let (infoData, _) = try await URLSession.shared.data(for: info)
         guard let userID = ((try? JSONSerialization.jsonObject(with: infoData)) as? [String: Any])?["user_id"] as? String, let value = UInt64(userID)
         else { throw RemoteError("PlayStation Network did not return an account ID.") }
         var le = value.littleEndian
-        return withUnsafeBytes(of: &le) { Data($0) }.base64EncodedString()
+        return (withUnsafeBytes(of: &le) { Data($0) }.base64EncodedString(), tokens)
+    }
+
+    /// Returns tokens that are valid for at least another minute, refreshing them when needed.
+    public static func fresh(_ tokens: PSNTokens) async throws -> PSNTokens {
+        if tokens.expires.timeIntervalSinceNow > 60 { return tokens }
+        guard let renewed = try await requestTokens("grant_type=refresh_token&refresh_token=\(tokens.refresh)")
+        else { throw RemoteError("Your PlayStation sign-in has expired. Open Set Up and sign in again.") }
+        return renewed
+    }
+}
+
+public struct PSNConsole: Hashable {
+    public var name: String
+    public var duid: String
+    public var remotePlayEnabled: Bool
+}
+
+public enum PSNConsoles {
+    /// The PS5 consoles PlayStation Network lists for the signed-in account.
+    public static func list(token: String) throws -> [PSNConsole] {
+        var devices = [fg_psn_device](repeating: fg_psn_device(), count: 8)
+        var count: Int32 = 0
+        let err = devices.withUnsafeMutableBufferPointer { fg_psn_list_devices(token, $0.baseAddress, 8, &count, nil) }
+        guard err == 0 else { throw RemoteError("PlayStation Network did not return your consoles (\(String(cString: fg_error_string(err)))). Check this Mac's internet connection, or sign in again in Set Up.") }
+        func string<T>(_ tuple: T) -> String { withUnsafeBytes(of: tuple) { raw in String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self) } }
+        return devices.prefix(Int(count)).map { PSNConsole(name: string($0.name), duid: string($0.duid), remotePlayEnabled: $0.remoteplay_enabled) }
     }
 }
 
@@ -134,7 +184,28 @@ public struct StreamProfile: Codable, Equatable {
     public init() {}
 }
 
+/// How to reach the console over the internet instead of the local network.
+public struct InternetRoute {
+    public var token: String
+    public var consoleDUID: String
+    public var portGuessing: Bool
+    public init(token: String, consoleDUID: String, portGuessing: Bool = false) { self.token = token; self.consoleDUID = consoleDUID; self.portGuessing = portGuessing }
+}
+
+/// Why an internet connection attempt stopped, in terms the person can act on.
+public enum InternetFailure: Equatable {
+    /// PlayStation Network refused or could not be reached.
+    case network(String)
+    /// PlayStation Network accepted the request but the console never answered.
+    case consoleSilent
+    /// The console answered, but no direct path through the two routers could be opened.
+    case blocked(randomPorts: Bool, increment: Int)
+    case canceled
+}
+
 public enum SessionEvent {
+    case progress(String)
+    case internetFailed(InternetFailure)
     case connected
     case loginPinRequested(incorrect: Bool)
     case quit(reason: String, isError: Bool)
@@ -153,8 +224,13 @@ public final class RemoteSession {
     private var frameIndex = 0
     private var needsKeyframe = false
     public private(set) var isHardwareDecoding = false
+    public let isInternet: Bool
+    private let connecting = DispatchGroup()
+    private let stateLock = NSLock()
+    private var closing = false
 
-    public init(console: RegisteredConsole, accountID: String, profile: StreamProfile, pipeline: FramePipeline, audio: AudioPlayer) throws {
+    public init(console: RegisteredConsole, accountID: String, profile: StreamProfile, pipeline: FramePipeline, audio: AudioPlayer, internet: InternetRoute? = nil) throws {
+        isInternet = internet != nil
         self.profile = profile; self.pipeline = pipeline; self.audio = audio
         decoder = VideoDecoder(codec: profile.codec)
         guard let account = Data(base64Encoded: accountID), account.count == 8, console.registKey.count == 16, console.morning.count == 16 else { throw RemoteError("Pairing data is incomplete. Pair with the console again.") }
@@ -203,10 +279,17 @@ public final class RemoteSession {
             guard level <= 2, let msg else { return }
             Unmanaged<RemoteSession>.fromOpaque(user!).takeUnretainedValue().onLog?(String(cString: msg))
         }
+        connect.psn_port_guessing = internet?.portGuessing ?? false
         var err: Int32 = 0
         handle = console.address.withCString { host -> OpaquePointer? in
             connect.host = host
-            return fg_session_create(&connect, &callbacks, &err)
+            guard let internet else { return fg_session_create(&connect, &callbacks, &err) }
+            return internet.token.withCString { token in
+                internet.consoleDUID.withCString { duid in
+                    connect.psn_token = token; connect.console_duid = duid
+                    return fg_session_create(&connect, &callbacks, &err)
+                }
+            }
         }
         guard handle != nil else { throw RemoteError("Could not create the session: \(String(cString: fg_error_string(err)))") }
     }
@@ -215,14 +298,44 @@ public final class RemoteSession {
 
     public func start() throws {
         guard let handle else { return }
-        let err = fg_session_start(handle)
-        guard err == 0 else { throw RemoteError("Could not start the session: \(String(cString: fg_error_string(err)))") }
+        guard isInternet else {
+            let err = fg_session_start(handle)
+            guard err == 0 else { throw RemoteError("Could not start the session: \(String(cString: fg_error_string(err)))") }
+            return
+        }
+        // Opening a path through both routers takes several seconds and blocks, so it runs on its own thread.
+        connecting.enter()
+        Thread.detachNewThread { [weak self] in
+            var stage: Int32 = 0
+            let err = fg_session_psn_connect(handle, &stage)
+            var increment: Int32 = -1
+            var random = false
+            _ = fg_session_psn_nat(handle, &increment, &random)
+            var started: Int32 = 0
+            if err == 0 { started = fg_session_start(handle) }
+            let me = self
+            me?.stateLock.lock(); let closing = me?.closing ?? true; me?.stateLock.unlock()
+            me?.connecting.leave()
+            guard let me, !closing else { return }
+            if err == 0, started == 0 { me.onEvent?(.progress("Opening the video connection…")); return }
+            let name = String(cString: fg_error_string(err == 0 ? started : err))
+            let failure: InternetFailure
+            switch (err, stage) {
+            case (14, _): failure = .canceled // CHIAKI_ERR_CANCELED
+            case (8, _), (15, 3): failure = .consoleSilent // CHIAKI_ERR_HOST_DOWN, or a timeout waiting for the console
+            case (_, 4): failure = .blocked(randomPorts: random, increment: Int(increment))
+            default: failure = .network("step \(stage + 1) of 5 failed: \(name)")
+            }
+            me.onEvent?(.internetFailed(failure))
+        }
     }
 
     /// Stops the session and waits for libchiaki's threads. Must not be called from one of its callbacks.
     public func close() {
         guard let h = handle else { return }
         handle = nil
+        stateLock.lock(); closing = true; stateLock.unlock()
+        if isInternet { fg_session_psn_cancel(h); connecting.wait() }
         fg_session_destroy(h)
         decoder.invalidate()
     }

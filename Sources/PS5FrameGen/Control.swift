@@ -25,7 +25,7 @@ extension AppModel {
         guard let cmd = req["cmd"] as? String else { return fail("missing cmd") }
         switch cmd {
         case "status":
-            let (phase, detail, console, enhancement, rtt, hw, profile) = onMain { () -> (String, String, String, Bool, Double, Bool, Any) in
+            let (phase, detail, console, enhancement, rtt, hw, profile, route, internetReady) = onMain { () -> (String, String, String, Bool, Double, Bool, Any, String, Bool) in
                 var detail = ""
                 if case .failed(let m) = self.phase { detail = m }
                 if case .connecting(let m) = self.phase { detail = m }
@@ -38,10 +38,10 @@ extension AppModel {
                 case .fixture: name = "fixture"
                 case .failed: name = "failed"
                 }
-                return (name, detail, self.credentials.console?.nickname ?? "", self.enhancement, self.rttMs, self.hardwareDecode, self.encode(self.profile))
+                return (name, detail, self.credentials.console?.nickname ?? "", self.enhancement, self.rttMs, self.hardwareDecode, self.encode(self.profile), self.route.rawValue, self.credentials.psn != nil)
             }
             return ["ok": true, "phase": phase, "detail": detail, "console": console, "enhancement": enhancement, "round_trip_ms": rtt,
-                    "hardware_decode": hw, "stream_profile": profile, "input": encode(mixer.status), "audio": encode(audio.snapshot)]
+                    "hardware_decode": hw, "stream_profile": profile, "route": route, "internet_sign_in": internetReady, "input": encode(mixer.status), "audio": encode(audio.snapshot)]
         case "stats":
             return ["ok": true, "stats": encode(pipeline.stats.snapshot()), "audio": encode(audio.snapshot)]
         case "trace":
@@ -57,6 +57,7 @@ extension AppModel {
             if let s = double("inference_scale") { onMain { self.setInferenceScale(s) } }
             if let m = req["muted"] as? Bool { onMain { self.muted = m } }
             if let p = (req["pacing"] as? String).flatMap(Pacing.init(rawValue:)) { onMain { self.setPacing(p) } }
+            if let g = req["generation"] as? Bool { pipeline.setGeneration(g) }
             return ["ok": true]
         case "connect":
             onMain { self.connect() }

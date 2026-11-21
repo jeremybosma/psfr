@@ -42,12 +42,18 @@ final class AppModel: ObservableObject {
     @Published var hardwareDecode = false
     @Published var muted = false
     @Published var messages: [String] = []
+    /// Which path the current or last session used.
+    enum Route: String { case none = "", local, internet }
+    @Published var route = Route.none
+    private var pendingInternet: (console: RegisteredConsole, account: String, profile: StreamProfile, portGuessing: Bool)?
 
     nonisolated let pipeline = FramePipeline(enhancement: true, outputFPS: 60)
     nonisolated let mixer = InputMixer()
     nonisolated let audio = AudioPlayer()
     nonisolated let box = SessionBox()
     private var gamepad: Gamepad?
+    private var keyboard: KeyboardPad?
+    @Published var showKeys = false
     private var server: ControlServer?
     private var fixture: (player: FixturePlayer, decoder: VideoDecoder)?
     private var timer: Timer?
@@ -57,6 +63,7 @@ final class AppModel: ObservableObject {
         if let p = UserDefaults.standard.string(forKey: "pacing").flatMap(Pacing.init(rawValue:)) { pacing = p; pipeline.setPacing(p) }
         phase = credentials.console == nil || credentials.accountID == nil ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
+        keyboard = KeyboardPad(mixer: mixer) { [weak self] in self?.phase == .streaming }
         mixer.onState = { [box] state in box.get()?.setController(state) }
         let s = ControlServer(handler: { [weak self] req, client in self?.handle(req, client: client) ?? ["ok": false, "error": "shutting down"] },
                               onDisconnect: { [mixer] client in mixer.ownerDisconnected(client) })
@@ -120,40 +127,91 @@ final class AppModel: ObservableObject {
         guard let console = credentials.console, let account = credentials.accountID else { showSetup = true; return }
         stopFixture()
         guard box.get() == nil else { return }
-        phase = .connecting("Looking for \(console.nickname)…")
+        route = .none
+        phase = .connecting("Looking for \(console.nickname) on this network…")
         let profile = profile
         Task.detached { [weak self] in
-            var hosts = ConsoleNetwork.discover(host: console.address, timeoutMs: 1000)
-            if hosts.first?.state == "standby" {
-                await MainActor.run { self?.phase = .connecting("Waking \(console.nickname)…") }
-                ConsoleNetwork.wake(console)
-                for _ in 0..<40 where hosts.first?.state != "ready" {
-                    hosts = ConsoleNetwork.discover(host: console.address, timeoutMs: 1500)
+            // The stored address first, then a broadcast in case the console's address changed. A console that answers
+            // under another name is someone else's, which matters when two homes use the same address range.
+            func mine(_ hosts: [ConsoleHost]) -> ConsoleHost? { hosts.first { $0.name == console.nickname || console.nickname.isEmpty } }
+            var host = mine(ConsoleNetwork.discover(host: console.address, timeoutMs: 1000)) ?? mine(ConsoleNetwork.discover(timeoutMs: 1500))
+            var local = console
+            if let h = host { local.address = h.address }
+            if host?.state == "standby" {
+                await MainActor.run { [weak self] in self?.phase = .connecting("Waking \(console.nickname)…") }
+                ConsoleNetwork.wake(local)
+                for _ in 0..<40 where host?.state != "ready" {
+                    host = mine(ConsoleNetwork.discover(host: local.address, timeoutMs: 1500))
                 }
                 // The console needs a moment after it reports ready before it accepts a session.
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
             }
-            let found = hosts
-            await MainActor.run {
+            let found = host, target = local
+            await MainActor.run { [weak self] in
                 guard let self, case .connecting = self.phase else { return }
-                guard found.first?.state == "ready" else {
-                    self.phase = .failed(found.isEmpty ? "\(console.nickname) did not answer at \(console.address). Check that it is on and on this network." : "\(console.nickname) did not wake up.")
-                    return
+                if found?.state == "ready" {
+                    if target.address != console.address { self.credentials.console = target; self.saveCredentials() }
+                    self.startSession(console: target, account: account, profile: profile, internet: nil)
+                } else if found != nil {
+                    self.phase = .failed("\(console.nickname) did not wake up.")
+                } else {
+                    self.connectOverInternet(console: console, account: account, profile: profile, portGuessing: false)
                 }
-                self.startSession(console: console, account: account, profile: profile)
             }
         }
     }
 
-    private func startSession(console: RegisteredConsole, account: String, profile: StreamProfile) {
-        phase = .connecting("Connecting to \(console.nickname)…")
+    /// The console is not on this network, so PlayStation Network is asked to introduce the two sides.
+    private func connectOverInternet(console: RegisteredConsole, account: String, profile: StreamProfile, portGuessing: Bool) {
+        guard let tokens = credentials.psn else {
+            phase = .failed("\(console.nickname) is not on this network. To reach it over the internet, sign in to PlayStation once more: choose Set Up, then Sign In Again. The earlier sign-in only read your account number.")
+            return
+        }
+        phase = .connecting("\(console.nickname) is not on this network. Asking PlayStation Network…")
+        let knownDUID = credentials.consoleDUID
+        Task.detached { [weak self] in
+            do {
+                let fresh = try await PSNAccount.fresh(tokens)
+                let listed = try PSNConsoles.list(token: fresh.access)
+                let match = listed.first { $0.name == console.nickname } ?? listed.first { $0.duid == knownDUID } ?? (listed.count == 1 ? listed.first : nil)
+                await MainActor.run { [weak self] in
+                    guard let self, case .connecting = self.phase else { return }
+                    if fresh != tokens { self.credentials.psn = fresh; self.saveCredentials() }
+                    guard let match else {
+                        self.phase = .failed(listed.isEmpty
+                            ? "PlayStation Network lists no PS5 for this account. Check that you signed in with the same account as on the console."
+                            : "PlayStation Network lists \(listed.map(\.name).joined(separator: ", ")), but not \(console.nickname).")
+                        return
+                    }
+                    guard match.remotePlayEnabled else {
+                        self.phase = .failed("PlayStation Network says Remote Play is switched off on \(match.name). It has to be switched on at the console: Settings → System → Remote Play → Enable Remote Play.")
+                        return
+                    }
+                    self.credentials.consoleDUID = match.duid
+                    self.saveCredentials()
+                    self.phase = .connecting(portGuessing ? "Trying again with port guessing…" : "Connecting to \(console.nickname) over the internet…")
+                    self.pendingInternet = (console, account, profile, portGuessing)
+                    self.startSession(console: console, account: account, profile: profile, internet: InternetRoute(token: fresh.access, consoleDUID: match.duid, portGuessing: portGuessing))
+                }
+            } catch {
+                await MainActor.run { [weak self] in
+                    guard let self, case .connecting = self.phase else { return }
+                    self.phase = .failed(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func startSession(console: RegisteredConsole, account: String, profile: StreamProfile, internet: InternetRoute?) {
+        if internet == nil { phase = .connecting("Connecting to \(console.nickname)…") }
         do {
-            let session = try RemoteSession(console: console, accountID: account, profile: profile, pipeline: pipeline, audio: audio)
+            let session = try RemoteSession(console: console, accountID: account, profile: profile, pipeline: pipeline, audio: audio, internet: internet)
             session.onEvent = { [weak self] event in Task { @MainActor in self?.handleEvent(event) } }
             session.onLog = { [weak self] line in Task { @MainActor in self?.note(line) } }
             pipeline.discontinuity()
             pipeline.stats.reset()
             box.set(session)
+            route = internet == nil ? .local : .internet
             try session.start()
         } catch {
             teardown()
@@ -163,6 +221,30 @@ final class AppModel: ObservableObject {
 
     private func handleEvent(_ event: SessionEvent) {
         switch event {
+        case .progress(let message):
+            if case .connecting = phase { phase = .connecting(message) }
+        case .internetFailed(let failure):
+            let pending = pendingInternet
+            teardown()
+            let name = credentials.console?.nickname ?? "The PS5"
+            switch failure {
+            case .canceled:
+                phase = .ready
+            case .consoleSilent:
+                phase = .failed("PlayStation Network accepted the request, but \(name) did not answer within 30 seconds. It is switched off completely, has no internet connection, or is in rest mode without \"Stay Connected to the Internet\" and \"Enable Turning On PS5 from Network\" (Settings → System → Power Saving → Features Available in Rest Mode). Nothing can switch it on from here; someone at home has to press its power button.")
+            case .blocked(let random, let increment):
+                if let p = pending, !p.portGuessing {
+                    note("Direct path blocked (router port pattern: \(random ? "random" : "step \(increment)")); retrying with port guessing.")
+                    connectOverInternet(console: p.console, account: p.account, profile: p.profile, portGuessing: true)
+                    return
+                }
+                phase = .failed("\(name) is on and answered through PlayStation Network, but no direct path could be opened between this network and your home network. "
+                    + (random ? "The router here gives every connection an unpredictable port (a symmetric NAT), which Remote Play cannot pass." : "The router here or at home blocked the connection (its ports step by \(increment)).")
+                    + " Try another connection for this Mac, such as a phone hotspot.")
+            case .network(let detail):
+                phase = .failed("PlayStation Network did not set up the connection (\(detail)). Check this Mac's internet connection and try again; if it repeats, sign in again in Set Up.")
+            }
+            note("Internet connection failed: \(failure)")
         case .connected:
             phase = .streaming
             mixer.setStreamActive(true)
@@ -180,6 +262,8 @@ final class AppModel: ObservableObject {
     /// Returns input to neutral first, then releases the session off the main thread (closing joins libchiaki's threads).
     private func teardown() {
         mixer.setStreamActive(false)
+        keyboard?.releaseAll()
+        pendingInternet = nil
         let s = box.get()
         box.set(nil)
         s?.setController(.neutral)

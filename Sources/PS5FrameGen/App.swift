@@ -31,7 +31,10 @@ struct PS5FrameGenApp: App {
                 Button(model.enhancement ? "Turn Frame Generation Off" : "Turn Frame Generation On") { model.setEnhancement(!model.enhancement) }.keyboardShortcut("e")
                 Button("Diagnostics") { model.showDiagnostics.toggle() }.keyboardShortcut("d")
                 Divider()
-                Button("Release Synthetic Input") { model.mixer.emergencyStop() }.keyboardShortcut(".", modifiers: [.command])
+                Button(model.input.emergencyStop ? "Resume Keyboard and Agent Input" : "Stop Keyboard and Agent Input") {
+                    model.input.emergencyStop ? model.mixer.resume() : model.mixer.emergencyStop()
+                }.keyboardShortcut(".", modifiers: [.command])
+                Button("Keyboard Controls") { model.showKeys = true }.keyboardShortcut("k")
                 Button("Pair With a Console…") { model.showSetup = true }
             }
         }

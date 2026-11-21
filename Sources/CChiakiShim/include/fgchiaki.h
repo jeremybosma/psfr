@@ -9,7 +9,7 @@
 
 typedef struct fg_session fg_session;
 
-typedef enum { FG_EVENT_CONNECTED = 0, FG_EVENT_LOGIN_PIN_REQUEST = 1, FG_EVENT_QUIT = 2, FG_EVENT_NICKNAME = 3, FG_EVENT_RUMBLE = 4, FG_EVENT_FEC_FAILURE = 5 } fg_event_type;
+typedef enum { FG_EVENT_CONNECTED = 0, FG_EVENT_LOGIN_PIN_REQUEST = 1, FG_EVENT_QUIT = 2, FG_EVENT_NICKNAME = 3, FG_EVENT_RUMBLE = 4, FG_EVENT_FEC_FAILURE = 5, FG_EVENT_DATA_HOLEPUNCH = 6 } fg_event_type;
 
 typedef struct {
 	void *user;
@@ -31,6 +31,11 @@ typedef struct {
 	int width, height, fps, bitrate_kbps;
 	int codec; // 0 H.264, 1 H.265
 	bool dualsense;
+	// Set both to connect over the internet through PlayStation Network instead of to host.
+	const char *psn_token;
+	const char *console_duid; // 64 hex characters, from fg_psn_list_devices
+	// Opens many sockets and advertises guessed ports, for routers that rewrite ports unpredictably.
+	bool psn_port_guessing;
 } fg_connect;
 
 void fg_init(void);
@@ -43,6 +48,25 @@ void fg_session_set_controller(fg_session *s, uint32_t buttons, uint8_t l2, uint
 int fg_session_set_login_pin(fg_session *s, const char *pin);
 int fg_session_request_idr(fg_session *s);
 uint64_t fg_session_rtt_us(fg_session *s);
+
+// Internet connection through PlayStation Network. Call fg_session_psn_connect after fg_session_create and before
+// fg_session_start; it blocks while the control connection is opened through both routers.
+// stage reports how far it got: 1 router port mapping, 2 PSN session, 3 offer, 4 console answered, 5 control connection open.
+int fg_session_psn_connect(fg_session *s, int *stage);
+void fg_session_psn_cancel(fg_session *s);
+// How this network's router hands out ports, measured during fg_session_psn_connect. increment is -1 when unmeasured.
+bool fg_session_psn_nat(fg_session *s, int32_t *increment, bool *random);
+
+typedef struct {
+	char name[32];
+	char duid[65];
+	bool remoteplay_enabled;
+} fg_psn_device;
+
+// Lists the PS5 consoles PlayStation Network knows for this account. Returns a libchiaki error code.
+int fg_psn_list_devices(const char *token, fg_psn_device *out, int max, int *count, const fg_callbacks *log);
+// Writes a new client device identifier for the sign-in address. size must be at least 49.
+int fg_psn_client_duid(char *out, size_t size);
 const char *fg_error_string(int code);
 
 typedef struct {

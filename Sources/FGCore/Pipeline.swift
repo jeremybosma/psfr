@@ -32,6 +32,7 @@ public final class FramePipeline {
     private var outputFPS: Double
     private var inferenceScale: Double
     private var pacing = Pacing.smooth
+    private var generate = true
     private let maxQueue = 6
 
     private let ingestLock = NSLock()
@@ -87,6 +88,10 @@ public final class FramePipeline {
         if changed { resetTimeline(countReset: false) }
         stats.update { $0.enhancement = on }
     }
+
+    /// With generation off and enhancement on, real frames are still paced through the jitter buffer but nothing is generated.
+    /// It exists to measure the buffer's effect apart from generation's.
+    public func setGeneration(_ on: Bool) { ingestLock.lock(); generate = on; ingestLock.unlock(); stats.update { $0.generation = on } }
 
     public func setPacing(_ p: Pacing) { ingestLock.lock(); pacing = p; ingestLock.unlock(); stats.update { $0.pacing = p.rawValue } }
 
@@ -170,7 +175,7 @@ public final class FramePipeline {
             interpolator?.resetHistory()
         } else if let p = previous {
             let gap = Int(((media - p.media) / period).rounded())
-            if gap >= 2, gap <= 4 {
+            if gap >= 2, gap <= 4, generate {
                 lastInterpolationGap = context.arrival
                 submit(Job(previous: p.buffer, current: buffer, target: target - period, arrival: context.arrival, generation: currentGeneration()))
             } else if gap > 4 {

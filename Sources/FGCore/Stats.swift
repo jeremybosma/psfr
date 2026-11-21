@@ -27,6 +27,8 @@ public struct StatsSnapshot: Codable {
     public var inferenceWidth = 0, inferenceHeight = 0
     public var interpolator = "none"
     public var pacing = "smooth"
+    /// False only in the measurement mode that paces real frames through the buffer without generating any.
+    public var generation = true
     public var cadencePattern = "unknown"
     public var cadenceThreshold = 0.0
     // Rates over the last second.
@@ -95,7 +97,7 @@ public final class PipelineStats {
         snap.enhancement = keepStatic.enhancement; snap.targetFPS = keepStatic.targetFPS
         snap.displayRefreshHz = keepStatic.displayRefreshHz; snap.width = keepStatic.width; snap.height = keepStatic.height
         snap.inferenceWidth = keepStatic.inferenceWidth; snap.inferenceHeight = keepStatic.inferenceHeight
-        snap.interpolator = keepStatic.interpolator; snap.pacing = keepStatic.pacing
+        snap.interpolator = keepStatic.interpolator; snap.pacing = keepStatic.pacing; snap.generation = keepStatic.generation
         events.removeAll(); series.removeAll(); lastPresented = nil; lastArrival = nil; lastDistinct = nil
         start = Clock.now()
     }
