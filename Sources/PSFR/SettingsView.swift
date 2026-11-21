@@ -67,7 +67,7 @@ struct PrivacySettings: View {
                     Text("After a session of a minute or longer, PSFR sends one report so the project can see how it performs on other Macs and networks: the app and macOS version, the Mac model, the display rate, the stream and frame generation settings, whether the connection was local or over the internet, how long the session ran, and timing figures such as frames shown per second, delay, generation time, frames lost, audio dropouts, round trip, heat and power source.")
                     Text("Never sent: your PlayStation account or sign-in, the console's name or address, anything that identifies this Mac or this copy of PSFR, what you play, and any picture, sound or input. Your internet address is not stored.")
                     if telemetry.endpoint == nil { Text("This is a development build; it sends nothing.") }
-                    Link("Privacy details", destination: URL(string: "https://psfr.jeremybosma.nl/privacy")!)
+                    Link("Privacy details", destination: URL(string: "https://psfr.app/privacy")!)
                 }
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

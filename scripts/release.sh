@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 VERSION="${1:?usage: release.sh VERSION BUILD}"; BUILD="${2:?usage: release.sh VERSION BUILD}"
 IDENTITY="${PSFR_SIGN_IDENTITY:-Developer ID Application: Jeremy Bosma (VUV7YRN5FS)}"
 PROFILE="${PSFR_NOTARY_PROFILE:-psfr-notary}"
-SITE_URL="https://psfr.jeremybosma.nl"
+SITE_URL="https://psfr.app"
 SPARKLE=".build/artifacts/sparkle/Sparkle/bin"; ACCOUNT="dev.jeremybosma.psfr"
 APP="$ROOT/build/PSFR.app"; FW="$APP/Contents/Frameworks"
 

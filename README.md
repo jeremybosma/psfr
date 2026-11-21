@@ -203,7 +203,7 @@ start the app with `FG_SESSION_LOG=/path/to/file`; the file can contain addresse
 
 ## Download, updates, and the website
 
-A signed build is at https://psfr.jeremybosma.nl. Installed copies check `https://psfr.jeremybosma.nl/appcast.xml`
+A signed build is at https://psfr.app. Installed copies check `https://psfr.app/appcast.xml`
 with [Sparkle](https://sparkle-project.org) and update themselves; **PSFR → Check for Updates…** checks at once.
 A build made with `scripts/make-app.sh` has no feed address and never checks.
 
@@ -230,11 +230,11 @@ PSFR > Settings > Privacy switches it off; "Show the Last Report" there shows ex
 - Never sent: PlayStation Network account or sign-in data, the console's name, identifier or address, any identifier
   for the Mac or the installation, game titles, pictures, sound, or input. The sender's internet address is not stored,
   and the time is kept only to the hour.
-- Reports go over HTTPS to `psfr.jeremybosma.nl/api/telemetry`, which forwards them to a small service on Railway (United
+- Reports go over HTTPS to `psfr.app/api/telemetry`, which forwards them to a small service on Railway (United
   States) that validates each field and writes one row to Postgres. The service is [telemetry/ingest.ts](telemetry/ingest.ts);
   the app side is [Sources/PSFR/Telemetry.swift](Sources/PSFR/Telemetry.swift). A build you make yourself sends nothing.
 
-Update checks contact `psfr.jeremybosma.nl` and can be switched off in Settings > Updates.
+Update checks contact `psfr.app` and can be switched off in Settings > Updates.
 
 ## Limits
 
