@@ -5,3 +5,7 @@ build/
 *.xcodeproj
 .DS_Store
 .swiftpm/
+*.log
+.env
+credentials.json
+*.bundle

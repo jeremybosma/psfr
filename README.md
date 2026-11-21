@@ -8,6 +8,8 @@ works on the home network and over the internet.
 
 Built for an Apple silicon Mac on macOS 27. It is not affiliated with Sony.
 
+![The player showing a test stream](docs/images/player.png)
+
 | GTA VI over the internet, camera pan | Frames shown per second | Uneven frame intervals | Delay added by the player |
 |---|---|---|---|
 | Frame generation off | 56 | 54% | 28 ms |
