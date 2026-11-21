@@ -48,7 +48,7 @@ Requirements: macOS 27, Xcode 27 command line tools, Homebrew.
 
 ```sh
 brew install cmake pkgconf ninja miniupnpc libevent curl opus json-c openssl@4 ffmpeg
-./scripts/build-chiaki.sh     # fetches chiaki-ng v1.10.1 (commit f30da0aa) and builds libchiaki.a
+./scripts/build-chiaki.sh     # fetches chiaki-ng v1.10.1 (commit f30da0aa), applies patches/, builds libchiaki.a
 ./scripts/make-app.sh         # builds everything and assembles build/PS5 Frame Gen.app
 open "build/PS5 Frame Gen.app"
 swift test                    # unit tests
@@ -58,11 +58,48 @@ Pinned versions are listed in [NOTICE.md](NOTICE.md).
 
 ## Use
 
-1. Open the app and choose **Set Up…**. Sign in to PlayStation (this only reads your account number), find
+1. Open the app and choose **Set Up…** (also Playback → Pair With a Console…). Sign in to PlayStation, find
    the console, and type the 8-digit code from the PS5 under Settings → System → Remote Play → Pair Device.
+   Pairing has to happen once on the console's own network.
 2. Press **Start**. The toolbar switches frame generation **Off / 60 FPS** on the same stream at any time
    (also ⌘E), and has full screen and Diagnostics (⌘D).
-3. A controller connected to the Mac works as usual.
+3. A controller connected to the Mac works as usual. Without one, use the keyboard (below).
+
+### Away from home
+
+Start looks for the console on the local network first. If it is not there, the app asks PlayStation Network
+to introduce the Mac and the console, and the two then connect directly through both routers (UDP hole
+punching, the same path the official Remote Play app uses). The toolbar shows **Local network** or
+**Internet** once connected. This needs:
+
+- a sign-in made with this version of the app (Set Up shows "Away from home: ready"); the token stays in the
+  credentials file on this Mac and is refreshed automatically;
+- the PS5 on, or in rest mode with Settings → System → Power Saving → Features Available in Rest Mode →
+  "Stay Connected to the Internet" and "Enable Turning On PS5 from Network" both on. A PS5 that is fully off
+  cannot be reached.
+
+If it fails, the app says which step failed: PlayStation Network unreachable or sign-in expired, the console
+not answering (off, or rest mode without those settings), or no direct path through the routers. In the last
+case it retries once with port guessing before giving up; a different connection for the Mac, such as a phone
+hotspot, is the usual way around a router that blocks it.
+
+### Keyboard
+
+Keys act as the controller while the player window is in front and a session is running. They are released
+when the window or the app loses focus. The keyboard button in the toolbar (⌘K) shows this table.
+
+| Controller | Key | Controller | Key |
+|---|---|---|---|
+| Left stick | W A S D | Cross | K or Return |
+| Right stick | ↑ ← ↓ → | Circle | L or Delete |
+| L3 / R3 | C / V | Square | J |
+| D-pad up / left / down / right | T / F / G / H | Triangle | I |
+| L1 / R1 | Q / E | Options | Esc |
+| L2 / R2 | Left Shift / Space | Create | B |
+| Touchpad click | Tab | PS button | P |
+
+Sticks are all-or-nothing from the keyboard (full deflection), so walking speed and fine aiming need a
+controller. The mouse is not used.
 
 Use the built-in display or an external display running at 60 or 120 Hz. On a 144 Hz display 60 FPS cannot be
 spaced evenly, and Diagnostics will show the uneven intervals.
@@ -87,6 +124,8 @@ fgctl sequence pan.json              # timed steps, see below
 fgctl release                        # release all synthetic input now
 fgctl estop                          # latch synthetic input off; fgctl resume to allow it again
 fgctl capture ~/Desktop/frame.png    # current decoded frame; add "presented" for the last shown frame
+fgctl set pacing responsive          # or smooth
+fgctl set generation off             # measurement only: keep the jitter buffer, generate nothing
 ```
 
 A sequence is a JSON array of steps, each with a start time and a duration:
@@ -105,9 +144,13 @@ controller. It cannot get stuck:
 - closing the control connection releases whatever that connection started (`fgctl` stays connected until
   its action is over);
 - losing the stream releases everything and rejects new commands;
-- **the physical controller always wins**: touching it drops all synthetic input at once and blocks new
-  synthetic input until the controller has been idle for 1.5 s;
-- `fgctl estop`, ⌘. in the app, or "Stop Agent Input" in Diagnostics latches synthetic input off.
+- **the person always wins**: touching the controller or a bound key drops all synthetic input at once and
+  blocks new synthetic input until both have been idle for 1.5 s;
+- `fgctl estop`, ⌘. in the app, or "Stop Agent Input" in Diagnostics latches synthetic input and the keyboard
+  off (the physical controller still passes); ⌘. again or `fgctl resume` lifts it.
+
+`fgctl status` reports `route` (`local` or `internet`). To keep libchiaki's full log of a connection attempt,
+start the app with `FG_SESSION_LOG=/path/to/file`; the file can contain addresses and session keys, so delete it afterwards.
 
 ## Offline fixtures
 

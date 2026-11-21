@@ -5,6 +5,9 @@ Xcode 27.2, built-in Liquid Retina XDR display at 120 Hz. A second display (MSI 
 was attached but not used. Console: a PS5 on the same LAN, Mac on Wi-Fi, stream 1920x1080 H.264 at
 60 FPS and 15 Mbit/s, hardware decoded. Game: GTA VI, paused inside a mission.
 
+The section "Over the internet" was measured on 21 November 2026 from a different house, on a different network
+from the console, and is kept apart from the LAN results.
+
 "Submitted" means a frame was handed to Metal. "Confirmed on display" means Metal reported the time the
 frame was actually shown (`MTLDrawable.presentedTime`). All display intervals below are confirmed times.
 "Software delay" is measured from the moment an encoded frame leaves libchiaki to the confirmed display time
@@ -158,11 +161,82 @@ generated, 20,279 confirmed on display (9,823 generated).
 - Audio stayed with the video: buffer within 20 ms of its target at 9 of 12 samples and never growing, but
   there were 56 underruns (brief silences) and 17 resyncs in six minutes, all following network stalls.
 
+## Over the internet (21 November 2026)
+
+The Mac was on Wi-Fi at another house; the PS5 was at home in rest mode. No physical controller was available.
+Stream settings were unchanged: 1920x1080 H.264, 60 FPS, 15 Mbit/s, hardware decoded.
+
+### Connection
+
+The console did not answer local discovery, so the app went through PlayStation Network: device list, session,
+wake from rest mode, then direct UDP paths for control and video through both routers (libchiaki's hole punching,
+with a UPnP port mapping on the local router). It reached "streaming" in about 20 s. libchiaki measured a round
+trip of 36 to 44 ms to the console. Port guessing was not needed. A second connection after a rebuild also succeeded.
+
+The first attempts failed at "PSN session" with a certificate error: Sony's push server sends an incomplete
+certificate chain, and chiaki-ng's repair for that needs a CA bundle path that Homebrew's libcurl does not
+report. `patches/chiaki-ng-default-ca-file.patch` fixes it. Failure paths other than that one (console off,
+blocked by a router) are implemented with specific messages but were not observed, so they are untested.
+
+### Keyboard as a controller
+
+Real key events were sent to the player window (through macOS accessibility, not the control socket) with the
+game on its pause menu: G (d-pad down) moved the highlight from Map to Game (`evidence/remote/03_keyboard_g_dpad_down.png`)
+and T (d-pad up) moved it back (`04_keyboard_t_dpad_up.png`). With C (L3) held and the app in front, the mixer
+reported `l3`; when Finder was brought to the front the button was released within the 1 s check interval while
+the key was still down. Emergency stop silencing the keyboard, and the keyboard taking over from synthetic
+input, are covered by unit tests only. Sticks, triggers, and the remaining keys were not exercised live.
+
+### Frame generation in 3D gameplay, four modes
+
+With Jeremy's permission the game was unpaused for about 60 s in the mission "Buddy…?" (an in-engine dialogue
+scene, camera behind the character, people moving, `05_gameplay_unpaused.png`), then paused again. The same
+10.6 s right-stick camera pan (0.7 deflection, four passes) ran once per mode (`scripts/live-compare.sh … right`).
+"Buffer only" keeps the jitter buffer and the pacing of new pictures but generates nothing, to separate the
+buffer's effect from generation's.
+
+| | Off | Buffer only | On, smooth | On, responsive |
+|---|---|---|---|---|
+| Stream frames received / s | 59.7 | 59.8 | 58.8 | 58.5 |
+| New pictures / s (detected) | 30.4 | 33.6 | 30.2 | 29.5 |
+| Generated frames / s | 0 | 0 | 26.3 | 26.7 |
+| Submitted = confirmed on display / s | 47.9 | 31.2 | 54.4 | 53.6 |
+| of which generated | 0 | 0 | 24.4 | 24.1 |
+| Display interval p50 / p95 / p99 / max (ms) | 16.7 / 58.3 / 66.7 / 100.0 | 33.3 / 66.7 / 83.3 / 175.0 | 16.7 / 25.0 / 58.3 / 141.7 | 16.7 / 25.0 / 58.3 / 233.3 |
+| Intervals off the mode's own median | 314 of 511 (61%) | 173 of 332 (52%) | 71 of 580 (12%) | 89 of 571 (16%) |
+| Generated late / skipped | 0 / 0 | 0 / 0 | 22 / 15 | 32 / 11 |
+| Dropped late / queue overflow | 127 / 0 | 27 / 0 | 22 / 0 | 28 / 0 |
+| Frames lost on network / decode errors | 0 / 0 | 0 / 0 | 6 / 0 | 6 / 0 |
+| Generation time p50 / p95 (ms) | – | – | 13.8 / 15.9 | 13.5 / 15.6 |
+| Arrival jitter of new pictures p50 / p95 (ms) | not measured | 10.5 / 56.6 | 11.2 / 62.6 | 10.2 / 52.6 |
+| Pacer delay target (ms) | 0 | 52.0 | 86.1 | 66.3 |
+| Software delay, arrival to display, p50 / p95 (ms) | 30.8 / 37.3 | 43.5 / 53.0 | 77.6 / 96.3 | 65.1 / 75.1 |
+
+What this shows, for one pass per mode on an uneven connection:
+
+- **The buffer alone does not give smooth motion.** It showed 31 pictures a second at a 33.3 ms median with half of
+  the intervals off that step, for 13 ms more delay than pass-through. Part of that unevenness is probably the
+  detector reading some repeats as new pictures in this scene (33.6 detected against a true 30); that was not isolated.
+- **Generation is what brings the display to a 16.7 ms step**: 54 frames a second, 24 of them generated, p95 25 ms,
+  12% of intervals off cadence, against 61% with everything off.
+- **Generation costs 34 ms on top of the buffer** in smooth pacing (77.6 against 43.5 ms) and 47 ms against
+  pass-through. Responsive pacing was 12 ms quicker here with slightly more uneven intervals.
+- Arrival jitter over the internet reached 53 to 63 ms at p95, more than the 25 ms the smooth buffer covers, which is
+  why 12% of intervals are still off cadence. On the LAN the same mode had 5% off cadence on the map.
+- Audio: 13 underruns and 14 hard resyncs had accumulated since connecting, about two minutes; audio/video sync
+  was not measured directly.
+
+The scene's own motion continued during all four passes, so the content is similar but not identical between modes.
+The network round trip (36 to 44 ms) is additional to the software delay; end-to-end controller-to-display
+latency was not measured.
+
 ## Not done, and limits
 
-- **Real gameplay camera motion and the physical controller** were not tested. The game was paused inside a
-  mission, and unpausing it could have advanced the story. No controller was connected to the Mac. Live
-  generation was therefore verified on the in-game map only, which has a flat 2D look; 3D gameplay is harder.
+- **The physical controller** was not tested: none was connected to the Mac on either day.
+- **3D gameplay** was measured once, over the internet, in a dialogue scene with scripted camera pans. Fast
+  action, driving, and free-roam movement were not. On the LAN, generation was measured on the in-game map only.
+- **Internet failure paths** (console off, router blocking the direct path, port guessing) were not observed.
+- **Keyboard**: the mouse is not used, sticks are full deflection only, and bindings cannot be changed in the app.
 - **Network**: these numbers are for this Mac on Wi-Fi. A wired connection should cut the jitter buffer and the
   audio dropouts; that was not tested.
 - **Full screen** and the 144 Hz external display were not measured. 60 FPS does not divide 144 Hz evenly.

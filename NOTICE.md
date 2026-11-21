@@ -12,6 +12,11 @@ under the same licence.
 
 ## Linked into the app
 
+chiaki-ng is built from the pinned commit with one local change, kept as `patches/chiaki-ng-default-ca-file.patch`
+(AGPL-3.0-only, like the file it changes): when libcurl has no CA bundle configured, as with Homebrew's build,
+certificate-chain repair for the PlayStation Network push connection falls back to OpenSSL's default CA file.
+Without it the internet connection fails certificate verification on this setup.
+
 | Component | Version | Licence | Use |
 |---|---|---|---|
 | [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng) libchiaki | v1.10.1, commit f30da0aa | AGPL-3.0-only with OpenSSL exception | Remote Play protocol, registration, discovery, Opus decode |

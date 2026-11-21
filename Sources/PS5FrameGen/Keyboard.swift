@@ -79,7 +79,7 @@ final class KeyboardPad {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         // Shortcuts keep working, and macOS sends no key-up while Command is held, so nothing may stay pressed.
         if !flags.intersection([.command, .control, .option]).isEmpty { releaseAll(); return event }
-        guard isStreaming(), let window = event.window, window.isKeyWindow, window.sheetParent == nil, window.attachedSheet == nil,
+        guard isStreaming(), NSApp.isActive, let window = event.window, window.isKeyWindow, window.sheetParent == nil, window.attachedSheet == nil,
               !(window.firstResponder is NSText)
         else {
             if event.type != .keyDown { releaseAll() }
