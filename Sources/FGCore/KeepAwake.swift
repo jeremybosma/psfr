@@ -56,8 +56,10 @@ public final class GPUKeepAwake: @unchecked Sendable {
             let now = Clock.now()
             let m = mode
             let spin = !busy && (m == .fastest ? now < until : (m == .fast && now >= from && now < until))
+            // With no job expected (nothing is streaming) there is nothing to time, so check far less often.
+            let nothingExpected = from == .infinity && now >= until
             lock.unlock()
-            guard spin, let queue, let texture, let cb = queue.makeCommandBuffer(), let blit = cb.makeBlitCommandEncoder() else { usleep(m == .normal ? 50_000 : 200); continue }
+            guard spin, let queue, let texture, let cb = queue.makeCommandBuffer(), let blit = cb.makeBlitCommandEncoder() else { usleep(m == .normal ? 50_000 : (nothingExpected ? 2_000 : 200)); continue }
             blit.generateMipmaps(for: texture); blit.endEncoding()
             cb.commit(); cb.waitUntilCompleted()
             let spent = Clock.now() - now

@@ -100,7 +100,7 @@ public struct SyntheticStep: Codable {
     }
 }
 
-public struct InputStatus: Codable {
+public struct InputStatus: Codable, Equatable {
     public var physicalConnected = false
     public var physicalName = ""
     public var physicalHasControl = false
@@ -151,7 +151,7 @@ public final class InputMixer {
 
     public init() {
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "input.mixer", qos: .userInteractive))
-        t.schedule(deadline: .now(), repeating: .milliseconds(4), leeway: .milliseconds(1))
+        t.schedule(deadline: .now(), repeating: .milliseconds(100), leeway: .milliseconds(20))
         t.setEventHandler { [weak self] in self?.tick() }
         t.resume()
         timer = t
@@ -201,6 +201,9 @@ public final class InputMixer {
 
     public func setStreamActive(_ active: Bool) {
         lock.lock(); streamActive = active; if !active { actions.removeAll() }; lock.unlock()
+        // Input only goes anywhere during a session; outside one the mixer just keeps the controller status current.
+        if active { timer?.schedule(deadline: .now(), repeating: .milliseconds(4), leeway: .milliseconds(1)) }
+        else { timer?.schedule(deadline: .now(), repeating: .milliseconds(100), leeway: .milliseconds(20)) }
     }
 
     public func emergencyStop() { lock.lock(); estop = true; actions.removeAll(); lock.unlock(); tick() }

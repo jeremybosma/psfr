@@ -10,7 +10,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            VideoSurface(pipeline: model.pipeline)
+            VideoSurface(pipeline: model.pipeline, active: model.isActive)
             if !showsVideo { idleCard }
         }
         .toolbar {

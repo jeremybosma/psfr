@@ -104,9 +104,10 @@ final class AppModel: ObservableObject {
 
     private func refresh() {
         followPowerSource()
-        stats = pipeline.stats.snapshot()
-        input = mixer.status
-        audioStatus = audio.snapshot
+        // Publishing redraws the interface, so the measurements are only refreshed while there is something to measure or show.
+        if isActive || showDiagnostics { stats = pipeline.stats.snapshot(); audioStatus = audio.snapshot }
+        let status = mixer.status
+        if status != input { input = status }
         if let s = box.get() { rttMs = s.roundTripMs; hardwareDecode = s.isHardwareDecoding }
         audio.setVideoDelay(seconds: enhancement ? stats.targetDelayMs / 1000 : 0)
         audio.muted = muted

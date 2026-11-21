@@ -44,6 +44,7 @@ final class VideoView: NSView {
     private var cache: CVMetalTextureCache?
     private let metalLayer = CAMetalLayer()
     private var link: CADisplayLink?
+    var active = false { didSet { link?.isPaused = !active } }
     private var renderThread: Thread?
     private var lastBuffer: CVPixelBuffer?
     private var needsRedraw = false
@@ -90,6 +91,7 @@ final class VideoView: NSView {
         let l = displayLink(target: self, selector: #selector(tick(_:)))
         let hz = Float(window?.screen?.maximumFramesPerSecond ?? 60)
         l.preferredFrameRateRange = CAFrameRateRange(minimum: hz, maximum: hz, preferred: hz)
+        l.isPaused = !active
         link = l
         let t = Thread {
             l.add(to: .current, forMode: .default)
@@ -248,6 +250,8 @@ final class VideoView: NSView {
 
 struct VideoSurface: NSViewRepresentable {
     let pipeline: FramePipeline
-    func makeNSView(context: Context) -> VideoView { VideoView(pipeline: pipeline) }
-    func updateNSView(_ nsView: VideoView, context: Context) {}
+    /// False while nothing is streaming, so the display link does not wake the process on every refresh.
+    let active: Bool
+    func makeNSView(context: Context) -> VideoView { let v = VideoView(pipeline: pipeline); v.active = active; return v }
+    func updateNSView(_ nsView: VideoView, context: Context) { nsView.active = active }
 }
