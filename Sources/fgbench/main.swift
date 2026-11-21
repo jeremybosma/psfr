@@ -299,7 +299,7 @@ do {
                   + (watts.isEmpty ? "" : "  system load mW: \(watts.map { Int($0) })"))
         }
     case "upscale":
-        try await upscaleBench(image: URL(fileURLWithPath: option("image", "evidence/remote/05_gameplay_unpaused.png")), evidence: args.contains("--evidence") ? URL(fileURLWithPath: option("evidence", "evidence")) : nil)
+        try await upscaleBench(image: URL(fileURLWithPath: option("image", "docs/images/gameplay.png")), evidence: args.contains("--evidence") ? URL(fileURLWithPath: option("evidence", "evidence")) : nil)
     case "quality4":
         // Withholds three of every four frames of true 120 fps motion and regenerates them at 0.25, 0.5 and 0.75.
         for pan in [4, 12] {

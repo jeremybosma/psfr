@@ -1,7 +1,7 @@
 """Minimal client for the player's control socket, for scripts that need to keep inputs held."""
 import base64, json, os, socket
 
-PATH = os.path.expanduser(os.environ.get("FG_SOCKET", "~/Library/Application Support/PS5FrameGen/control.sock"))
+PATH = os.path.expanduser(os.environ.get("FG_SOCKET", "~/Library/Application Support/PSFR/control.sock"))
 
 
 class Player:

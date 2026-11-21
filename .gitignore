@@ -9,3 +9,5 @@ build/
 .env
 credentials.json
 *.bundle
+evidence/**/*.png
+evidence/**/*.jpg
