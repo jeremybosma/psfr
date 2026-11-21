@@ -1,4 +1,4 @@
-# PS5 Frame Gen
+# PSFR
 
 A native macOS player for PS5 Remote Play that generates the missing in-between frames, so a game that
 renders 30 frames per second is shown at 60, or at 120 on a 120 Hz display. The game keeps running on the PS5;
@@ -6,9 +6,15 @@ the Mac receives the stream, recognises repeated frames, generates intermediate 
 frame interpolation, and presents the result at evenly spaced intervals with audio and controller input. It
 works on the home network and over the internet.
 
-Built for an Apple silicon Mac on macOS 27. It is not affiliated with Sony.
+Built for an Apple silicon Mac on macOS 27.
+
+> PSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games. All trademarks belong to their owners and are used here only to describe what the software works with.
 
 ![The player showing a test stream](docs/images/player.png)
+
+A generated frame (middle) between the two real frames it was made from, GTA VI over the internet:
+
+![Previous real frame, generated frame, next real frame](docs/images/generated-gameplay.png)
 
 | GTA VI over the internet, camera pan | Frames shown per second | Uneven frame intervals | Delay added by the player |
 |---|---|---|---|
@@ -65,8 +71,8 @@ Requirements: macOS 27, Xcode 27 command line tools, Homebrew.
 ```sh
 brew install cmake pkgconf ninja miniupnpc libevent curl opus json-c openssl@4 ffmpeg
 ./scripts/build-chiaki.sh     # fetches chiaki-ng v1.10.1 (commit f30da0aa), applies patches/, builds libchiaki.a
-./scripts/make-app.sh         # builds everything and assembles build/PS5 Frame Gen.app
-open "build/PS5 Frame Gen.app"
+./scripts/make-app.sh         # builds everything and assembles build/PSFR.app
+open "build/PSFR.app"
 swift test                    # unit tests
 ```
 
@@ -135,13 +141,13 @@ controller. The mouse is not used.
 Use the built-in display or an external display running at 60 or 120 Hz. On a 144 Hz display 60 FPS cannot be
 spaced evenly, and Diagnostics will show the uneven intervals.
 
-Pairing data is stored in `~/Library/Application Support/PS5FrameGen/credentials.json`, readable only by you.
+Pairing data is stored in `~/Library/Application Support/PSFR/credentials.json`, readable only by you.
 
 ## Agent control
 
-The running app listens on a Unix-domain socket, `~/Library/Application Support/PS5FrameGen/control.sock`
+The running app listens on a Unix-domain socket, `~/Library/Application Support/PSFR/control.sock`
 (owner-only). Send one JSON object per line and read one back, or use `fgctl`
-(`build/PS5 Frame Gen.app/Contents/MacOS/fgctl`):
+(`build/PSFR.app/Contents/MacOS/fgctl`):
 
 ```sh
 fgctl status                         # connection, controller, audio

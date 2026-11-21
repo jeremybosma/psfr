@@ -5,7 +5,7 @@ let vendor = "\(Context.packageDirectory)/vendor"
 let brew = "/opt/homebrew"
 
 let package = Package(
-    name: "PS5FrameGen",
+    name: "PSFR",
     platforms: [.macOS("27.0")],
     targets: [
         .target(
@@ -24,7 +24,7 @@ let package = Package(
         ),
         .target(name: "FGCore"),
         .target(name: "FGRemote", dependencies: ["FGCore", "CChiakiShim"]),
-        .executableTarget(name: "PS5FrameGen", dependencies: ["FGCore", "FGRemote"]),
+        .executableTarget(name: "PSFR", dependencies: ["FGCore", "FGRemote"]),
         .executableTarget(name: "fgctl", dependencies: ["FGCore"]),
         .executableTarget(name: "fgbench", dependencies: ["FGCore"]),
         .testTarget(name: "FGCoreTests", dependencies: ["FGCore"]),

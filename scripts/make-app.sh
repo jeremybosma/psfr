@@ -1,14 +1,14 @@
 #!/bin/bash
-# Builds the release binaries and assembles "PS5 Frame Gen.app" in build/.
+# Builds the release binaries and assembles "PSFR.app" in build/.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 [ -f vendor/build/lib/libchiaki.a ] || ./scripts/build-chiaki.sh
 swift build -c release
-APP="$ROOT/build/PS5 Frame Gen.app"
+APP="$ROOT/build/PSFR.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses"
-cp .build/release/PS5FrameGen .build/release/fgctl .build/release/fgbench "$APP/Contents/MacOS/"
+cp .build/release/PSFR .build/release/fgctl .build/release/fgbench "$APP/Contents/MacOS/"
 cp LICENSE NOTICE.md "$APP/Contents/Resources/Licenses/" 2>/dev/null || true
 cp vendor/chiaki-ng/LICENSES/AGPL-3.0-only-OpenSSL.txt "$APP/Contents/Resources/Licenses/chiaki-ng-AGPL-3.0-only-OpenSSL.txt" 2>/dev/null || true
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
@@ -17,10 +17,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>dev.jeremybosma.ps5framegen</string>
-	<key>CFBundleName</key><string>PS5 Frame Gen</string>
-	<key>CFBundleDisplayName</key><string>PS5 Frame Gen</string>
-	<key>CFBundleExecutable</key><string>PS5FrameGen</string>
+	<key>CFBundleIdentifier</key><string>dev.jeremybosma.psfr</string>
+	<key>CFBundleName</key><string>PSFR</string>
+	<key>CFBundleDisplayName</key><string>PSFR</string>
+	<key>CFBundleExecutable</key><string>PSFR</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
@@ -30,7 +30,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>GCSupportsControllerUserInteraction</key><true/>
-	<key>NSLocalNetworkUsageDescription</key><string>PS5 Frame Gen finds your PlayStation 5 on the local network and streams its video, audio, and controller input.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>PSFR finds your PlayStation 5 on the local network and streams its video, audio, and controller input.</string>
 </dict>
 </plist>
 PLIST

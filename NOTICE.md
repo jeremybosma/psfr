@@ -1,6 +1,12 @@
 # Licence and third-party notices
 
-PS5 Frame Gen is free software under the GNU Affero General Public License, version 3 only
+## Unofficial project
+
+PSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games. All trademarks belong to their owners and are used here only to describe what the software works with.
+
+## Licence
+
+PSFR is free software under the GNU Affero General Public License, version 3 only
 (AGPL-3.0-only), with the same OpenSSL linking exception chiaki-ng grants. The full text is in
 `LICENSE`.
 

@@ -12,7 +12,7 @@ never been tried with real hardware. It takes about ten minutes.
 
 ## Steps
 
-1. Open **PS5 Frame Gen** and press **Start**. Wait for the picture.
+1. Open **PSFR** and press **Start**. Wait for the picture.
 2. Look at the controller icon in the toolbar: it should show the controller as connected. In a terminal,
    `fgctl status` should print `"physicalConnected" : true` and the controller's name.
 3. In the PS5 or game menu, press each of these once and check the game reacts: d-pad in four directions, Cross,

@@ -103,8 +103,8 @@ the median and 29 to 50 ms later at p95, and stalls above 120 ms happened about 
 ### Synthetic input changes the game
 
 `fgctl press dpad_down` moved the pause-menu highlight from Map to Game and `dpad_up` moved it back
-(`evidence/live/01` to `03`). `fgctl press cross` opened the map, a left-stick sequence panned it right and
-left and ended where it started (`04` to `06`), and `circle` returned to the pause menu (`08`). Nothing else
+(checked on a capture after each press). `fgctl press cross` opened the map, a left-stick sequence panned it right and
+left and ended where it started, and `circle` returned to the pause menu. Nothing else
 was pressed: the game stayed paused, so no story progress, purchase, or save was touched.
 
 Safety checks on the live session: `fgctl estop` during a 6 s stick hold returned the stick to neutral at once,
@@ -145,7 +145,7 @@ Read this carefully:
   on this display (three refreshes at 120 Hz).
 - End-to-end controller-to-display latency was not measured; that needs a camera on the controller and screen.
 
-A generated frame from the live map pan between its two real neighbours: `evidence/live/07_generated_triple.png`.
+A generated frame between its two real neighbours was captured from the live map pan and inspected.
 
 ### Sustained run
 
@@ -181,16 +181,19 @@ blocked by a router) are implemented with specific messages but were not observe
 ### Keyboard as a controller
 
 Real key events were sent to the player window (through macOS accessibility, not the control socket) with the
-game on its pause menu: G (d-pad down) moved the highlight from Map to Game (`evidence/remote/03_keyboard_g_dpad_down.png`)
-and T (d-pad up) moved it back (`04_keyboard_t_dpad_up.png`). With C (L3) held and the app in front, the mixer
+game on its pause menu: G (d-pad down) moved the highlight from Map to Game
+and T (d-pad up) moved it back, each checked on a capture. With C (L3) held and the app in front, the mixer
 reported `l3`; when Finder was brought to the front the button was released within the 1 s check interval while
 the key was still down. Emergency stop silencing the keyboard, and the keyboard taking over from synthetic
 input, are covered by unit tests only. Sticks, triggers, and the remaining keys were not exercised live.
 
 ### Frame generation in 3D gameplay, four modes
 
-With Jeremy's permission the game was unpaused for about 60 s in the mission "Buddy…?" (an in-engine dialogue
-scene, camera behind the character, people moving, `05_gameplay_unpaused.png`), then paused again. The same
+With the owner's permission the game was unpaused for about 60 s in the mission "Buddy…?" (an in-engine dialogue
+scene, camera behind the character, people moving; pictured below), then paused again.
+
+![The gameplay scene used for the camera-pan tests](images/gameplay.png)
+ The same
 10.6 s right-stick camera pan (0.7 deflection, four passes) ran once per mode (`scripts/live-compare.sh … right`).
 "Buffer only" keeps the jitter buffer and the pacing of new pictures but generates nothing, to separate the
 buffer's effect from generation's.
@@ -394,7 +397,11 @@ it stands in for the real case, which has none.
 VideoToolbox super resolution cannot be used on this stream at all: it accepts 960x540 but reports no supported
 scale factor for 1920x1080 input. Lanczos was the closest to the true picture and is now the default ("Scaling:
 Sharp"); in the player it costs 0.83 ms of GPU time per frame against 0.14 ms, with delay and cadence unchanged
-(3 of 1200 off cadence either way). It adds no detail that is not in the stream. Crops: `evidence/offline/upscale/`.
+(3 of 1200 off cadence either way). It adds no detail that is not in the stream.
+
+Bilinear, then Lanczos, on the same crop of a halved gameplay frame:
+
+![Bilinear](images/scaling-bilinear.png) ![Lanczos](images/scaling-lanczos.png)
 
 ### Every option, on and off
 

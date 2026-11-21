@@ -18,7 +18,7 @@ import json, sys
 steps = [{"at_ms": i * 2450, "ms": 2400, "stick": sys.argv[1], "x": 0.6 if i % 2 == 0 else -0.6, "y": 0} for i in range(12)]
 print(json.dumps(steps))
 EOF
-PID="$(pgrep -x PS5FrameGen | head -1)"
+PID="$(pgrep -x PSFR | head -1)"
 cpu() { ps -o time= -p "$PID" | awk -F'[:.]' '{ n=NF; s=$(n-1)+$n/100; if (n>=3) s+=$(n-2)*60; if (n>=4) s+=$(n-3)*3600; print s }'; }
 [ "${SOAK_APPEND:-0}" = 1 ] || : > "$OUT"
 for ((i = 1; i <= MINUTES; i++)); do

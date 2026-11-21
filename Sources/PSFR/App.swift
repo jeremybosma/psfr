@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    static let aboutNotice = "A Remote Play player with frame generation for Apple silicon.\n\nPSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games.\n\nFree software under AGPL-3.0-only. It links libchiaki from chiaki-ng; see the Licenses folder inside the app."
     var onTerminate: (() -> Void)?
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -12,12 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct PS5FrameGenApp: App {
+struct PSFRApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel()
 
     var body: some Scene {
-        Window("PS5 Frame Gen", id: "player") {
+        Window("PSFR", id: "player") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 800, minHeight: 450)
@@ -26,6 +27,15 @@ struct PS5FrameGenApp: App {
         .defaultSize(width: 1280, height: 760)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .appInfo) {
+                Button("About PSFR") {
+                    NSApp.orderFrontStandardAboutPanel(options: [
+                        .applicationName: "PSFR",
+                        .credits: NSAttributedString(string: AppDelegate.aboutNotice, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor]),
+                    ])
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+            }
             CommandMenu("Playback") {
                 Button(model.isActive ? "Stop" : "Start") { model.isActive ? model.disconnect() : model.connect() }.keyboardShortcut("r")
                 Button(model.enhancement ? "Turn Frame Generation Off" : "Turn Frame Generation On") { model.setEnhancement(!model.enhancement) }.keyboardShortcut("e")
