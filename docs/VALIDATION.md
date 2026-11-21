@@ -230,6 +230,87 @@ The scene's own motion continued during all four passes, so the content is simil
 The network round trip (36 to 44 ms) is additional to the software delay; end-to-end controller-to-display
 latency was not measured.
 
+## Optimization pass (21 November 2026)
+
+Three things were changed after profiling the path from "frame leaves libchiaki" to "frame on the display".
+Everything else was measured and left alone, and the reasons are listed.
+
+### What changed
+
+1. **The GPU is kept awake just before each generation job.** The interpolation model takes 9.8 ms per 1080p
+   frame when jobs run back to back, but 17.5 ms at the real rhythm of one job per 33 ms, because the GPU
+   clocks down in the gaps (`fgbench timing`). A thread now does trivial GPU work (mipmaps of a 512x512
+   texture) from 12 ms before each expected job until the job starts. In the app a job takes 10.0 ms median
+   instead of 17.2 ms, and the delay budget shrinks with it. Cost: whole-system power on the fixture rose from
+   5.6 W to 10.8 W (battery controller reading, coarse), while CPU use fell from 24% to 20% of one core because
+   the model finishes sooner. This is the "Generation speed" setting: Fast (default), Fastest (spin the whole
+   time: no faster on a steady stream, more power), Power saving (the old behaviour).
+2. **The frame is chosen later in each refresh.** The display link fires 25 ms before the refresh it announces
+   plus two; the compositor needs the frame about 19.8 ms before. The presenter now sleeps half a refresh
+   (4.2 ms at 120 Hz) before choosing, so each refresh shows a frame that is up to 5 ms fresher. If more than
+   1% of frames land a refresh late the wait steps down by itself. Live, waits of 0.7 and 0.8 of a refresh
+   triggered that step-down and gave more uneven intervals with no lower delay, so 0.5 stays.
+3. **Timing is split in the diagnostics**: input preparation against model time, commit to display, GPU render.
+
+### Before and after, same fixture (offline, 30-in-60 stream, built-in 120 Hz display, 30 s each)
+
+| | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 / p95 (ms) |
+|---|---|---|---|---|---|
+| Before (power saving, choose at once) | 60 | 16.7 / 16.7 | 5 of 1200 | 65.8 / 67.0 | 17.5 / 18.3 |
+| After (defaults) | 60 | 16.7 / 16.7 | 4 of 1200 | 49.3 / 49.4 | 10.0 / 10.6 |
+
+Other fixtures with the new defaults: cuts 15 of 1200 off cadence, delay 50.6 / 50.7; native 60 FPS 0 of 1200,
+delay 30.3 / 32.2; the irregular stream is unchanged in character (169 of 1200 off cadence, 77 generated late).
+
+### Before and after, live over the internet (GTA VI in-game map, left-stick pan, two passes of 10 s per row)
+
+Route: internet through PlayStation Network, Mac on Wi-Fi in another house, round trip 33 ms, no frames lost,
+arrival jitter 7 ms median and 18 ms p95. The map is flat 2D motion; it is not 3D gameplay.
+
+| Configuration | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 / p95 (ms) | CPU (% of one core) |
+|---|---|---|---|---|---|---|
+| Generation on, smooth, before | 60, 60 | 16.7 / 16.7 | 13 of 562, 23 of 554 | 71.8 / 81.5, 73.3 / 88.0 | 17.1 / 18.3 | 27 |
+| **Generation on, smooth, after (default)** | 60, 59 | 16.7 / 16.7 | 9 of 564, 12 of 562 | 62.7 / 76.0, 64.8 / 71.6 | 10.2 / 13.0 | 22 |
+| Generation on, smooth, fastest | 60, 60 | 16.7 / 16.7 | 11 of 553, 8 of 567 | 66.5 / 77.5, 60.0 / 67.1 | 9.9 / 11.9 | 27 to 31 |
+| Generation on, responsive, after | 60, 59 | 16.7 / 16.7 | 12 of 560, 17 of 561 | 57.8 / 67.0, 60.4 / 68.1 | 10.5 / 15.6 | 21 |
+| Off, before | 47, 48 | 25.0 / 33.3 | 350 of 508, 322 of 493 | 30.8 / 34.6, 30.8 / 34.5 | none | 20 |
+| Off, after | 51, 43 | 25.0 / 33.3 | 338 of 516, 319 of 483 | 25.2 / 29.6, 25.1 / 29.5 | none | 20 |
+| Buffer only (no generation), after | 30, 30 | 33.3 / 41.7 | 99 of 320, 39 of 287 | 29.6 / 38.6, 28.3 / 34.1 | none | 20 |
+
+Live, the default is about 9 ms lower in delay at the median than before with pacing no worse. The live gain is
+smaller than on the fixture because the jitter allowance (up to 25 ms in smooth pacing) moves with the network.
+Power readings during 10 s live runs were too coarse to use; the power figures above are from 120 s fixture runs.
+Raw files: `evidence/remote/optimization/`.
+
+### Measured and left alone
+
+- **Presenting immediately, or aiming one refresh ahead**: 40% of intervals off cadence, or every frame a
+  refresh late. Rejected earlier; re-checked.
+- **Handing the drawable over later or earlier than 1.3 refreshes before its target**: 6 to 14 ms more delay.
+- **Full screen**: no shorter commit-to-display time than windowed (24.9 ms against 24.9 ms), so there is no
+  direct-to-display gain to collect on this Mac.
+- **Frame copies**: there are none to remove at 1080p. The decoder's NV12 surface goes to the model and to the
+  display shader as it is; colour conversion happens once, in the fragment shader. Copies happen only when
+  inference resolution is reduced.
+- **Jitter allowance**: it already follows measured delivery (95th percentile of the last 1.5 s in smooth
+  pacing, median in responsive), capped at 25 ms and 8 ms.
+- **A second "warm-up" model run before each job**: 12 ms instead of 10 ms and more GPU work than the blits.
+- **Generating at the exact time position when the game skips pictures** (two thirds instead of halfway when a
+  picture is held for three stream frames): the model takes 30 ms instead of 10 ms for any position other than
+  halfway, which made more frames late (95 against 77 on the irregular fixture). Reverted.
+
+### Floors
+
+- **16.7 ms for generation itself is physical.** A frame between two pictures cannot be made before the second
+  picture arrives, and it has to be shown before that second picture, so the second picture waits one output
+  frame. Only extrapolation avoids this, and the system's interpolator does not offer it.
+- **About 19.8 ms from commit to display** belongs to the macOS compositor on this display. 17.7 ms was reached
+  with a later choice, but not reliably.
+- **10 ms model time per 1080p frame** is the model's own speed on this GPU once it is awake.
+
+What remains in the default delay at the fixture (49 ms): 16.7 ms hold, 10 to 12 ms for generation with its
+margin, 19.8 ms compositor lead, 1 to 2 ms decode and classification.
+
 ## Not done, and limits
 
 - **The physical controller** was not tested: none was connected to the Mac on either day.
