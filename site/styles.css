@@ -479,3 +479,4 @@ code { font-family: var(--mono); font-size: 0.88em; letter-spacing: 0; }
   .gnav, .lnav { position: static; }
   .js .reveal { opacity: 1; transform: none; }
 }
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: default; pointer-events: none; }
