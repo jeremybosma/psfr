@@ -150,9 +150,36 @@ public final class CadenceDetector {
         if best.gap > 1.1 {
             let mid = exp((logs[best.split] + logs[best.split - 1]) / 2) - 0.02
             threshold = min(ceilThreshold, max(floorThreshold, mid))
+        } else if let mid = Self.twoClusterSplit(logs) {
+            threshold = min(ceilThreshold, max(floorThreshold, exp(mid) - 0.02))
         } else {
             threshold = floorThreshold
         }
+    }
+
+    /// Finds two well-separated groups in sorted log scores even when a few values lie between them.
+    /// HEVC repeats are re-encoded with small corrections (scores 0.2 to 1.2 against 20 to 30 for new pictures), and the
+    /// frames where motion starts fill the space between, so no single gap is wide. Returns the log score that divides the groups.
+    static func twoClusterSplit(_ logs: [Float]) -> Float? {
+        let n = logs.count
+        guard n >= 24 else { return nil }
+        var prefix = [Float](repeating: 0, count: n + 1)
+        for i in 0..<n { prefix[i + 1] = prefix[i] + logs[i] }
+        var best: (score: Float, k: Int) = (0, 0)
+        for k in (n / 5)...(n - n / 5) {
+            let m1 = prefix[k] / Float(k), m2 = (prefix[n] - prefix[k]) / Float(n - k)
+            let between = Float(k) * Float(n - k) * (m2 - m1) * (m2 - m1)
+            if between > best.score { best = (between, k) }
+        }
+        guard best.k > 0 else { return nil }
+        let k = best.k
+        let m1 = prefix[k] / Float(k), m2 = (prefix[n] - prefix[k]) / Float(n - k)
+        var within: Float = 0
+        for i in 0..<n { let d = logs[i] - (i < k ? m1 : m2); within += d * d }
+        let spread = max(0.25, (within / Float(n)).squareRoot())
+        // The groups must be at least fivefold apart and far apart compared with their own spread.
+        guard m2 - m1 > 1.6, m2 - m1 > 3 * spread else { return nil }
+        return (logs[k] + logs[k - 1]) / 2
     }
 
     private func updatePattern() {

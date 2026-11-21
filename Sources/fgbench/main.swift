@@ -298,6 +298,30 @@ do {
             print(String(format: "inference %dx%d, one job every %5.1f ms: median %5.2f ms, p95 %5.2f ms", engine.inferenceWidth, engine.inferenceHeight, gapMs, s.p50, s.p95)
                   + (watts.isEmpty ? "" : "  system load mW: \(watts.map { Int($0) })"))
         }
+    case "upscale":
+        try await upscaleBench(image: URL(fileURLWithPath: option("image", "evidence/remote/05_gameplay_unpaused.png")), evidence: args.contains("--evidence") ? URL(fileURLWithPath: option("evidence", "evidence")) : nil)
+    case "quality4":
+        // Withholds three of every four frames of true 120 fps motion and regenerates them at 0.25, 0.5 and 0.75.
+        for pan in [4, 12] {
+            let scene = FixtureScene(width: 1920, height: 1080, seed: 1, panPerTick: pan)
+            for scale in [1.0, 0.6667, 0.5] {
+                let engine = try VTInterpolator(width: 1920, height: 1080, inferenceScale: scale, frames: 3)
+                var mse = [[Double]](repeating: [], count: 3), rep = [[Double]](repeating: [], count: 3), times: [Double] = []
+                for k in 0..<24 {
+                    let prev = scene.render(tick: 4 * k), cur = scene.render(tick: 4 * k + 4)
+                    let t0 = Clock.now()
+                    let outs = try await engine.interpolate(previous: prev, current: cur, phases: [0.25, 0.5, 0.75])
+                    times.append((Clock.now() - t0) * 1000)
+                    for i in 0..<3 {
+                        let truth = scene.render(tick: 4 * k + 1 + i)
+                        mse[i].append(PixelUtil.lumaMSE(outs[i], truth)); rep[i].append(PixelUtil.lumaMSE(prev, truth))
+                    }
+                }
+                func mean(_ v: [Double]) -> String { String(format: "%.1f", PixelUtil.psnr(mse: v.reduce(0, +) / Double(v.count))) }
+                let t = Series(Array(times.dropFirst(3)))
+                print("pan \(pan * 4) px between sources, inference \(engine.inferenceWidth)x\(engine.inferenceHeight): generated dB at 0.25/0.5/0.75 \(mse.map(mean).joined(separator: " / ")); repeat previous \(rep.map(mean).joined(separator: " / ")); time p50 \(String(format: "%.1f", t.p50)) p95 \(String(format: "%.1f", t.p95)) ms")
+            }
+        }
     case "quality":
         let evidence = args.contains("--evidence") ? URL(fileURLWithPath: option("evidence", "evidence")) : nil
         printJSON(try await quality(evidence: evidence, fixtures: fixtureDir))

@@ -207,6 +207,8 @@ public enum InternetFailure: Equatable {
     case consoleSilent
     /// The console answered, but no direct path through the two routers could be opened.
     case blocked(randomPorts: Bool, increment: Int)
+    /// PlayStation Network answered but would not start a session with this console.
+    case refused(String)
     case canceled
 }
 
@@ -292,7 +294,10 @@ public final class RemoteSession {
             connect.host = host
             guard let internet else { return fg_session_create(&connect, &callbacks, &err) }
             return internet.token.withCString { token in
-                internet.consoleDUID.withCString { duid in
+                // Test hook: address a console that does not exist, which is what a switched-off console looks like from here.
+                let target = ProcessInfo.processInfo.environment["FG_TEST_UNREACHABLE_CONSOLE"] == nil ? internet.consoleDUID
+                    : String(internet.consoleDUID.dropLast(8)) + String(internet.consoleDUID.suffix(8).reversed())
+                return target.withCString { duid in
                     connect.psn_token = token; connect.console_duid = duid
                     return fg_session_create(&connect, &callbacks, &err)
                 }
@@ -331,6 +336,7 @@ public final class RemoteSession {
             case (14, _): failure = .canceled // CHIAKI_ERR_CANCELED
             case (8, _), (15, 3): failure = .consoleSilent // CHIAKI_ERR_HOST_DOWN, or a timeout waiting for the console
             case (_, 4): failure = .blocked(randomPorts: random, increment: Int(increment))
+            case (_, 3): failure = .refused(name)
             default: failure = .network("step \(stage + 1) of 5 failed: \(name)")
             }
             me.onEvent?(.internetFailed(failure))

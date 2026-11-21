@@ -311,6 +311,91 @@ Raw files: `evidence/remote/optimization/`.
 What remains in the default delay at the fixture (49 ms): 16.7 ms hold, 10 to 12 ms for generation with its
 margin, 19.8 ms compositor lead, 1 to 2 ms decode and classification.
 
+## Failure messages, latency, 120 FPS output, scaling (21 November 2026)
+
+### Internet failure messages
+
+The console's settings were not touched. Each case was provoked from the Mac and the message read from the app.
+
+| Case | How it was provoked | Result |
+|---|---|---|
+| PlayStation Network refuses the session | Real: the session was requested for a console ID that does not exist (`FG_TEST_UNREACHABLE_CONSOLE=1`) | Sony answered at once with an error. The old text blamed this Mac's internet connection; it now says PlayStation Network would not start a session with the console and suggests pairing again. |
+| Console never answers (switched off, or no network in rest mode) | Injected: the step that waits for the console returns a timeout without contacting it (`FG_TEST_CONSOLE_SILENT=1`) | "PlayStation Network accepted the request, but PS5-… did not answer within 30 seconds…", with the rest-mode settings to check. |
+| Router blocks the direct path | Injected after the console had really answered: the hole-punching step returns "unreachable" (`FG_TEST_BLOCK_PATH=1`) | One automatic retry with port guessing, then "…is on and answered through PlayStation Network, but no direct path could be opened…". This found a bug: when the retry itself got no answer, the app reported the console as switched off. Fixed. |
+
+A truly switched-off console and a truly blocking router were not available, so the last two rows prove the
+message path and not Sony's behaviour in those states. A normal connection was made after each test.
+
+### Input to picture (internet route)
+
+`scripts/latency.sh` deflects the left stick on the in-game map, which is perfectly still until then (0 of 240
+stream frames differed), and times two moments against the instant the input was handed to the session:
+the first stream frame with a different picture leaving libchiaki, and that frame confirmed on the display.
+24 samples per mode, round trip 27 ms.
+
+| Mode | Input → changed frame received, p50 / p90 (ms) | Input → changed frame on display, p50 / p90 (ms) | Player's share at p50 (ms) |
+|---|---|---|---|
+| Generation on, smooth | 267 / 290 | 337 / 361 | 71 |
+| Generation on, responsive | 273 / 282 | 332 / 342 | 59 |
+| Generation off | 276 / 287 | 300 / 313 | 24 |
+
+It includes: the 4 ms input tick, the uplink, the game's own response on the map screen (unknown, and probably
+slower than in gameplay), capture and encoding on the PS5, the downlink, decoding, this player's delay, and the
+compositor. It excludes a physical controller and its Bluetooth link, and the panel's response after the
+compositor's timestamp. About 270 ms passes before the changed frame reaches the Mac, in every mode; that part is
+the game, the console and the network, and nothing in this player can shorten it. Raw samples:
+`evidence/remote/latency/`.
+
+### 120 FPS output
+
+On a 120 Hz display the player can present on every refresh. A 30 FPS game then gets three generated frames per
+picture (at one quarter, half and three quarters of the way); a 60 FPS game gets one.
+
+Offline, three of every four frames of true 120 FPS motion were withheld and regenerated (`fgbench quality4`):
+
+| Motion between sources | Inference size | Generated at ¼ / ½ / ¾ (dB) | Showing the previous picture instead (dB) |
+|---|---|---|---|
+| 16 px | 1920x1080 | 33.3 / 35.1 / 34.3 | 23.1 / 20.4 / 19.2 |
+| 16 px | 1280x720 | 29.9 / 29.8 / 30.0 | same |
+| 48 px | 1920x1080 | 31.9 / 33.4 / 33.4 | 19.4 / 20.2 / 17.8 |
+| 48 px | 1280x720 | 29.1 / 28.9 / 29.4 | same |
+
+Through the whole player (fixture, built-in 120 Hz display): 120 frames per second confirmed, interval 8.3 / 8.3 ms
+(p50 / p95), 2 of 1200 off cadence, three frames generated in 29.9 ms, software delay 80.9 ms against 49 to 51 ms
+at 60 FPS output. A true 60 FPS stream doubled to 120: 2 of 1200 off cadence, delay 45.8 ms.
+
+Live over the internet (map pan, two passes of 10 s):
+
+| Configuration | Shown / s | Interval p50 / p95 (ms) | Off cadence | Software delay p50 / p95 (ms) | Generation p50 (ms) |
+|---|---|---|---|---|---|
+| 60 FPS output (default) | 60, 60 | 16.7 / 16.7 | 6 of 564, 11 of 564 | 59.6 / 80.0, 62.6 / 70.7 | 10.1 |
+| 120 FPS, full-resolution inference | 120, 120 | 8.3 / 8.3 | 32 of 1074, 31 of 1078 | 90.9 / 96.9, 90.6 / 97.8 | 29.8 |
+| 120 FPS, 2/3 inference | 119, 119 | 8.3 / 8.3 | 14 of 1111, 11 of 1109 | 76.4 / 86.7, 83.0 / 96.8 | 14.5 to 15.7 |
+| 120 FPS, full, responsive pacing | 105, 103 | 8.3 / 16.7 | 84 of 1022, 73 of 1048 | 85.4 / 94.5, 86.3 / 94.4 | 29.8 |
+
+120 FPS holds its cadence, so it is offered, as an option that is off by default: it costs about 30 ms more delay
+live at full resolution (the three frames take 30 ms to generate and the picture waits three output frames
+instead of one), and the GPU is busy 90% of the time. With 2/3 inference the delay cost is about 17 ms and pacing is
+more even, for about 4 dB less accurate generated frames. Responsive pacing does not suit 120 FPS at full resolution.
+
+### Scaling the picture to the window
+
+The 1080p stream is enlarged about 1.6 times on the built-in display. Candidates were compared by halving two
+captured 1080p game frames and scaling them back (`fgbench upscale`), which has a true picture to compare with;
+it stands in for the real case, which has none.
+
+| Method | Gameplay frame (dB) | Menu frame (dB) | Time per frame |
+|---|---|---|---|
+| Bilinear (what the player did) | 28.86 | 32.94 | 0.2 ms GPU |
+| Lanczos | 30.02 | 34.17 | 0.2 to 0.5 ms GPU |
+| MetalFX spatial | 29.70 | 33.89 | 0.3 ms GPU |
+| VideoToolbox low-latency super resolution | 29.33 | 33.69 | 1.7 ms |
+
+VideoToolbox super resolution cannot be used on this stream at all: it accepts 960x540 but reports no supported
+scale factor for 1920x1080 input. Lanczos was the closest to the true picture and is now the default ("Scaling:
+Sharp"); in the player it costs 0.83 ms of GPU time per frame against 0.14 ms, with delay and cadence unchanged
+(3 of 1200 off cadence either way). It adds no detail that is not in the stream. Crops: `evidence/offline/upscale/`.
+
 ## Not done, and limits
 
 - **The physical controller** was not tested: none was connected to the Mac on either day.

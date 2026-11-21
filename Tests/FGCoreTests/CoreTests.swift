@@ -207,4 +207,19 @@ final class PlumbingTests: XCTestCase {
         while p.dequeue(vsync: now + 10, refreshInterval: 1.0 / 60) != nil { served += 1 }
         XCTAssertLessThanOrEqual(served, 6)
     }
+
+    func testRepeatsWithEncoderNoiseAreSeparatedFromNewPictures() {
+        // Scores as measured on an HEVC stream of a 30 FPS game: noisy repeats, new pictures, and a few frames where motion starts.
+        var scores: [Float] = [2.21, 4.6, 9.4, 17.08]
+        for i in 0..<58 { scores.append(0.24 + Float(i % 9) * 0.11); scores.append(21 + Float(i % 10)) }
+        let split = CadenceDetector.twoClusterSplit(scores.map { log($0 + 0.02) }.sorted())
+        XCTAssertNotNil(split)
+        if let split { XCTAssertGreaterThan(exp(split), 1.2); XCTAssertLessThan(exp(split), 21) }
+    }
+
+    func testContinuousMotionIsNotSplitIntoRepeatsAndNewPictures() {
+        // True 60 FPS motion at varying speed: one spread-out group.
+        let scores = (0..<120).map { Float(4) + Float(($0 * 37) % 100) * 0.26 }
+        XCTAssertNil(CadenceDetector.twoClusterSplit(scores.map { log($0 + 0.02) }.sorted()))
+    }
 }

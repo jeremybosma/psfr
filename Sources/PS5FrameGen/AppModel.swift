@@ -37,6 +37,8 @@ final class AppModel: ObservableObject {
     @Published var showDiagnostics = false
     @Published var showSetup = false
     @Published var inferenceScale = 1.0
+    @Published var outputFPS = 60.0
+    @Published var sharpScaling = true
     @Published var pacing = Pacing.smooth
     @Published var generationSpeed = GenerationSpeed.fast
     @Published var rttMs = 0.0
@@ -64,6 +66,8 @@ final class AppModel: ObservableObject {
         if let p = UserDefaults.standard.string(forKey: "pacing").flatMap(Pacing.init(rawValue:)) { pacing = p; pipeline.setPacing(p) }
         if let s = UserDefaults.standard.string(forKey: "generationSpeed").flatMap(GenerationSpeed.init(rawValue:)) { generationSpeed = s }
         pipeline.setGenerationSpeed(generationSpeed)
+        if UserDefaults.standard.object(forKey: "sharpScaling") != nil { setSharpScaling(UserDefaults.standard.bool(forKey: "sharpScaling")) }
+        if UserDefaults.standard.double(forKey: "outputFPS") == 120, (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 { setOutputFPS(120) }
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
         keyboard = KeyboardPad(mixer: mixer) { [weak self] in self?.phase == .streaming }
@@ -80,6 +84,8 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { self.connect() }
         }
     }
+
+    var blockedBeforeRetry: InternetFailure?
 
     func note(_ m: String) {
         messages.append(m)
@@ -110,6 +116,20 @@ final class AppModel: ObservableObject {
         generationSpeed = s
         pipeline.setGenerationSpeed(s)
         UserDefaults.standard.set(s.rawValue, forKey: "generationSpeed")
+    }
+
+    func setSharpScaling(_ on: Bool) {
+        sharpScaling = on
+        PresentTuning.sharpScaling = on
+        UserDefaults.standard.set(on, forKey: "sharpScaling")
+    }
+
+    func setOutputFPS(_ fps: Double) {
+        outputFPS = fps
+        pipeline.setOutputFPS(fps)
+        // Presenting on every refresh leaves the compositor less room than every second one.
+        PresentTuning.chooseAfter = fps > 90 ? 0.1 : 0.5
+        UserDefaults.standard.set(fps, forKey: "outputFPS")
     }
 
     func setInferenceScale(_ s: Double) {
@@ -238,6 +258,9 @@ final class AppModel: ObservableObject {
             let pending = pendingInternet
             teardown()
             let name = credentials.console?.nickname ?? "The PS5"
+            // A retry with port guessing that gets no answer still means "blocked": the console answered the first attempt moments ago.
+            var failure = failure
+            if failure == .consoleSilent, let p = pending, p.portGuessing, let b = blockedBeforeRetry { failure = b }
             switch failure {
             case .canceled:
                 phase = .ready
@@ -245,13 +268,16 @@ final class AppModel: ObservableObject {
                 phase = .failed("PlayStation Network accepted the request, but \(name) did not answer within 30 seconds. It is switched off completely, has no internet connection, or is in rest mode without \"Stay Connected to the Internet\" and \"Enable Turning On PS5 from Network\" (Settings → System → Power Saving → Features Available in Rest Mode). Nothing can switch it on from here; someone at home has to press its power button.")
             case .blocked(let random, let increment):
                 if let p = pending, !p.portGuessing {
+                    blockedBeforeRetry = failure
                     note("Direct path blocked (router port pattern: \(random ? "random" : "step \(increment)")); retrying with port guessing.")
                     connectOverInternet(console: p.console, account: p.account, tokens: p.tokens, profile: p.profile, portGuessing: true)
                     return
                 }
                 phase = .failed("\(name) is on and answered through PlayStation Network, but no direct path could be opened between this network and your home network. "
-                    + (random ? "The router here gives every connection an unpredictable port (a symmetric NAT), which Remote Play cannot pass." : "The router here or at home blocked the connection (its ports step by \(increment)).")
+                    + (random ? "The router here gives every connection an unpredictable port (a symmetric NAT), which Remote Play cannot pass." : "The router here or at home blocked the connection \(increment >= 0 ? " (its ports step by \(increment))" : "").")
                     + " Try another connection for this Mac, such as a phone hotspot.")
+            case .refused(let detail):
+                phase = .failed("PlayStation Network would not start a Remote Play session with \(name) (\(detail)). This Mac's internet connection is working. The console may no longer be linked to this account for Remote Play: open Set Up and pair it again when you are on the same network.")
             case .network(let detail):
                 phase = .failed("PlayStation Network did not set up the connection (\(detail)). Check this Mac's internet connection and try again.")
             }

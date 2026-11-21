@@ -30,6 +30,7 @@ public struct StatsSnapshot: Codable {
     public var generationSpeed = "fast"
     /// How long after the display link fires the frame is chosen, in refreshes; it steps down if frames miss their refresh.
     public var presentChooseAfter = 0.0
+    public var scaling = "standard"
     /// False only in the measurement mode that paces real frames through the buffer without generating any.
     public var generation = true
     public var cadencePattern = "unknown"

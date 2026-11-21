@@ -250,10 +250,22 @@ int fg_session_psn_connect(fg_session *s, int *stage)
 	if(err != CHIAKI_ERR_SUCCESS)
 		goto done;
 	st = 3;
+	// Test hook: behave as if the console never answered the invitation, without sending one.
+	if(getenv("FG_TEST_CONSOLE_SILENT"))
+	{
+		err = CHIAKI_ERR_TIMEOUT;
+		goto done;
+	}
 	err = chiaki_holepunch_session_start(s->holepunch, s->console_duid, CHIAKI_HOLEPUNCH_CONSOLE_TYPE_PS5);
 	if(err != CHIAKI_ERR_SUCCESS)
 		goto done;
 	st = 4;
+	// Test hook: behave as if both routers dropped every probe, after the console has really answered.
+	if(getenv("FG_TEST_BLOCK_PATH"))
+	{
+		err = CHIAKI_ERR_HOST_UNREACH;
+		goto done;
+	}
 	err = chiaki_holepunch_session_punch_hole(s->holepunch, CHIAKI_HOLEPUNCH_PORT_TYPE_CTRL);
 	if(err == CHIAKI_ERR_SUCCESS)
 		st = 5;

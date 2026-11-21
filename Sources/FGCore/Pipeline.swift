@@ -23,6 +23,7 @@ public enum Pacing: String, Codable {
 /// repeats are recognised, missing in-between frames are generated, and every frame gets a display deadline.
 public final class FramePipeline {
     public let stats = PipelineStats()
+    public let probe = LatencyProbe()
     public var onVerdict: ((Int, FrameVerdict) -> Void)?
 
     private let lock = NSLock()
@@ -34,7 +35,10 @@ public final class FramePipeline {
     private var pacing = Pacing.smooth
     private var generate = true
     private let keepAwake = GPUKeepAwake()
-    private let maxQueue = 6
+    private var maxQueue: Int { outputFPS > 90 ? 14 : 6 }
+    /// How long a new picture waits for the generated frames shown before it.
+    private var hold = 1.0 / 60
+    private var interpolator3: VTInterpolator?
 
     private let ingestLock = NSLock()
     private let detector = CadenceDetector()
@@ -59,7 +63,7 @@ public final class FramePipeline {
     private var latestGeneratedSet: [CVPixelBuffer] = []
     private var traceRing: [[String: Any]] = []
 
-    private struct Job { let previous: CVPixelBuffer; let current: CVPixelBuffer; let target: Double; let arrival: Double; let generation: Int }
+    private struct Job { let previous: CVPixelBuffer; let current: CVPixelBuffer; let target: Double; let targets: [Double]; let phases: [Float]; let arrival: Double; let generation: Int }
 
     public init(enhancement: Bool = true, outputFPS: Double = 60, inferenceScale: Double = 1) {
         self.enhancement = enhancement; self.outputFPS = outputFPS; self.inferenceScale = inferenceScale
@@ -103,7 +107,14 @@ public final class FramePipeline {
     public func setPacing(_ p: Pacing) { ingestLock.lock(); pacing = p; ingestLock.unlock(); stats.update { $0.pacing = p.rawValue } }
 
     public func setInferenceScale(_ scale: Double) {
-        ingestLock.lock(); inferenceScale = scale; interpolator = nil; ingestLock.unlock()
+        ingestLock.lock(); inferenceScale = scale; interpolator = nil; interpolator3 = nil; recentInterpolation.removeAll(); ingestLock.unlock()
+    }
+
+    /// 60, or 120 on a 120 Hz display: a 30 FPS game then gets three generated frames per picture and a 60 FPS game one.
+    public func setOutputFPS(_ fps: Double) {
+        lock.lock(); queue.removeAll(); generation += 1; lastPresentTick = nil; lock.unlock()
+        ingestLock.lock(); outputFPS = fps; hold = 1 / fps; interpolator = nil; interpolator3 = nil; recentInterpolation.removeAll(); offsets.removeAll(); previous = nil; ingestLock.unlock()
+        stats.update { $0.targetFPS = fps }
     }
 
     /// Clears all history after a stream discontinuity, so nothing is interpolated across it and no stale frame is shown.
@@ -129,6 +140,7 @@ public final class FramePipeline {
         let verdict = detector.classify(buffer)
         stats.sample("cadence", ms: (Clock.now() - t0) * 1000)
         stats.received(at: context.arrival, distinct: verdict.distinct)
+        probe.frame(arrival: context.arrival, distinct: verdict.distinct)
         onVerdict?(context.index, verdict)
         lock.lock()
         traceRing.append(["t_ms": (context.arrival * 1000).rounded() , "index": context.index, "distinct": verdict.distinct, "cut": verdict.sceneCut, "bytes": context.encodedBytes,
@@ -173,7 +185,7 @@ public final class FramePipeline {
         let jitterMargin = min(cap, max(0.001, jitters[min(jitters.count - 1, Int(Double(jitters.count) * percentile))]))
         let interpolating = context.arrival - lastInterpolationGap < 1.0
         lock.lock(); let lead = presentLead; lock.unlock()
-        let wanted = (interpolating ? period + interpolationEstimate : 0) + jitterMargin + lead + 0.002
+        let wanted = (interpolating ? hold + interpolationEstimate : 0) + jitterMargin + lead + 0.002
         delay = reset ? wanted : delay + min(0.002, max(-0.0005, wanted - delay))
         let target = media + minOffset + delay
 
@@ -182,11 +194,16 @@ public final class FramePipeline {
             interpolator?.resetHistory()
         } else if let p = previous {
             let gap = Int(((media - p.media) / period).rounded())
-            if gap >= 2, gap <= 4, generate {
+            let fast = outputFPS > 90
+            if gap >= 2, gap <= (fast ? 8 : 4), generate {
                 lastInterpolationGap = context.arrival
-                submit(Job(previous: p.buffer, current: buffer, target: target - period, arrival: context.arrival, generation: currentGeneration()))
+                // At 120 FPS output a picture held for four or more output frames gets three in-between frames; anything else gets the halfway frame.
+                let phases: [Float] = fast && gap >= 4 && interpolator3 != nil ? [0.25, 0.5, 0.75] : [0.5]
+                let slots = phases.map { fast ? max(1, Int((Double(gap) * Double(1 - $0)).rounded())) : 1 }
+                hold = Double(slots[0]) * period
+                submit(Job(previous: p.buffer, current: buffer, target: target - hold, targets: slots.map { target - Double($0) * period }, phases: phases, arrival: context.arrival, generation: currentGeneration()))
                 keepAwake.expectJob(at: context.arrival + Double(gap) * period)
-            } else if gap > 4 {
+            } else if gap > (fast ? 8 : 4) {
                 interpolator?.resetHistory()
             }
         }
@@ -203,13 +220,17 @@ public final class FramePipeline {
         if let i = interpolator, i.width == width, i.height == height { return }
         guard !interpolatorPending else { return }
         interpolatorPending = true
-        let scale = inferenceScale
+        let scale = inferenceScale, fast = outputFPS > 90
         // Model loading can take longer than a frame, so it never runs on the decode path.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let made = try? VTInterpolator(width: width, height: height, inferenceScale: scale)
+            let made3 = fast ? try? VTInterpolator(width: width, height: height, inferenceScale: scale, frames: 3) : nil
             guard let self else { return }
             self.ingestLock.lock()
+            // A setting changed while the model was loading: drop this one and load again on the next frame.
+            guard self.inferenceScale == scale, (self.outputFPS > 90) == fast else { self.interpolatorPending = false; self.ingestLock.unlock(); return }
             self.interpolator = made
+            self.interpolator3 = made3
             self.interpolatorPending = made == nil
             self.ingestLock.unlock()
             self.stats.update {
@@ -232,21 +253,21 @@ public final class FramePipeline {
 
     private func run(_ job: Job) async {
         defer { jobFinished() }
-        guard let engine = currentEngine(), job.generation == currentGeneration() else { return }
+        guard let engine = currentEngine(frames: job.phases.count), job.generation == currentGeneration() else { return }
         let start = Clock.now()
         if start > job.target + 0.5 / outputFPS { stats.update { $0.generatedLate += 1; $0.generatedFailed += 1 }; return }
         do {
             keepAwake.jobStarted()
             defer { keepAwake.jobFinished() }
-            let out = try await engine.interpolate(previous: job.previous, current: job.current)
+            let outs = try await engine.interpolate(previous: job.previous, current: job.current, phases: job.phases)
             stats.sample("conform", ms: engine.lastConformMs); stats.sample("process", ms: engine.lastProcessMs)
             let done = Clock.now()
             let ms = (done - start) * 1000
-            stats.generated(at: done, ms: ms, late: done > job.target)
+            for t in job.targets { stats.generated(at: done, ms: ms, late: done > t) }
             recordInterpolation(seconds: ms / 1000)
             guard job.generation == currentGeneration() else { return }
-            setLatestGenerated([job.previous, out, job.current])
-            enqueue(out, target: job.target, generated: true, arrival: job.arrival)
+            setLatestGenerated([job.previous, outs[outs.count / 2], job.current])
+            for (out, t) in zip(outs, job.targets) { enqueue(out, target: t, generated: true, arrival: job.arrival) }
         } catch {
             stats.update { $0.generatedFailed += 1 }
         }
@@ -256,7 +277,7 @@ public final class FramePipeline {
 
     private func jobFinished() { lock.lock(); pendingJobs -= 1; lock.unlock() }
 
-    private func currentEngine() -> VTInterpolator? { ingestLock.lock(); defer { ingestLock.unlock() }; return interpolator }
+    private func currentEngine(frames: Int) -> VTInterpolator? { ingestLock.lock(); defer { ingestLock.unlock() }; return frames == 3 ? interpolator3 : interpolator }
 
     private func recordInterpolation(seconds: Double) {
         ingestLock.lock(); defer { ingestLock.unlock() }

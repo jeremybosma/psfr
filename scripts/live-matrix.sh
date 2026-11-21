@@ -2,7 +2,7 @@
 # Runs the same reversible stick pan once per configuration on the live session and writes OUTDIR/NAME.json for each
 # (fgctl stats plus CPU and system power). The game must already show something safe to pan.
 # usage: live-matrix.sh OUTDIR left|right NAME=key:value,key:value ...
-#   keys: enhance on|off, generation on|off, pacing smooth|responsive, speed normal|fast|fastest, choose N, scale S, output 60|120, upscale off|...
+#   keys: enhance on|off, generation on|off, pacing smooth|responsive, speed normal|fast|fastest, choose N, scale S, output 60|120, scaling sharp|standard
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 F="$ROOT/.build/release/fgctl"
@@ -22,7 +22,7 @@ apply() {
     choose) "$F" set present-choose-after "$2" >/dev/null ;;
     scale) "$F" set inference-scale "$2" >/dev/null ;;
     output) "$F" set output-fps "$2" >/dev/null ;;
-    upscale) "$F" set upscale "$2" >/dev/null ;;
+    scaling) "$F" set scaling "$2" >/dev/null ;;
   esac
 }
 for spec in "$@"; do

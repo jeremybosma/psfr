@@ -29,7 +29,7 @@ public final class VTInterpolator {
     public var copiesInputs: Bool { needsExtendedPixels || inferenceWidth != width || inferenceHeight != height }
 
     /// - Parameter inferenceScale: 1 runs at source size; 0.5...1 reduces the size the model sees.
-    public init(width: Int, height: Int, inferenceScale: Double = 1) throws {
+    public init(width: Int, height: Int, inferenceScale: Double = 1, frames: Int = 1) throws {
         guard Self.isSupported else { throw InterpolatorError.unsupported }
         self.width = width; self.height = height
         var iw = width, ih = height
@@ -42,7 +42,7 @@ public final class VTInterpolator {
             ih = max(64, Int((Double(height) * scale / 2).rounded()) * 2)
         }
         inferenceWidth = iw; inferenceHeight = ih
-        guard let cfg = VTLowLatencyFrameInterpolationConfiguration(frameWidth: iw, frameHeight: ih, numberOfInterpolatedFrames: 1) else { throw InterpolatorError.configuration }
+        guard let cfg = VTLowLatencyFrameInterpolationConfiguration(frameWidth: iw, frameHeight: ih, numberOfInterpolatedFrames: frames) else { throw InterpolatorError.configuration }
         config = cfg
         let src = cfg.sourcePixelBufferAttributes
         needsExtendedPixels = ["ExtendedPixelsBottom", "ExtendedPixelsRight", "ExtendedPixelsTop", "ExtendedPixelsLeft"].contains { (src[$0] as? Int ?? 0) > 0 }
@@ -90,27 +90,35 @@ public final class VTInterpolator {
     public func resetHistory() { conformedCache = nil }
 
     public func interpolate(previous: CVPixelBuffer, current: CVPixelBuffer, phase: Float = 0.5) async throws -> CVPixelBuffer {
+        try await interpolate(previous: previous, current: current, phases: [phase])[0]
+    }
+
+    /// One generated frame per phase, in order. The engine must have been created for that many frames.
+    public func interpolate(previous: CVPixelBuffer, current: CVPixelBuffer, phases: [Float]) async throws -> [CVPixelBuffer] {
         let t0 = Clock.now()
         let prev = try conform(previous)
         let cur = try conform(current)
         conformedCache = (current, cur)
-        let dst = try take(destinationPool)
+        let dsts = try phases.map { _ in try take(destinationPool) }
         let t1 = Clock.now()
         defer { lastConformMs = (t1 - t0) * 1000; lastProcessMs = (Clock.now() - t1) * 1000 }
-        counter += 2
-        guard let src = VTFrameProcessorFrame(buffer: cur, presentationTimeStamp: CMTime(value: counter, timescale: 120)),
-              let prv = VTFrameProcessorFrame(buffer: prev, presentationTimeStamp: CMTime(value: counter - 2, timescale: 120)),
-              let out = VTFrameProcessorFrame(buffer: dst, presentationTimeStamp: CMTime(value: counter - 1, timescale: 120)),
-              let params = VTLowLatencyFrameInterpolationParameters(sourceFrame: src, previousFrame: prv, interpolationPhase: [phase], destinationFrames: [out])
+        counter += 16
+        let outs = zip(dsts, phases).compactMap { VTFrameProcessorFrame(buffer: $0, presentationTimeStamp: CMTime(value: counter - 16 + Int64(($1 * 16).rounded()), timescale: 960)) }
+        guard outs.count == phases.count,
+              let src = VTFrameProcessorFrame(buffer: cur, presentationTimeStamp: CMTime(value: counter, timescale: 960)),
+              let prv = VTFrameProcessorFrame(buffer: prev, presentationTimeStamp: CMTime(value: counter - 16, timescale: 960)),
+              let params = VTLowLatencyFrameInterpolationParameters(sourceFrame: src, previousFrame: prv, interpolationPhase: phases, destinationFrames: outs)
         else { throw InterpolatorError.configuration }
         for try await _ in processor.process(parameters: params) {}
         guard inferenceWidth != width || inferenceHeight != height else {
-            PixelUtil.tagBT709(dst)
-            return dst
+            dsts.forEach(PixelUtil.tagBT709)
+            return dsts
         }
-        let full = try take(outputPool)
-        guard let t = transfer, VTPixelTransferSessionTransferImage(t, from: dst, to: full) == noErr else { throw InterpolatorError.noOutput }
-        PixelUtil.tagBT709(full)
-        return full
+        return try dsts.map { dst in
+            let full = try take(outputPool)
+            guard let t = transfer, VTPixelTransferSessionTransferImage(t, from: dst, to: full) == noErr else { throw InterpolatorError.noOutput }
+            PixelUtil.tagBT709(full)
+            return full
+        }
     }
 }

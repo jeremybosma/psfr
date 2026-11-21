@@ -78,6 +78,8 @@ case "set":
     if key == "inference-scale" { request["inference_scale"] = Double(value) ?? 1 }
     if key == "muted" { request["muted"] = value == "true" }
     if key == "pacing" { request["pacing"] = value }
+    if key == "scaling" { request["scaling"] = value }
+    if key == "output-fps" { request["output_fps"] = Double(value) ?? 60 }
     if key == "generation-speed" { request["generation_speed"] = value }
     if key == "present-ahead" { request["present_ahead"] = Double(value) ?? 2 }
     if key == "present-handover" { request["present_handover"] = Double(value) ?? 1.3 }

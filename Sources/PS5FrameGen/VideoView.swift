@@ -2,6 +2,7 @@ import AppKit
 import CoreVideo
 import FGCore
 import Metal
+import MetalPerformanceShaders
 import QuartzCore
 import SwiftUI
 
@@ -21,6 +22,8 @@ enum PresentTuning {
     nonisolated(unsafe) static var chooseAfter = 0.5
     /// Misses seen since the last adjustment; a few of them move the choice earlier for the rest of the session.
     nonisolated(unsafe) static var misses = 0, presented = 0
+    /// Lanczos resampling when the picture is drawn larger than the stream, instead of the sampler's bilinear filter.
+    nonisolated(unsafe) static var sharpScaling = true
 }
 
 final class VideoView: NSView {
@@ -28,6 +31,16 @@ final class VideoView: NSView {
     private let device: MTLDevice
     private let commands: MTLCommandQueue
     private var state: MTLRenderPipelineState!
+    private var copyState: MTLRenderPipelineState!
+    private lazy var lanczos = MPSImageLanczosScale(device: device)
+    private var rgbTexture: MTLTexture?, scaledTexture: MTLTexture?
+
+    private func scratch(_ existing: MTLTexture?, _ width: Int, _ height: Int, _ usage: MTLTextureUsage) -> MTLTexture? {
+        if let e = existing, e.width == width, e.height == height { return e }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        d.usage = usage; d.storageMode = .private
+        return device.makeTexture(descriptor: d)
+    }
     private var cache: CVMetalTextureCache?
     private let metalLayer = CAMetalLayer()
     private var link: CADisplayLink?
@@ -57,6 +70,8 @@ final class VideoView: NSView {
         d.fragmentFunction = library.makeFunction(name: "fragmentMain")
         d.colorAttachments[0].pixelFormat = .bgra8Unorm
         state = try! device.makeRenderPipelineState(descriptor: d)
+        d.fragmentFunction = library.makeFunction(name: "fragmentCopy")
+        copyState = try! device.makeRenderPipelineState(descriptor: d)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -107,7 +122,7 @@ final class VideoView: NSView {
             refreshInterval = delta < refreshInterval * 1.2 ? delta : refreshInterval * 0.999 + delta * 0.001
         }
         let interval = refreshInterval
-        pipeline.stats.update { $0.displayRefreshHz = 1 / interval; $0.presentChooseAfter = PresentTuning.chooseAfter }
+        pipeline.stats.update { $0.displayRefreshHz = 1 / interval; $0.presentChooseAfter = PresentTuning.chooseAfter; $0.scaling = PresentTuning.sharpScaling ? "lanczos" : "standard" }
         pipeline.stats.sample("tick", ms: delta * 1000)
         if PresentTuning.chooseAfter > 0 {
             let wait = link.targetTimestamp - (1 - PresentTuning.chooseAfter) * interval - Clock.now()
@@ -133,6 +148,33 @@ final class VideoView: NSView {
         guard let luma = texture(pb, plane: 0, format: .r8Unorm), let chroma = texture(pb, plane: 1, format: .rg8Unorm),
               let lt = CVMetalTextureGetTexture(luma), let ct = CVMetalTextureGetTexture(chroma),
               let cb = commands.makeCommandBuffer() else { return }
+        let dw = Double(drawable.texture.width), dh = Double(drawable.texture.height)
+        let sw = Double(CVPixelBufferGetWidth(pb)), sh = Double(CVPixelBufferGetHeight(pb))
+        let fit = min(dw / sw, dh / sh)
+        var scale = SIMD2<Float>(Float(sw * fit / dw), Float(sh * fit / dh))
+        // Drawn larger than the stream: convert to RGB at stream size, resample with Lanczos to the exact size on screen, then copy.
+        var resampled: MTLTexture?
+        if PresentTuning.sharpScaling, fit > 1.02 {
+            rgbTexture = scratch(rgbTexture, Int(sw), Int(sh), [.renderTarget, .shaderRead])
+            scaledTexture = scratch(scaledTexture, Int((sw * fit).rounded()), Int((sh * fit).rounded()), [.shaderWrite, .shaderRead])
+            if let rgb = rgbTexture, let out = scaledTexture {
+                let first = MTLRenderPassDescriptor()
+                first.colorAttachments[0].texture = rgb
+                first.colorAttachments[0].loadAction = .dontCare
+                first.colorAttachments[0].storeAction = .store
+                if let enc = cb.makeRenderCommandEncoder(descriptor: first) {
+                    var one = SIMD2<Float>(1, 1)
+                    enc.setRenderPipelineState(state)
+                    enc.setVertexBytes(&one, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
+                    enc.setFragmentTexture(lt, index: 0)
+                    enc.setFragmentTexture(ct, index: 1)
+                    enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                    enc.endEncoding()
+                    lanczos.encode(commandBuffer: cb, sourceTexture: rgb, destinationTexture: out)
+                    resampled = out
+                }
+            }
+        }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = drawable.texture
         pass.colorAttachments[0].loadAction = .clear
@@ -140,21 +182,18 @@ final class VideoView: NSView {
         pass.colorAttachments[0].storeAction = .store
         guard let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
         // Fit the picture inside the drawable, keeping its aspect ratio.
-        let dw = Double(drawable.texture.width), dh = Double(drawable.texture.height)
-        let sw = Double(CVPixelBufferGetWidth(pb)), sh = Double(CVPixelBufferGetHeight(pb))
-        let fit = min(dw / sw, dh / sh)
-        var scale = SIMD2<Float>(Float(sw * fit / dw), Float(sh * fit / dh))
-        enc.setRenderPipelineState(state)
+        enc.setRenderPipelineState(resampled == nil ? state : copyState)
         enc.setVertexBytes(&scale, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
-        enc.setFragmentTexture(lt, index: 0)
+        enc.setFragmentTexture(resampled ?? lt, index: 0)
         enc.setFragmentTexture(ct, index: 1)
         enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         enc.endEncoding()
         let committed = TimeBox()
         if let frame {
-            let stats = pipeline.stats
+            let stats = pipeline.stats, probe = pipeline.probe
             drawable.addPresentedHandler { d in
                 guard d.presentedTime > 0 else { return }
+                probe.shown(arrival: frame.arrival, at: d.presentedTime)
                 stats.presented(at: d.presentedTime, generated: frame.generated, arrival: frame.arrival)
                 stats.sample("commitToGlass", ms: (d.presentedTime - committed.value) * 1000)
                 let error = d.presentedTime - target
@@ -199,6 +238,10 @@ final class VideoView: NSView {
         float2 c = (chroma.sample(s, in.uv).rg - 128.0 / 255.0) * (255.0 / 224.0);
         float3 rgb = float3(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x);
         return float4(saturate(rgb), 1);
+    }
+    fragment float4 fragmentCopy(VOut in [[stage_in]], texture2d<float> image [[texture(0)]]) {
+        constexpr sampler s(filter::nearest, address::clamp_to_edge);
+        return float4(image.sample(s, in.uv).rgb, 1);
     }
     """
 }

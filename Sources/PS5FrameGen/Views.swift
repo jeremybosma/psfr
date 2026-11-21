@@ -180,6 +180,12 @@ struct DiagnosticsView: View {
                     Text("Responsive").tag(Pacing.responsive)
                 }
                 .help("Smooth waits out more network jitter for even motion. Responsive cuts delay and shows more frames late on an uneven network.")
+                Picker("Output", selection: Binding(get: { model.outputFPS }, set: { model.setOutputFPS($0) })) {
+                    Text("60 FPS").tag(60.0)
+                    Text("120 FPS (more delay)").tag(120.0)
+                }
+                .disabled((NSScreen.main?.maximumFramesPerSecond ?? 60) < 120)
+                .help("120 FPS needs a 120 Hz display. A 30 FPS game gets three generated frames per picture instead of one: smoother motion, about 40 ms more delay, and the GPU works almost continuously. A 60 FPS game gets one generated frame per picture and about 15 ms more delay than with generation off.")
                 Picker("Generation speed", selection: Binding(get: { model.generationSpeed }, set: { model.setGenerationSpeed($0) })) {
                     Text("Fast").tag(GenerationSpeed.fast)
                     Text("Fastest (most power)").tag(GenerationSpeed.fastest)
@@ -194,6 +200,11 @@ struct DiagnosticsView: View {
             }
             Section("Presentation") {
                 row("Display", String(format: "%.0f Hz", s.displayRefreshHz))
+                Picker("Scaling", selection: Binding(get: { model.sharpScaling }, set: { model.setSharpScaling($0) })) {
+                    Text("Sharp (Lanczos)").tag(true)
+                    Text("Standard (bilinear)").tag(false)
+                }
+                .help("How the 1080p picture is enlarged to the window. Sharp keeps edges and text crisper for well under a millisecond of GPU time per frame. It adds no detail that is not in the stream.")
                 row("Shown on display", "\(fps(s.presentedFPS)) FPS")
                 row("Frame interval", "\(ms(s.presentIntervalMs.mean)) (p99 \(ms(s.presentIntervalMs.p99)))")
                 row("Uneven intervals", "\(s.presentIntervalOutliers) of \(s.presentIntervalSamples)")

@@ -56,14 +56,26 @@ extension AppModel {
             return ["ok": true, "enhancement": on]
         case "set":
             if let s = double("inference_scale") { onMain { self.setInferenceScale(s) } }
+            if let f = double("output_fps"), f == 60 || f == 120 { onMain { self.setOutputFPS(f) } }
             if let m = req["muted"] as? Bool { onMain { self.muted = m } }
             if let p = (req["pacing"] as? String).flatMap(Pacing.init(rawValue:)) { onMain { self.setPacing(p) } }
             if let g = req["generation"] as? Bool { pipeline.setGeneration(g) }
             if let s = (req["generation_speed"] as? String).flatMap(GenerationSpeed.init(rawValue:)) { onMain { self.setGenerationSpeed(s) } }
+            if let s = req["scaling"] as? String { onMain { self.setSharpScaling(s == "sharp") } }
             if let a = double("present_ahead") { PresentTuning.ahead = a }
             if let h = double("present_handover") { PresentTuning.handover = h }
             if let c = double("present_choose_after") { PresentTuning.chooseAfter = c }
             return ["ok": true]
+        case "profile":
+            // Stream settings for the next connection: height 1080|720|540, fps 60|30, codec h264|hevc, bitrate in kbit/s.
+            onMain {
+                if let h = (req["height"] as? NSNumber)?.intValue, [1080, 720, 540].contains(h) { self.profile.height = h; self.profile.width = h * 16 / 9 }
+                if let f = (req["fps"] as? NSNumber)?.intValue, [30, 60].contains(f) { self.profile.fps = f }
+                if let c = (req["codec"] as? String).flatMap(VideoCodec.init(rawValue:)) { self.profile.codec = c }
+                if let b = (req["bitrate"] as? NSNumber)?.intValue, b >= 2000, b <= 50000 { self.profile.bitrateKbps = b }
+                self.saveProfile()
+            }
+            return ["ok": true, "stream_profile": onMain { self.encode(self.profile) }]
         case "fullscreen":
             let want = req["on"] as? Bool
             onMain {
@@ -90,6 +102,18 @@ extension AppModel {
             guard let raw = req["steps"], let data = try? JSONSerialization.data(withJSONObject: raw), let steps = try? JSONDecoder().decode([SyntheticStep].self, from: data), !steps.isEmpty
             else { return fail("sequence needs steps: [{at_ms, ms, buttons | stick,x,y | trigger,value}]") }
             return runSteps(steps)
+        case "latency":
+            // One stick deflection timed against the picture. The scene must be still and must react to the stick at once.
+            guard pipeline.probe.stillFor > 0.5 else { return fail("the picture is moving; latency needs a still picture that the stick moves") }
+            let side = req["side"] as? String ?? "left"
+            pipeline.probe.arm()
+            do { _ = try mixer.run([SyntheticStep(durationMs: int("ms", 300), stick: side, x: double("x") ?? 0.8, y: double("y") ?? 0)], owner: client) }
+            catch { return fail("\(error)") }
+            let r = pipeline.probe.wait(timeout: 1.5)
+            guard let decoded = r.decodedMs else { return fail("the picture did not change within 1.5 s") }
+            var out: [String: Any] = ["ok": true, "input_to_decoded_ms": decoded, "still_before_ms": r.stillBeforeMs]
+            if let d = r.displayedMs { out["input_to_display_ms"] = d }
+            return out
         case "release_all":
             mixer.releaseAll()
             return ["ok": true]

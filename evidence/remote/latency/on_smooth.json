@@ -1,0 +1,163 @@
+{
+ "samples": [
+  {
+   "input_to_decoded_ms": 280.7617080397904,
+   "input_to_display_ms": 337.8224582411349,
+   "ok": true,
+   "still_before_ms": 4345.961583778262
+  },
+  {
+   "input_to_decoded_ms": 276.4543332159519,
+   "input_to_display_ms": 354.96591683477163,
+   "ok": true,
+   "still_before_ms": 1194.7069582529366
+  },
+  {
+   "input_to_decoded_ms": 294.33891642838717,
+   "input_to_display_ms": 371.5307917445898,
+   "ok": true,
+   "still_before_ms": 1142.0109583996236
+  },
+  {
+   "input_to_decoded_ms": 249.4037915021181,
+   "input_to_display_ms": 327.8383333235979,
+   "ok": true,
+   "still_before_ms": 1136.6804167628288
+  },
+  {
+   "input_to_decoded_ms": 301.8917916342616,
+   "input_to_display_ms": 361.93233309313655,
+   "ok": true,
+   "still_before_ms": 1083.378250245005
+  },
+  {
+   "input_to_decoded_ms": 290.17629148438573,
+   "input_to_display_ms": 361.3244164735079,
+   "ok": true,
+   "still_before_ms": 1079.6864167787135
+  },
+  {
+   "input_to_decoded_ms": 266.6720002889633,
+   "input_to_display_ms": 335.92016668990254,
+   "ok": true,
+   "still_before_ms": 1093.1993750855327
+  },
+  {
+   "input_to_decoded_ms": 226.0788748972118,
+   "input_to_display_ms": 294.61870854720473,
+   "ok": true,
+   "still_before_ms": 1072.8449164889753
+  },
+  {
+   "input_to_decoded_ms": 266.64929185062647,
+   "input_to_display_ms": 342.4309166148305,
+   "ok": true,
+   "still_before_ms": 1000.6323331035674
+  },
+  {
+   "input_to_decoded_ms": 256.7492085509002,
+   "input_to_display_ms": 328.6978751420975,
+   "ok": true,
+   "still_before_ms": 1045.7462081685662
+  },
+  {
+   "input_to_decoded_ms": 254.98070800676942,
+   "input_to_display_ms": 327.2987497039139,
+   "ok": true,
+   "still_before_ms": 1213.1561250425875
+  },
+  {
+   "input_to_decoded_ms": 263.94095830619335,
+   "input_to_display_ms": 349.416958168149,
+   "ok": true,
+   "still_before_ms": 1041.8350831605494
+  },
+  {
+   "input_to_decoded_ms": 284.82595831155777,
+   "input_to_display_ms": 359.45783322677016,
+   "ok": true,
+   "still_before_ms": 1217.8809586912394
+  },
+  {
+   "input_to_decoded_ms": 270.65983321517706,
+   "input_to_display_ms": 331.19141682982445,
+   "ok": true,
+   "still_before_ms": 1101.6042083501816
+  },
+  {
+   "input_to_decoded_ms": 263.8123747892678,
+   "input_to_display_ms": 335.85699973627925,
+   "ok": true,
+   "still_before_ms": 1201.3991251587868
+  },
+  {
+   "input_to_decoded_ms": 263.92662525177,
+   "input_to_display_ms": 340.50525026395917,
+   "ok": true,
+   "still_before_ms": 1109.648708254099
+  },
+  {
+   "input_to_decoded_ms": 285.34791665151715,
+   "input_to_display_ms": 352.768125012517,
+   "ok": true,
+   "still_before_ms": 1116.1535414867103
+  },
+  {
+   "input_to_decoded_ms": 264.4762499257922,
+   "input_to_display_ms": 338.61404145136476,
+   "ok": true,
+   "still_before_ms": 1072.993291541934
+  },
+  {
+   "input_to_decoded_ms": 259.6270004287362,
+   "input_to_display_ms": 319.00337524712086,
+   "ok": true,
+   "still_before_ms": 1045.7316245883703
+  },
+  {
+   "input_to_decoded_ms": 266.228458378464,
+   "input_to_display_ms": 333.26237509027123,
+   "ok": true,
+   "still_before_ms": 1071.5316664427519
+  },
+  {
+   "input_to_decoded_ms": 270.46929160133004,
+   "input_to_display_ms": 337.38008327782154,
+   "ok": true,
+   "still_before_ms": 1099.5002081617713
+  },
+  {
+   "input_to_decoded_ms": 270.9791250526905,
+   "input_to_display_ms": 334.8785834386945,
+   "ok": true,
+   "still_before_ms": 1098.8448332063854
+  },
+  {
+   "input_to_decoded_ms": 265.9588335081935,
+   "input_to_display_ms": 326.59345818683505,
+   "ok": true,
+   "still_before_ms": 1005.4063750430942
+  },
+  {
+   "input_to_decoded_ms": 230.22416653111577,
+   "input_to_display_ms": 301.7019163817167,
+   "ok": true,
+   "still_before_ms": 1038.050000090152
+  }
+ ],
+ "input_to_decoded_ms": {
+  "n": 24,
+  "min": 226.1,
+  "p50": 266.6,
+  "p90": 290.2,
+  "max": 301.9
+ },
+ "input_to_display_ms": {
+  "n": 24,
+  "min": 294.6,
+  "p50": 337.4,
+  "p90": 361.3,
+  "max": 371.5
+ },
+ "failed": 0
+}
