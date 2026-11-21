@@ -2,7 +2,7 @@ import Foundation
 
 public enum ControlPath {
     public static var directory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PS5FrameGen")
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PSFR")
     }
     public static var socket: String {
         ProcessInfo.processInfo.environment["PS5FG_SOCKET"] ?? directory.appendingPathComponent("control.sock").path
@@ -90,7 +90,7 @@ public final class ControlClient {
         let ok = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) } }
         guard ok == 0 else {
             close(fd)
-            throw NSError(domain: "control", code: Int(errno), userInfo: [NSLocalizedDescriptionKey: "cannot reach the player at \(path): is PS5 Frame Gen running?"])
+            throw NSError(domain: "control", code: Int(errno), userInfo: [NSLocalizedDescriptionKey: "cannot reach the player at \(path): is PSFR running?"])
         }
     }
 

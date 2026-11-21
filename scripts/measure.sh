@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 F="$ROOT/.build/release/fgctl"
 OUT="$1"; SECS="${2:-20}"
-PID="$(pgrep -x PS5FrameGen | head -1)"
+PID="$(pgrep -x PSFR | head -1)"
 cpu() { ps -o time= -p "$PID" | awk -F'[:.]' '{ n=NF; s=$(n-1)+$n/100; if (n>=3) s+=$(n-2)*60; if (n>=4) s+=$(n-3)*3600; print s }'; }
 power() { ioreg -r -n AppleSmartBattery -w0 | grep -o '"SystemLoad"=[0-9]*' | cut -d= -f2; }
 "$F" reset-stats >/dev/null

@@ -4,7 +4,7 @@ import Foundation
 // Command-line client for the player's control socket.
 
 let usage = """
-fgctl: control the running PS5 Frame Gen player
+fgctl: control the running PSFR player
 
   fgctl status                               connection, controller, audio state
   fgctl stats                                performance measurements
