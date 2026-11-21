@@ -58,6 +58,12 @@ Bun.serve({
   async fetch(req) {
     const path = new URL(req.url).pathname;
     if (req.method === "GET" && path === "/health") return reply(200, { ok: true });
+    // Reading the rows back needs the project's own token, which exists only as this service's ADMIN_TOKEN variable.
+    if (req.method === "GET" && path === "/v1/export") {
+      const token = Bun.env.ADMIN_TOKEN ?? "";
+      if (token.length < 32 || req.headers.get("authorization") !== "Bearer " + token) return reply(404, { ok: false });
+      return reply(200, { ok: true, rows: await sql`SELECT * FROM sessions ORDER BY id DESC LIMIT 5000` });
+    }
     if (req.method !== "POST" || path !== "/v1/session") return reply(404, { ok: false });
     if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return reply(415, { ok: false });
     if (!allowed(req)) return reply(429, { ok: false });
