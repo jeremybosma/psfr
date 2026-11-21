@@ -72,8 +72,8 @@ to introduce the Mac and the console, and the two then connect directly through 
 punching, the same path the official Remote Play app uses). The toolbar shows **Local network** or
 **Internet** once connected. This needs:
 
-- a sign-in made with this version of the app (Set Up shows "Away from home: ready"); the token stays in the
-  credentials file on this Mac and is refreshed automatically;
+- the sign-in from Set Up; its token stays in the credentials file on this Mac and is refreshed automatically.
+  If PlayStation Network stops accepting it, the app says the sign-in has expired and Set Up asks for it once;
 - the PS5 on, or in rest mode with Settings → System → Power Saving → Features Available in Rest Mode →
   "Stay Connected to the Internet" and "Enable Turning On PS5 from Network" both on. A PS5 that is fully off
   cannot be reached.

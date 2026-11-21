@@ -244,12 +244,10 @@ struct SetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Pair with your PS5").font(.title2.weight(.semibold))
-            step(1, "Sign in to PlayStation", done: model.credentials.accountID != nil) {
+            step(1, "Sign in to PlayStation", done: model.credentials.isSignedIn) {
                 Text("This reads your account number for pairing and keeps a sign-in token on this Mac, which PlayStation Network needs to connect you when you are away from home. Your password stays with Sony.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Label(model.credentials.psn == nil ? "Away from home: sign in again to switch it on" : "Away from home: ready", systemImage: model.credentials.psn == nil ? "globe" : "checkmark.circle")
-                    .foregroundStyle(model.credentials.psn == nil ? .orange : .secondary)
                 HStack {
-                    Button(model.credentials.accountID == nil ? "Sign In…" : "Sign In Again…") { showLogin = true }
+                    Button(model.credentials.isSignedIn ? "Change Account…" : "Sign In…") { showLogin = true }
                     Button("Sign In With Safari") { NSWorkspace.shared.open(PSNAccount.loginURL()) }
                 }
                 HStack {
@@ -273,7 +271,7 @@ struct SetupView: View {
                 HStack {
                     TextField("8 digits", text: $pin).textFieldStyle(.roundedBorder).frame(width: 140)
                     Button("Pair") { pair() }.buttonStyle(.borderedProminent)
-                        .disabled(model.credentials.accountID == nil || address.isEmpty || pin.filter(\.isNumber).count != 8)
+                        .disabled(!model.credentials.isSignedIn || address.isEmpty || pin.filter(\.isNumber).count != 8)
                 }
             }
             if busy { ProgressView().controlSize(.small) }

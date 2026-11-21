@@ -45,7 +45,7 @@ final class AppModel: ObservableObject {
     /// Which path the current or last session used.
     enum Route: String { case none = "", local, internet }
     @Published var route = Route.none
-    private var pendingInternet: (console: RegisteredConsole, account: String, profile: StreamProfile, portGuessing: Bool)?
+    private var pendingInternet: (console: RegisteredConsole, account: String, tokens: PSNTokens, profile: StreamProfile, portGuessing: Bool)?
 
     nonisolated let pipeline = FramePipeline(enhancement: true, outputFPS: 60)
     nonisolated let mixer = InputMixer()
@@ -61,7 +61,7 @@ final class AppModel: ObservableObject {
     init() {
         if let d = UserDefaults.standard.data(forKey: "profile"), let p = try? JSONDecoder().decode(StreamProfile.self, from: d) { profile = p }
         if let p = UserDefaults.standard.string(forKey: "pacing").flatMap(Pacing.init(rawValue:)) { pacing = p; pipeline.setPacing(p) }
-        phase = credentials.console == nil || credentials.accountID == nil ? .needsSetup : .ready
+        phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
         keyboard = KeyboardPad(mixer: mixer) { [weak self] in self?.phase == .streaming }
         mixer.onState = { [box] state in box.get()?.setController(state) }
@@ -114,7 +114,7 @@ final class AppModel: ObservableObject {
 
     func saveCredentials() {
         CredentialStore.save(credentials)
-        if case .needsSetup = phase, credentials.console != nil, credentials.accountID != nil { phase = .ready }
+        if credentials.console == nil || !credentials.isSignedIn { if phase == .ready { phase = .needsSetup } } else if phase == .needsSetup { phase = .ready }
     }
 
     var isActive: Bool {
@@ -124,7 +124,7 @@ final class AppModel: ObservableObject {
     // MARK: Live session
 
     func connect() {
-        guard let console = credentials.console, let account = credentials.accountID else { showSetup = true; return }
+        guard let console = credentials.console, let account = credentials.accountID, let tokens = credentials.psn else { showSetup = true; return }
         stopFixture()
         guard box.get() == nil else { return }
         route = .none
@@ -133,7 +133,7 @@ final class AppModel: ObservableObject {
         Task.detached { [weak self] in
             // The stored address first, then a broadcast in case the console's address changed. A console that answers
             // under another name is someone else's, which matters when two homes use the same address range.
-            func mine(_ hosts: [ConsoleHost]) -> ConsoleHost? { hosts.first { $0.name == console.nickname || console.nickname.isEmpty } }
+            func mine(_ hosts: [ConsoleHost]) -> ConsoleHost? { hosts.first { $0.name == console.nickname } }
             var host = mine(ConsoleNetwork.discover(host: console.address, timeoutMs: 1000)) ?? mine(ConsoleNetwork.discover(timeoutMs: 1500))
             var local = console
             if let h = host { local.address = h.address }
@@ -155,18 +155,14 @@ final class AppModel: ObservableObject {
                 } else if found != nil {
                     self.phase = .failed("\(console.nickname) did not wake up.")
                 } else {
-                    self.connectOverInternet(console: console, account: account, profile: profile, portGuessing: false)
+                    self.connectOverInternet(console: console, account: account, tokens: tokens, profile: profile, portGuessing: false)
                 }
             }
         }
     }
 
     /// The console is not on this network, so PlayStation Network is asked to introduce the two sides.
-    private func connectOverInternet(console: RegisteredConsole, account: String, profile: StreamProfile, portGuessing: Bool) {
-        guard let tokens = credentials.psn else {
-            phase = .failed("\(console.nickname) is not on this network. To reach it over the internet, sign in to PlayStation once more: choose Set Up, then Sign In Again. The earlier sign-in only read your account number.")
-            return
-        }
+    private func connectOverInternet(console: RegisteredConsole, account: String, tokens: PSNTokens, profile: StreamProfile, portGuessing: Bool) {
         phase = .connecting("\(console.nickname) is not on this network. Asking PlayStation Network…")
         let knownDUID = credentials.consoleDUID
         Task.detached { [weak self] in
@@ -190,13 +186,19 @@ final class AppModel: ObservableObject {
                     self.credentials.consoleDUID = match.duid
                     self.saveCredentials()
                     self.phase = .connecting(portGuessing ? "Trying again with port guessing…" : "Connecting to \(console.nickname) over the internet…")
-                    self.pendingInternet = (console, account, profile, portGuessing)
+                    self.pendingInternet = (console, account, fresh, profile, portGuessing)
                     self.startSession(console: console, account: account, profile: profile, internet: InternetRoute(token: fresh.access, consoleDUID: match.duid, portGuessing: portGuessing))
                 }
             } catch {
                 await MainActor.run { [weak self] in
                     guard let self, case .connecting = self.phase else { return }
-                    self.phase = .failed(error.localizedDescription)
+                    if error is SignInExpired {
+                        self.credentials.psn = nil
+                        self.saveCredentials()
+                        self.phase = .failed("Your PlayStation sign-in has expired. Choose Set Up and sign in.")
+                    } else {
+                        self.phase = .failed(error.localizedDescription)
+                    }
                 }
             }
         }
@@ -235,14 +237,14 @@ final class AppModel: ObservableObject {
             case .blocked(let random, let increment):
                 if let p = pending, !p.portGuessing {
                     note("Direct path blocked (router port pattern: \(random ? "random" : "step \(increment)")); retrying with port guessing.")
-                    connectOverInternet(console: p.console, account: p.account, profile: p.profile, portGuessing: true)
+                    connectOverInternet(console: p.console, account: p.account, tokens: p.tokens, profile: p.profile, portGuessing: true)
                     return
                 }
                 phase = .failed("\(name) is on and answered through PlayStation Network, but no direct path could be opened between this network and your home network. "
                     + (random ? "The router here gives every connection an unpredictable port (a symmetric NAT), which Remote Play cannot pass." : "The router here or at home blocked the connection (its ports step by \(increment)).")
                     + " Try another connection for this Mac, such as a phone hotspot.")
             case .network(let detail):
-                phase = .failed("PlayStation Network did not set up the connection (\(detail)). Check this Mac's internet connection and try again; if it repeats, sign in again in Set Up.")
+                phase = .failed("PlayStation Network did not set up the connection (\(detail)). Check this Mac's internet connection and try again.")
             }
             note("Internet connection failed: \(failure)")
         case .connected:
@@ -275,7 +277,7 @@ final class AppModel: ObservableObject {
     func disconnect() {
         stopFixture()
         teardown()
-        if credentials.console == nil || credentials.accountID == nil { phase = .needsSetup } else { phase = .ready }
+        phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
     }
 
     // MARK: Offline fixtures
@@ -305,7 +307,7 @@ final class AppModel: ObservableObject {
     func stopFixture() {
         fixture?.player.stop()
         fixture = nil
-        if case .fixture = phase { phase = credentials.console == nil ? .needsSetup : .ready }
+        if case .fixture = phase { phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready }
     }
 
     func shutdown() {

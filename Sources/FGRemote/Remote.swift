@@ -37,6 +37,7 @@ public struct StoredCredentials: Codable {
     /// The console's PlayStation Network device identifier, learned the first time it is reached over the internet.
     public var consoleDUID: String?
     public init() {}
+    public var isSignedIn: Bool { accountID != nil && psn != nil }
 }
 
 /// Pairing data lives in a file only this user can read. It is never logged or exported.
@@ -55,6 +56,9 @@ public enum CredentialStore {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 }
+
+/// PlayStation Network no longer accepts the stored sign-in; only a new sign-in fixes it.
+public struct SignInExpired: Error {}
 
 public struct RemoteError: Error, LocalizedError {
     public var message: String
@@ -81,6 +85,7 @@ public enum PSNAccount {
 
     private static var basic: String { Data("\(clientID):\(clientSecret)".utf8).base64EncodedString() }
 
+    /// Returns nil when PlayStation Network rejects the grant itself (HTTP 400 or 401).
     private static func requestTokens(_ grant: String) async throws -> PSNTokens? {
         var req = URLRequest(url: tokenURL)
         req.httpMethod = "POST"
@@ -88,9 +93,11 @@ public enum PSNAccount {
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = Data("\(grant)&scope=\(scopes)&redirect_uri=\(redirectPrefix)&".utf8)
         let (data, response) = try await URLSession.shared.data(for: req)
-        guard (response as? HTTPURLResponse)?.statusCode == 200, let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 400 || status == 401 { return nil }
+        guard status == 200, let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let access = json["access_token"] as? String, let refresh = json["refresh_token"] as? String
-        else { return nil }
+        else { throw RemoteError("PlayStation Network did not answer the sign-in request (HTTP \(status)). Try again in a moment.") }
         return PSNTokens(access: access, refresh: refresh, expires: Date().addingTimeInterval((json["expires_in"] as? NSNumber)?.doubleValue ?? 3600))
     }
 
@@ -114,7 +121,7 @@ public enum PSNAccount {
     public static func fresh(_ tokens: PSNTokens) async throws -> PSNTokens {
         if tokens.expires.timeIntervalSinceNow > 60 { return tokens }
         guard let renewed = try await requestTokens("grant_type=refresh_token&refresh_token=\(tokens.refresh)")
-        else { throw RemoteError("Your PlayStation sign-in has expired. Open Set Up and sign in again.") }
+        else { throw SignInExpired() }
         return renewed
     }
 }
@@ -131,7 +138,7 @@ public enum PSNConsoles {
         var devices = [fg_psn_device](repeating: fg_psn_device(), count: 8)
         var count: Int32 = 0
         let err = devices.withUnsafeMutableBufferPointer { fg_psn_list_devices(token, $0.baseAddress, 8, &count, nil) }
-        guard err == 0 else { throw RemoteError("PlayStation Network did not return your consoles (\(String(cString: fg_error_string(err)))). Check this Mac's internet connection, or sign in again in Set Up.") }
+        guard err == 0 else { throw RemoteError("PlayStation Network did not return your consoles (\(String(cString: fg_error_string(err)))). Check this Mac's internet connection.") }
         func string<T>(_ tuple: T) -> String { withUnsafeBytes(of: tuple) { raw in String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self) } }
         return devices.prefix(Int(count)).map { PSNConsole(name: string($0.name), duid: string($0.duid), remotePlayEnabled: $0.remoteplay_enabled) }
     }
