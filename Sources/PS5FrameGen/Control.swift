@@ -42,7 +42,9 @@ extension AppModel {
                 return (name, detail, self.credentials.console?.nickname ?? "", self.enhancement, self.rttMs, self.hardwareDecode, self.encode(self.profile), self.route.rawValue, self.credentials.psn != nil)
             }
             return ["ok": true, "phase": phase, "detail": detail, "console": console, "enhancement": enhancement, "round_trip_ms": rtt,
-                    "hardware_decode": hw, "stream_profile": profile, "route": route, "internet_sign_in": internetReady, "input": encode(mixer.status), "audio": encode(audio.snapshot)]
+                    "hardware_decode": hw, "stream_profile": profile, "route": route, "internet_sign_in": internetReady,
+                    "thermal_state": ["nominal", "fair", "serious", "critical"][min(3, ProcessInfo.processInfo.thermalState.rawValue)], "on_battery": AppModel.onBattery,
+                    "generation_speed_automatic": onMain { self.generationSpeedAutomatic }, "input": encode(mixer.status), "audio": encode(audio.snapshot)]
         case "stats":
             return ["ok": true, "stats": encode(pipeline.stats.snapshot()), "audio": encode(audio.snapshot)]
         case "trace":
@@ -60,7 +62,9 @@ extension AppModel {
             if let m = req["muted"] as? Bool { onMain { self.muted = m } }
             if let p = (req["pacing"] as? String).flatMap(Pacing.init(rawValue:)) { onMain { self.setPacing(p) } }
             if let g = req["generation"] as? Bool { pipeline.setGeneration(g) }
-            if let s = (req["generation_speed"] as? String).flatMap(GenerationSpeed.init(rawValue:)) { onMain { self.setGenerationSpeed(s) } }
+            if let v = req["generation_speed"] as? String {
+                if let s = GenerationSpeed(rawValue: v) { onMain { self.setGenerationSpeed(s) } } else if v == "automatic" { onMain { self.setGenerationSpeedAutomatic() } }
+            }
             if let s = req["scaling"] as? String { onMain { self.setSharpScaling(s == "sharp") } }
             if let a = double("present_ahead") { PresentTuning.ahead = a }
             if let h = double("present_handover") { PresentTuning.handover = h }
@@ -114,6 +118,8 @@ extension AppModel {
             var out: [String: Any] = ["ok": true, "input_to_decoded_ms": decoded, "still_before_ms": r.stillBeforeMs]
             if let d = r.displayedMs { out["input_to_display_ms"] = d }
             return out
+        case "key_log":
+            return ["ok": true, "events": onMain { self.keyboard?.log ?? [] }, "input": encode(mixer.status)]
         case "release_all":
             mixer.releaseAll()
             return ["ok": true]

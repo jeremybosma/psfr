@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.ps
 import FGCore
 import FGRemote
 import Foundation
@@ -41,6 +42,14 @@ final class AppModel: ObservableObject {
     @Published var sharpScaling = true
     @Published var pacing = Pacing.smooth
     @Published var generationSpeed = GenerationSpeed.fast
+    /// Automatic: Fast on the power adapter, Power saving on battery, where the extra 5 W costs running time.
+    @Published var generationSpeedAutomatic = true
+
+    static var onBattery: Bool {
+        if ProcessInfo.processInfo.environment["FG_TEST_ON_BATTERY"] != nil { return true }
+        let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
+        return (IOPSGetProvidingPowerSourceType(info).takeUnretainedValue() as String) == kIOPMBatteryPowerKey
+    }
     @Published var rttMs = 0.0
     @Published var hardwareDecode = false
     @Published var muted = false
@@ -55,7 +64,7 @@ final class AppModel: ObservableObject {
     nonisolated let audio = AudioPlayer()
     nonisolated let box = SessionBox()
     private var gamepad: Gamepad?
-    private var keyboard: KeyboardPad?
+    var keyboard: KeyboardPad?
     @Published var showKeys = false
     private var server: ControlServer?
     private var fixture: (player: FixturePlayer, decoder: VideoDecoder)?
@@ -64,13 +73,18 @@ final class AppModel: ObservableObject {
     init() {
         if let d = UserDefaults.standard.data(forKey: "profile"), let p = try? JSONDecoder().decode(StreamProfile.self, from: d) { profile = p }
         if let p = UserDefaults.standard.string(forKey: "pacing").flatMap(Pacing.init(rawValue:)) { pacing = p; pipeline.setPacing(p) }
-        if let s = UserDefaults.standard.string(forKey: "generationSpeed").flatMap(GenerationSpeed.init(rawValue:)) { generationSpeed = s }
+        if let s = UserDefaults.standard.string(forKey: "generationSpeed").flatMap(GenerationSpeed.init(rawValue:)) { generationSpeed = s; generationSpeedAutomatic = false }
+        else { generationSpeed = Self.onBattery ? .normal : .fast }
         pipeline.setGenerationSpeed(generationSpeed)
         if UserDefaults.standard.object(forKey: "sharpScaling") != nil { setSharpScaling(UserDefaults.standard.bool(forKey: "sharpScaling")) }
         if UserDefaults.standard.double(forKey: "outputFPS") == 120, (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 { setOutputFPS(120) }
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
-        keyboard = KeyboardPad(mixer: mixer) { [weak self] in self?.phase == .streaming }
+        keyboard = KeyboardPad(mixer: mixer) { [weak self] in
+            // FG_TEST_KEYBOARD_ON_FIXTURE lets the focus rules be exercised without a console.
+            if case .fixture = self?.phase, ProcessInfo.processInfo.environment["FG_TEST_KEYBOARD_ON_FIXTURE"] != nil { return true }
+            return self?.phase == .streaming
+        }
         mixer.onState = { [box] state in box.get()?.setController(state) }
         let s = ControlServer(handler: { [weak self] req, client in self?.handle(req, client: client) ?? ["ok": false, "error": "shutting down"] },
                               onDisconnect: { [mixer] client in mixer.ownerDisconnected(client) })
@@ -93,6 +107,7 @@ final class AppModel: ObservableObject {
     }
 
     private func refresh() {
+        followPowerSource()
         stats = pipeline.stats.snapshot()
         input = mixer.status
         audioStatus = audio.snapshot
@@ -114,8 +129,21 @@ final class AppModel: ObservableObject {
 
     func setGenerationSpeed(_ s: GenerationSpeed) {
         generationSpeed = s
+        generationSpeedAutomatic = false
         pipeline.setGenerationSpeed(s)
         UserDefaults.standard.set(s.rawValue, forKey: "generationSpeed")
+    }
+
+    func setGenerationSpeedAutomatic() {
+        generationSpeedAutomatic = true
+        UserDefaults.standard.removeObject(forKey: "generationSpeed")
+        followPowerSource()
+    }
+
+    private func followPowerSource() {
+        guard generationSpeedAutomatic else { return }
+        let want: GenerationSpeed = Self.onBattery ? .normal : .fast
+        if want != generationSpeed { generationSpeed = want; pipeline.setGenerationSpeed(want) }
     }
 
     func setSharpScaling(_ on: Bool) {

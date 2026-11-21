@@ -208,6 +208,49 @@ final class PlumbingTests: XCTestCase {
         XCTAssertLessThanOrEqual(served, 6)
     }
 
+    func testKeysCountOnlyWithFullFocus() {
+        let ok = KeyboardFocus(streaming: true, appActive: true, appFrontmost: true, windowIsKey: true)
+        var cases: [KeyboardFocus] = []
+        var f = ok; f.streaming = false; cases.append(f)
+        f = ok; f.appActive = false; cases.append(f)
+        f = ok; f.appFrontmost = false; cases.append(f)          // an event posted straight to the process while another app is in front
+        f = ok; f.windowIsKey = false; cases.append(f)
+        f = ok; f.sheetOpen = true; cases.append(f)
+        f = ok; f.typing = true; cases.append(f)
+        for focus in cases {
+            var g = KeyboardGate()
+            let r = g.handle(code: 8, event: .down(isRepeat: false), bound: true, shortcutModifier: false, focus: focus)
+            XCTAssertFalse(r.consumed); XCTAssertTrue(g.held.isEmpty)
+        }
+        var g = KeyboardGate()
+        XCTAssertTrue(g.handle(code: 8, event: .down(isRepeat: false), bound: true, shortcutModifier: false, focus: ok).changed)
+        XCTAssertEqual(g.held, [8])
+    }
+
+    func testHeldKeysReleaseWhenFocusIsLost() {
+        let ok = KeyboardFocus(streaming: true, appActive: true, appFrontmost: true, windowIsKey: true)
+        var away = ok; away.appFrontmost = false; away.appActive = false; away.windowIsKey = false
+        var g = KeyboardGate()
+        _ = g.handle(code: 13, event: .down(isRepeat: false), bound: true, shortcutModifier: false, focus: ok)
+        _ = g.handle(code: 56, event: .modifier(down: true), bound: true, shortcutModifier: false, focus: ok)
+        XCTAssertEqual(g.held, [13, 56])
+        XCTAssertFalse(g.check(ok))
+        XCTAssertTrue(g.check(away))                                  // the watchdog, with no notification and no key event
+        XCTAssertTrue(g.held.isEmpty)
+        // The key-up that arrives after focus returns is for a key no longer held: it is not consumed and changes nothing.
+        let up = g.handle(code: 13, event: .up, bound: true, shortcutModifier: false, focus: ok)
+        XCTAssertFalse(up.consumed); XCTAssertFalse(up.changed)
+        // A repeat of a key pressed before focus returned must not start holding it.
+        let rep = g.handle(code: 13, event: .down(isRepeat: true), bound: true, shortcutModifier: false, focus: ok)
+        XCTAssertFalse(rep.changed); XCTAssertTrue(g.held.isEmpty)
+        // Any key event without focus releases everything, and so does a shortcut modifier.
+        _ = g.handle(code: 13, event: .down(isRepeat: false), bound: true, shortcutModifier: false, focus: ok)
+        XCTAssertTrue(g.handle(code: 0, event: .down(isRepeat: false), bound: true, shortcutModifier: false, focus: away).changed)
+        _ = g.handle(code: 13, event: .down(isRepeat: false), bound: true, shortcutModifier: false, focus: ok)
+        XCTAssertTrue(g.handle(code: 12, event: .down(isRepeat: false), bound: true, shortcutModifier: true, focus: ok).changed)
+        XCTAssertTrue(g.held.isEmpty)
+    }
+
     func testRepeatsWithEncoderNoiseAreSeparatedFromNewPictures() {
         // Scores as measured on an HEVC stream of a 30 FPS game: noisy repeats, new pictures, and a few frames where motion starts.
         var scores: [Float] = [2.21, 4.6, 9.4, 17.08]

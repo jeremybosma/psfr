@@ -50,9 +50,13 @@ final class KeyboardPad {
 
     private let mixer: InputMixer
     private let isStreaming: () -> Bool
-    private var held = Set<UInt16>()
+    private var gate = KeyboardGate()
     private var monitor: Any?
     private var observers: [NSObjectProtocol] = []
+    private var watchdog: Timer?
+    private weak var window: NSWindow?
+    /// The last key events and why each was or was not used, for `fgctl raw '{"cmd":"key_log"}'`.
+    private(set) var log: [[String: Any]] = []
 
     init(mixer: InputMixer, isStreaming: @escaping () -> Bool) {
         self.mixer = mixer
@@ -61,45 +65,58 @@ final class KeyboardPad {
             MainActor.assumeIsolated { self?.handle(event) ?? event }
         }
         let center = NotificationCenter.default
-        for name in [NSWindow.didResignKeyNotification, NSApplication.didResignActiveNotification] {
+        for name in [NSWindow.didResignKeyNotification, NSApplication.didResignActiveNotification, NSApplication.didHideNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.releaseAll() }
             })
         }
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.verifyFocus() }
+        })
+        // Notifications can be missed (a posted event, a space change, a system dialog), so held keys are re-checked against real focus.
+        let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.verifyFocus() } }
+        RunLoop.main.add(t, forMode: .common)
+        watchdog = t
     }
 
     func releaseAll() {
-        guard !held.isEmpty else { return }
-        held.removeAll()
-        mixer.setKeyboard(.neutral)
+        if gate.releaseAll() { mixer.setKeyboard(.neutral) }
+    }
+
+    private func focus(for window: NSWindow?) -> KeyboardFocus {
+        KeyboardFocus(streaming: isStreaming(), appActive: NSApp.isActive,
+                      appFrontmost: NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier,
+                      windowIsKey: window != nil && window === NSApp.keyWindow && window?.isKeyWindow == true && window?.sheetParent == nil,
+                      sheetOpen: window?.attachedSheet != nil, typing: window?.firstResponder is NSText)
+    }
+
+    private func verifyFocus() {
+        guard !gate.held.isEmpty else { return }
+        if gate.check(focus(for: window)) { mixer.setKeyboard(.neutral) }
     }
 
     /// Returns nil when the key was used as controller input, so it does not also reach menus or beep.
     private func handle(_ event: NSEvent) -> NSEvent? {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        // Shortcuts keep working, and macOS sends no key-up while Command is held, so nothing may stay pressed.
-        if !flags.intersection([.command, .control, .option]).isEmpty { releaseAll(); return event }
-        guard isStreaming(), NSApp.isActive, let window = event.window, window.isKeyWindow, window.sheetParent == nil, window.attachedSheet == nil,
-              !(window.firstResponder is NSText)
-        else {
-            if event.type != .keyDown { releaseAll() }
-            return event
-        }
         let code = event.keyCode
+        let kind: KeyboardGate.Event
         switch event.type {
         case .flagsChanged:
             guard code == Self.leftShift else { return event }
-            if flags.contains(.shift) { held.insert(code) } else { held.remove(code) }
-        case .keyDown:
-            guard Self.byCode[code] != nil else { return event }
-            if event.isARepeat { return nil }
-            held.insert(code)
-        case .keyUp:
-            guard held.remove(code) != nil else { return event }
-        default:
-            return event
+            kind = .modifier(down: flags.contains(.shift))
+        case .keyDown: kind = .down(isRepeat: event.isARepeat)
+        case .keyUp: kind = .up
+        default: return event
         }
-        mixer.setKeyboard(KeyAction.state(for: held, bindings: Self.byCode))
-        return nil
+        let state = focus(for: event.window)
+        if event.window != nil { window = event.window }
+        let result = gate.handle(code: code, event: kind, bound: Self.byCode[code] != nil,
+                                 shortcutModifier: !flags.intersection([.command, .control, .option]).isEmpty, focus: state)
+        log.append(["key": Int(code), "type": event.type == .keyDown ? "down" : (event.type == .keyUp ? "up" : "modifier"), "used": result.consumed,
+                    "streaming": state.streaming, "app_active": state.appActive, "app_frontmost": state.appFrontmost, "window_is_key": state.windowIsKey,
+                    "source_pid": Int(event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) ?? 0)])
+        if log.count > 50 { log.removeFirst() }
+        if result.changed { mixer.setKeyboard(KeyAction.state(for: gate.held, bindings: Self.byCode)) }
+        return result.consumed ? nil : event
     }
 }

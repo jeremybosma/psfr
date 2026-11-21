@@ -186,12 +186,14 @@ struct DiagnosticsView: View {
                 }
                 .disabled((NSScreen.main?.maximumFramesPerSecond ?? 60) < 120)
                 .help("120 FPS needs a 120 Hz display. A 30 FPS game gets three generated frames per picture instead of one: smoother motion, about 40 ms more delay, and the GPU works almost continuously. A 60 FPS game gets one generated frame per picture and about 15 ms more delay than with generation off.")
-                Picker("Generation speed", selection: Binding(get: { model.generationSpeed }, set: { model.setGenerationSpeed($0) })) {
-                    Text("Fast").tag(GenerationSpeed.fast)
-                    Text("Fastest (most power)").tag(GenerationSpeed.fastest)
-                    Text("Power saving (slower)").tag(GenerationSpeed.normal)
+                Picker("Generation speed", selection: Binding(get: { model.generationSpeedAutomatic ? "automatic" : model.generationSpeed.rawValue },
+                                                              set: { v in if let s = GenerationSpeed(rawValue: v) { model.setGenerationSpeed(s) } else { model.setGenerationSpeedAutomatic() } })) {
+                    Text("Automatic (now \(model.generationSpeed == .fast ? "Fast" : "Power saving"))").tag("automatic")
+                    Text("Fast").tag(GenerationSpeed.fast.rawValue)
+                    Text("Fastest (most power)").tag(GenerationSpeed.fastest.rawValue)
+                    Text("Power saving (slower)").tag(GenerationSpeed.normal.rawValue)
                 }
-                .help("The GPU slows down when it idles between frames. Fast keeps it awake just before each frame is generated: about 9 ms less delay for about 5 W more power. Power saving leaves it alone.")
+                .help("The GPU slows down when it idles between frames. Fast keeps it awake just before each frame is generated: about 9 ms less delay for about 5 W more power. Power saving leaves it alone. Automatic uses Fast on the power adapter and Power saving on battery.")
                 Picker("Inference", selection: Binding(get: { model.inferenceScale }, set: { model.setInferenceScale($0) })) {
                     Text("Full resolution").tag(1.0)
                     Text("2/3 (faster, softer)").tag(0.6667)
