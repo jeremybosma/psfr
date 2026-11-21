@@ -5,7 +5,7 @@
 # usage: release.sh VERSION BUILD      for example: release.sh 1.0.1 2   (BUILD must rise with every release)
 # Needs, once per Mac:
 #   - a "Developer ID Application" certificate in the keychain (PSFR_SIGN_IDENTITY overrides the default)
-#   - xcrun notarytool store-credentials psfr-notary        (PSFR_NOTARY_PROFILE overrides; skipped with a warning if absent)
+#   - xcrun notarytool store-credentials psfr-notary        (PSFR_NOTARY_PROFILE overrides; the release stops without it)
 #   - the Sparkle update key in the keychain: .build/artifacts/sparkle/Sparkle/bin/generate_keys --account dev.jeremybosma.psfr
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
@@ -63,20 +63,29 @@ codesign --verify --deep --strict "$APP"
 OUT="$ROOT/build/release"; rm -rf "$OUT"; mkdir -p "$OUT" "$ROOT/site/download"
 ZIP="$OUT/PSFR-$VERSION.zip"
 ditto -c -k --keepParent "$APP" "$ZIP"
-if xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1; then
-  xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
-  xcrun stapler staple "$APP"
-  rm "$ZIP"; ditto -c -k --keepParent "$APP" "$ZIP"
-  spctl --assess --type execute --verbose "$APP"
-  NOTARIZED=true
-else
-  echo "WARNING: no notarytool profile '$PROFILE'; the download is signed but NOT notarized and macOS will block it." >&2
-  NOTARIZED=false
-fi
+# A signed build that Apple has not notarized is blocked on every other Mac, so nothing is published without it.
+xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1 || { echo "no notarytool profile '$PROFILE': run  xcrun notarytool store-credentials $PROFILE --team-id VUV7YRN5FS" >&2; exit 1; }
+xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait | tee "$OUT/notary.log"
+grep -q 'status: Accepted' "$OUT/notary.log" || { echo "Apple did not accept the build for notarization" >&2; exit 1; }
+xcrun stapler staple "$APP"
+rm "$ZIP"; ditto -c -k --keepParent "$APP" "$ZIP"
+
+# Check the file people will download, not the build folder: unpack it, mark it as downloaded, and ask Gatekeeper.
+CHECK="$OUT/check"; mkdir -p "$CHECK"; ditto -x -k "$ZIP" "$CHECK"
+xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "$CHECK/PSFR.app"
+xcrun stapler validate "$CHECK/PSFR.app"
+spctl --assess --type execute --verbose=2 "$CHECK/PSFR.app" 2>&1 | tee "$OUT/spctl.log"
+grep -q 'source=Notarized Developer ID' "$OUT/spctl.log" || { echo "Gatekeeper does not see a notarized Developer ID build" >&2; exit 1; }
+find "$CHECK/PSFR.app" -type f -perm +111 -o -type f -name '*.dylib' | while read -r f; do
+  if file -b "$f" | grep -q Mach-O && otool -L "$f" | tail -n +2 | grep -q '/opt/homebrew\|/usr/local'; then echo "$f still loads a library from outside the app" >&2; exit 1; fi
+done
+rm -rf "$CHECK"
+NOTARIZED=true
 
 # The update feed: keep earlier entries, add this build, sign it with the Sparkle key.
 [ -f site/appcast.xml ] && cp site/appcast.xml "$OUT/appcast.xml"
-"$SPARKLE/generate_appcast" --account "$ACCOUNT" --download-url-prefix "$SITE_URL/download/" --maximum-versions 0 --maximum-deltas 0 --link "$SITE_URL" "$OUT"
+[ -f "release-notes/$VERSION.html" ] && cp "release-notes/$VERSION.html" "$OUT/PSFR-$VERSION.html"
+"$SPARKLE/generate_appcast" --account "$ACCOUNT" --embed-release-notes --download-url-prefix "$SITE_URL/download/" --maximum-versions 0 --maximum-deltas 0 --link "$SITE_URL" "$OUT"
 grep -q 'sparkle:edSignature' "$OUT/appcast.xml" || { echo "the update feed is not signed" >&2; exit 1; }
 cp "$OUT/appcast.xml" site/appcast.xml
 cp "$ZIP" "site/download/PSFR-$VERSION.zip"; cp "$ZIP" site/download/PSFR.zip

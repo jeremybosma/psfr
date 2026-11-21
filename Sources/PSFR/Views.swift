@@ -39,6 +39,9 @@ struct ContentView: View {
             DiagnosticsView().inspectorColumnWidth(min: 300, ideal: 330, max: 420)
         }
         .sheet(isPresented: $model.showSetup) { SetupView().environmentObject(model) }
+        .sheet(isPresented: Binding(get: { model.telemetry.endpoint != nil && !telemetryNoticeSeen && !model.showSetup }, set: { if !$0 { telemetryNoticeSeen = true } })) {
+            StatisticsNotice(telemetry: model.telemetry) { telemetryNoticeSeen = true }
+        }
     }
 
     private var showsVideo: Bool {
@@ -102,13 +105,6 @@ struct ContentView: View {
                 Text(model.credentials.console?.nickname ?? "PS5").font(.title2.weight(.semibold))
                 Text("Frame generation is \(model.enhancement ? "on: 30 FPS gameplay is shown at 60 FPS" : "off").").foregroundStyle(.secondary)
                 Button("Start") { model.connect() }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
-                if model.telemetry.endpoint != nil, !telemetryNoticeSeen {
-                    HStack(spacing: 8) {
-                        Text("PSFR shares anonymous performance statistics after a session. You can switch this off in Settings.").font(.callout).foregroundStyle(.secondary)
-                        SettingsLink { Text("Settings…") }.controlSize(.small)
-                        Button("OK") { telemetryNoticeSeen = true }.controlSize(.small)
-                    }.padding(.top, 10)
-                }
             }
         }
         .padding(36)
@@ -372,5 +368,27 @@ struct LoginWebView: NSViewRepresentable {
             }
             decisionHandler(.allow)
         }
+    }
+}
+
+/// Shown once, the first time a downloaded copy starts: says that statistics are shared and puts the switch right there.
+struct StatisticsNotice: View {
+    @ObservedObject var telemetry: Telemetry
+    let done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Help make PSFR better").font(.title2.weight(.semibold))
+            Text("After a session, PSFR sends anonymous performance statistics: how smoothly it ran, on which Mac model, with which settings. Nothing about your PlayStation account, your console, what you play, or any picture, sound or input is sent.")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Toggle("Share anonymous performance statistics", isOn: $telemetry.enabled)
+            Text("You can change this at any time in PSFR > Settings > Privacy.").font(.callout).foregroundStyle(.secondary)
+            HStack {
+                Link("What is sent", destination: URL(string: "https://psfr.app/privacy")!)
+                Spacer()
+                Button("Continue") { done() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(22).frame(width: 440)
     }
 }
