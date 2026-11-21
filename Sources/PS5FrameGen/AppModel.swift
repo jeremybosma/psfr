@@ -45,7 +45,7 @@ final class AppModel: ObservableObject {
     /// Automatic: Fast on the power adapter, Power saving on battery, where the extra 5 W costs running time.
     @Published var generationSpeedAutomatic = true
 
-    static var onBattery: Bool {
+    nonisolated static var onBattery: Bool {
         if ProcessInfo.processInfo.environment["FG_TEST_ON_BATTERY"] != nil { return true }
         let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
         return (IOPSGetProvidingPowerSourceType(info).takeUnretainedValue() as String) == kIOPMBatteryPowerKey
