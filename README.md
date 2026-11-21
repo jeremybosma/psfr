@@ -1,11 +1,22 @@
 # PS5 Frame Gen
 
 A native macOS player for PS5 Remote Play that generates the missing in-between frames, so a game that
-renders 30 frames per second is shown at 60. The game keeps running on the PS5; the Mac receives the
-stream, recognises repeated frames, generates intermediate frames with Apple's low-latency frame
-interpolation, and presents the result at evenly spaced intervals with audio and controller input.
+renders 30 frames per second is shown at 60, or at 120 on a 120 Hz display. The game keeps running on the PS5;
+the Mac receives the stream, recognises repeated frames, generates intermediate frames with Apple's low-latency
+frame interpolation, and presents the result at evenly spaced intervals with audio and controller input. It
+works on the home network and over the internet.
 
-Built for an Apple silicon Mac on macOS 27. Measured results are in [docs/VALIDATION.md](docs/VALIDATION.md).
+Built for an Apple silicon Mac on macOS 27. It is not affiliated with Sony.
+
+| GTA VI over the internet, camera pan | Frames shown per second | Uneven frame intervals | Delay added by the player |
+|---|---|---|---|
+| Frame generation off | 56 | 54% | 28 ms |
+| On, 60 FPS (default) | 60 | 5% | 65 ms |
+| On, 120 FPS | 120 | 2% | 89 ms |
+
+All measurements, with their conditions, are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md); methods, limits and
+everything that was tried and rejected are in [docs/VALIDATION.md](docs/VALIDATION.md); a comparison with the
+Windows player Veyra is in [docs/VEYRA.md](docs/VEYRA.md).
 
 ## How it is put together
 
@@ -31,16 +42,19 @@ flowchart LR
 - **Cadence**: every frame is compared with the previous one on a subsampled luma grid. Repeats are
   recognised by an adaptive threshold (a 60 FPS stream of a 30 FPS game is bimodal), scene cuts by a jump in
   the brightness histogram or far above recent motion.
-- **Frame generation**: `VTLowLatencyFrameInterpolation` at phase 0.5 between consecutive new pictures. It
-  accepts NV12 up to 1920x1080 on this Mac. Inference can run at 2/3 or 1/2 size; the reduction is shown in
-  Diagnostics and softens generated frames.
+- **Frame generation**: `VTLowLatencyFrameInterpolation` at phase 0.5 between consecutive new pictures, or at
+  0.25, 0.5 and 0.75 for 120 FPS output. It accepts NV12 up to 1920x1080 on this Mac. Inference can run at 2/3
+  or 1/2 size; the reduction is shown in Diagnostics and softens generated frames. The GPU is kept awake just
+  before each job, which cuts generation from 17 ms to 10 ms per frame.
 - **Pacing**: frames get display deadlines on a timeline locked to the stream's frame index, with a delay
   just large enough for one generated frame, the measured generation time, network jitter, and the display's
   lead time. The queue is bounded and late frames are dropped rather than shown late.
 - **Presentation**: a display-link thread asks for the due frame each refresh, and the time each frame
   actually reached the display is read back from Metal. Only that is reported as "presented".
+- **Scaling**: the 1080p picture is enlarged to the window with Lanczos resampling. It adds no detail.
 - **Not used**: MetalFX frame interpolation needs motion vectors and depth from a game engine, which a
-  video stream does not have. There is no upscaling or neural image enhancement in this version.
+  video stream does not have. VideoToolbox super resolution does not accept a 1080p input. There is no neural
+  image enhancement.
 
 ## Build
 
@@ -63,7 +77,22 @@ Pinned versions are listed in [NOTICE.md](NOTICE.md).
    Pairing has to happen once on the console's own network.
 2. Press **Start**. The toolbar switches frame generation **Off / 60 FPS** on the same stream at any time
    (also ⌘E), and has full screen and Diagnostics (⌘D).
-3. A controller connected to the Mac works as usual. Without one, use the keyboard (below).
+3. A controller connected to the Mac is passed through. This path has not been tried with real hardware yet;
+   [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is the checklist. Without one, use the keyboard (below).
+
+### Options
+
+The defaults are the measured best combination. Everything else is in Diagnostics (⌘D) with its cost.
+
+| Option | Default | Alternatives and what they cost |
+|---|---|---|
+| Frame generation | On | Off: about 37 ms less delay, uneven motion for a 30 FPS game |
+| Output | 60 FPS | 120 FPS (120 Hz display): smoother, about 25 to 30 ms more delay, GPU busy almost all the time |
+| Pacing | Smooth | Responsive: about 5 ms less delay, more late frames on an uneven network |
+| Generation speed | Fast | Power saving: about 5 W less, about 9 ms more delay. Fastest: more power, no gain on a steady stream |
+| Inference | Full resolution | 2/3 or 1/2: faster generation, generated frames 4 to 7 dB less accurate |
+| Scaling | Sharp (Lanczos) | Standard (bilinear): 0.7 ms less GPU time per frame, softer |
+| Stream | H.264, 1080p, 60 FPS, 15 Mbit/s | HEVC, 720p, 540p, 30 FPS, 10 to 35 Mbit/s: all work; none measured better |
 
 ### Away from home
 
@@ -126,7 +155,17 @@ fgctl estop                          # latch synthetic input off; fgctl resume t
 fgctl capture ~/Desktop/frame.png    # current decoded frame; add "presented" for the last shown frame
 fgctl set pacing responsive          # or smooth
 fgctl set generation off             # measurement only: keep the jitter buffer, generate nothing
+fgctl set output-fps 120             # or 60
+fgctl set generation-speed normal    # power saving; or fast, fastest
+fgctl set scaling standard           # or sharp
+fgctl set inference-scale 0.6667     # or 1, 0.5
+fgctl fullscreen on                  # or off
+fgctl raw '{"cmd":"profile","codec":"hevc","height":1080,"fps":60,"bitrate":15000}'   # stream settings for the next connection
+fgctl raw '{"cmd":"latency","side":"left","x":0.8,"ms":300}'   # time one stick deflection to the first changed frame
 ```
+
+`scripts/latency.sh`, `scripts/live-matrix.sh` and `scripts/live-profiles.sh` produce the tables in
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md) on a live session; `scripts/measure.sh` adds CPU and system power.
 
 A sequence is a JSON array of steps, each with a start time and a duration:
 
@@ -158,6 +197,9 @@ start the app with `FG_SESSION_LOG=/path/to/file`; the file can contain addresse
 .build/release/fgbench gen --fixtures fixtures           # encodes five deterministic test streams with ffmpeg
 .build/release/fgbench run --fixtures fixtures           # runs them through decode, cadence, generation, pacing
 .build/release/fgbench quality --fixtures fixtures --evidence evidence/offline
+.build/release/fgbench quality4                          # three generated frames per pair, as used for 120 FPS
+.build/release/fgbench upscale --image frame.png         # compares scaling methods on a 1080p picture
+.build/release/fgbench timing                            # generation time against job rhythm and GPU wake-up
 fgctl fixture dup30in60 fixtures                         # play one in the app, with real presentation timing
 ```
 
@@ -165,6 +207,16 @@ The fixtures are a moving synthetic city scene with a fixed HUD panel: true 60 F
 repeated into 60, a still scene, scene cuts, and an irregular stream with cadence changes, jitter, stalls,
 and lost frames. `quality` withholds every second frame of true 60 FPS motion, regenerates it, and compares
 it with the withheld original.
+
+## Limits
+
+- One Mac and one console were used for everything here: an M5 MacBook Pro and a PS5 running GTA VI.
+- The frame interpolator takes at most 1920x1080, so there is no 1440p or 4K stream.
+- Generated frames are estimates. Fast small objects, particles and transparency can smear; a scene cut is
+  detected and not interpolated across.
+- Frame generation adds delay by design: a frame between two pictures cannot exist before the second arrives.
+- HDR, haptics, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded.
+- Remote Play itself must be allowed on the console, and pairing needs the console's own network once.
 
 ## Licence
 

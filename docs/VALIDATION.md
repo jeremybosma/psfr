@@ -396,7 +396,31 @@ scale factor for 1920x1080 input. Lanczos was the closest to the true picture an
 Sharp"); in the player it costs 0.83 ms of GPU time per frame against 0.14 ms, with delay and cadence unchanged
 (3 of 1200 off cadence either way). It adds no detail that is not in the stream. Crops: `evidence/offline/upscale/`.
 
+### Every option, on and off
+
+Each option was measured against the default on a live internet session; the tables are in
+[BENCHMARKS.md](BENCHMARKS.md). Generation, pacing, output rate, inference size and generation speed were run as
+a matrix on the map and again in 3D gameplay (off, smooth, responsive, 120 FPS). Every stream setting the app
+offers (two codecs, three resolutions, two rates, four bitrates, varied one at a time from the default, plus
+HEVC at 25 Mbit/s) was connected and measured.
+
+That run found a fault in repeat detection. H.264 repeats of a still picture are nearly bit-identical, but HEVC
+(and H.264 at 540p or 10 Mbit/s) keeps refining a repeated picture, so repeats score 0.2 to 1.2 instead of 0, and
+the frames where motion starts fill the space up to the 20 to 30 of new pictures. The detector looked for one
+wide gap in the scores, found none, and treated most repeats as new pictures: 3 to 22 generated frames per second
+instead of 30. It now also accepts two well-separated groups with stragglers between them. After the fix all
+those settings generate 30 frames per second; the five offline fixtures classify exactly as before (0 new
+pictures read as repeats, 3 to 4 repeats read as new at stream start), and two unit tests cover both cases.
+
+No option beat the defaults on its own terms without a cost, so none was removed; each is labelled with its cost
+in Diagnostics and in the README.
+
 ## Not done, and limits
+
+- **Keyboard focus**: keys are meant to count only while the player window is in front, and a held key was seen
+  to release when another app came forward. But one key event delivered by an automation tool while Finder was
+  in front was still registered. Whether real key presses can leak this way was not established.
+
 
 - **The physical controller** was not tested: none was connected to the Mac on either day.
 - **3D gameplay** was measured once, over the internet, in a dialogue scene with scripted camera pans. Fast
