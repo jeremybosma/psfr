@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PSFR film, frame source</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/_src/video.css">
+<script src="/_src/video.js" defer></script>
+</head>
+<body>
+<!-- Each .scene is shown from data-in to data-out (seconds). Elements with data-at rise in at that time within the scene.
+     build-media.sh calls renderAt(t) for every frame and takes a screenshot. Open with ?t=6 to look at one moment. -->
+<div class="scene s-title" data-in="0" data-out="2.6">
+  <p class="name" data-at="0.15"><img class="mark" src="/favicon.svg" alt=""><b>PSFR</b></p>
+  <h1><span data-at="0.3">Your PS5.</span><span data-at="0.6">On your Mac.</span><span data-at="0.9"><i class="grad">At 60.</i></span></h1>
+</div>
+<div class="scene s-shot" data-in="2.6" data-out="5.5">
+  <p class="line" data-at="0.2">Remote Play with frame generation.</p>
+  <div class="shot" data-zoom><img src="/assets/player.jpg" alt=""></div>
+</div>
+<div class="scene s-cadence" data-in="5.5" data-out="8.6">
+  <div class="nums"><span class="n30">30</span><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="n60" data-at="1.25"><i class="grad">60</i></span></div>
+  <div class="ticks" data-ticks></div>
+  <p class="legend" data-at="0.3"><span><i></i>Real frame from the PS5</span><span data-at="1.25"><i class="gen"></i>Frame generated on the Mac</span></p>
+</div>
+<div class="scene s-triple" data-in="8.6" data-out="11.3">
+  <p class="line" data-at="0.2">The frame in the middle was made on your Mac.</p>
+  <div class="strip" data-at="0.35"><img src="/assets/generated-gameplay.jpg" alt=""><div class="hl" data-at="1.0"></div></div>
+  <p class="labels" data-at="0.5"><span>Real frame</span><span class="mid" data-at="1.0">Generated in 10 ms</span><span>Real frame</span></p>
+</div>
+<div class="scene s-end" data-in="11.3" data-out="13">
+  <p class="name" data-at="0.15"><img class="mark" src="/favicon.svg" alt=""><b>PSFR</b></p>
+  <p class="line" data-at="0.3">Free and open source for Mac.</p>
+  <p class="url" data-at="0.45">psfr.app</p>
+</div>
+</body>
+</html>

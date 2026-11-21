@@ -1,4 +1,25 @@
+# PSFR: everything public may be crawled, indexed and quoted.
 User-agent: *
 Allow: /
+Disallow: /api/
 
-Sitemap: https://psfr.jeremybosma.nl/sitemap.xml
+# Search engines, AI crawlers and answer engines, named so there is no doubt.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+
+Sitemap: https://psfr.app/sitemap.xml

@@ -1,0 +1,38 @@
+# PSFR
+
+> PSFR is a free, open-source macOS app for PS5 Remote Play with frame generation. The game runs on the user's own PS5 and is streamed to the Mac, on the home network or over the internet; PSFR generates the in-between frames on the Mac, so a game that renders 30 frames per second (such as GTA VI) is shown at 60, or at 120 on a 120 Hz display.
+
+Key facts:
+
+- PSFR does not run games on the Mac. It streams from the user's own PS5 with Remote Play; the user needs their own PS5 and their own copy of the game.
+- Requirements: Mac with Apple silicon, macOS 27, a PS5 with Remote Play allowed, an account for PlayStation Network, a display running at 60 Hz or 120 Hz.
+- Price: free. Licence: AGPL-3.0-only. Source: https://github.com/jeremybosma/psfr
+- Version 1.0.0, released 21 November 2026. Download: https://psfr.app/download/PSFR.zip. The download is signed with a Developer ID and notarized by Apple.
+- PSFR is an unofficial project by Jeremy Bosma. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Rockstar Games or Apple.
+- Frame generation uses Apple's VideoToolbox low-latency frame interpolation (VTLowLatencyFrameInterpolation) and takes 10 ms per generated frame at 1080p (median; 95th percentile 12.8 ms).
+- Frame generation adds about 37 ms of delay: the player added 65 ms with it on and 28 ms with it off. It can be switched off on the same stream at any time (toolbar or Command-E).
+- Measured in GTA VI gameplay streamed over the internet: 60 frames shown per second with 5% uneven frame intervals with frame generation on; 56 frames shown per second with 54% uneven intervals with it off; 120 frames shown per second, 2% uneven intervals and 89 ms delay at 120 FPS output.
+- A 30-minute run on the in-game map held 59 to 60 frames shown per second with no frames lost and thermal state nominal.
+- All measurements were made on 21 November 2026 with one Mac (M5 MacBook Pro, macOS 27) and one PS5 running GTA VI. Sustained driving, fast action, running on battery and other games were not measured.
+- Limits: the stream is at most 1920x1080 (no 1440p or 4K, no HDR). Generated frames are estimates; fast small objects, particles and transparency can smear. Haptics, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded.
+- Away from home: PlayStation Network introduces the Mac and the console and they connect directly. The PS5 must be on, or in rest mode with "Stay Connected to the Internet" and "Enable Turning On PS5 from Network" switched on. Pairing happens once on the console's own network.
+- Input: keyboard as controller, or a controller connected to the Mac (pass-through; not yet tried with a physical controller at the time of the measurements).
+- Privacy: PSFR sends anonymous performance statistics after a streaming session, on by default, switched off in PSFR > Settings > Privacy. No PlayStation Network account data, console name or address, game titles, video, audio or input are sent. The website uses no cookies; it uses Vercel Web Analytics and Speed Insights, which count page views and measure loading speed without cookies and without identifying visitors.
+
+## Pages
+
+- [PSFR overview](https://psfr.app/): what PSFR is, how frame generation works, the measured numbers, tech specs, questions and answers
+- [GTA VI at 60 FPS on a Mac](https://psfr.app/gta-vi): the GTA VI use case, setup in three steps, the tradeoff, questions and answers
+- [Privacy](https://psfr.app/privacy): exactly what the app sends and what it never sends
+
+## Blog
+
+- [How to play GTA VI at 60 FPS on a Mac](https://psfr.app/blog/gta-vi-60-fps-mac): practical setup guide, stream settings, away from home, troubleshooting
+- [How frame generation turns 30 FPS into 60 on Apple silicon](https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon): cadence detection, VideoToolbox interpolation, pacing, measured results, limits
+- [Feed](https://psfr.app/blog/feed.xml): Atom feed of the blog
+
+## Source and measurements
+
+- [Repository](https://github.com/jeremybosma/psfr): source code and README
+- [Benchmarks](https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md): every measurement with its conditions
+- [Methods and limits](https://github.com/jeremybosma/psfr/blob/main/docs/VALIDATION.md): how each number is taken, and what was tried and rejected

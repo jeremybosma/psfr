@@ -1,4 +1,6 @@
 /* PSFR site: GTA VI page theme. Loaded after styles.css; same grid, spacing and button shapes. */
+/* Anton, SIL Open Font License 1.1 (static/fonts/Anton-OFL.txt). The latin subset, served from this site. */
+@font-face { font-family: "Anton"; font-style: normal; font-weight: 400; font-display: swap; src: url("/static/fonts/anton-latin.23aab0b2.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 .page-gta {
   --pink: #ff3d9a;
   --magenta: #c81d8e;
@@ -81,6 +83,10 @@
 .page-gta .section--light .tradeoff { margin-top: 56px; }
 .page-gta .tradeoff__big { font-size: clamp(88px, 13vw, 170px); letter-spacing: 0.01em; }
 .page-gta .tradeoff h3, .step h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; font-size: 32px; line-height: 1.05; }
+
+/* Questions */
+.page-gta .faq__row h3 { color: #fff; }
+.page-gta .section--dark .faq__row p { color: #dccfe9; }
 
 /* Steps */
 .g-steps { background: linear-gradient(155deg, #43157a 0%, #a31b93 46%, #f0408c 82%, #ff7a59 100%); color: #fff; --muted: rgba(255, 255, 255, 0.86); --link: #fff; --hair: rgba(255, 255, 255, 0.3); }

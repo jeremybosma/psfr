@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to play GTA VI at 60 FPS on a Mac (PS5 Remote Play guide) | PSFR</title>
+<meta name="description" content="A practical guide to playing GTA VI at 60 FPS on a Mac with PS5 Remote Play and PSFR: what you need, setup, away from home, the 37 ms cost and fixes.">
+<meta name="author" content="Jeremy Bosma">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://psfr.app/blog/gta-vi-60-fps-mac">
+<link rel="alternate" type="application/atom+xml" title="PSFR Blog" href="/blog/feed.xml">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PSFR">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="How to play GTA VI at 60 FPS on a Mac">
+<meta property="og:description" content="A practical guide to playing GTA VI at 60 FPS on a Mac with PS5 Remote Play and PSFR: what you need, setup, away from home, the 37 ms cost and fixes.">
+<meta property="og:url" content="https://psfr.app/blog/gta-vi-60-fps-mac">
+<meta property="og:image" content="https://psfr.app/assets/og-post-gta-vi-60-fps-mac.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How to play GTA VI at 60 FPS on a Mac. PSFR blog.">
+<meta property="article:published_time" content="2026-11-21T12:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-21T12:00:00+01:00">
+<meta property="article:author" content="Jeremy Bosma">
+<meta property="article:section" content="Guide">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to play GTA VI at 60 FPS on a Mac">
+<meta name="twitter:description" content="A practical guide to playing GTA VI at 60 FPS on a Mac with PS5 Remote Play and PSFR: what you need, setup, away from home, the 37 ms cost and fixes.">
+<meta name="twitter:image" content="https://psfr.app/assets/og-post-gta-vi-60-fps-mac.jpg">
+<meta name="twitter:image:alt" content="How to play GTA VI at 60 FPS on a Mac. PSFR blog.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/gameplay-640.b7f29f03.avif 640w, /static/img/gameplay-960.2bdb64f8.avif 960w, /static/img/gameplay-1280.112dbcc2.avif 1280w" imagesizes="(max-width: 1065px) 92vw, 980px" fetchpriority="high">
+<script src="/js-flag.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer></script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://psfr.app/#website",
+   "url": "https://psfr.app/",
+   "name": "PSFR",
+   "description": "PS5 Remote Play on a Mac with frame generation: a 30 FPS game shown at 60.",
+   "inLanguage": "en",
+   "publisher": {
+    "@id": "https://psfr.app/#author"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://psfr.app/#author",
+   "name": "Jeremy Bosma",
+   "url": "https://github.com/jeremybosma",
+   "sameAs": [
+    "https://github.com/jeremybosma"
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://psfr.app/#software",
+   "name": "PSFR",
+   "description": "PSFR is a free, open-source Mac app for PS5 Remote Play with frame generation. The game runs on your own PS5 and is streamed to the Mac; PSFR generates the in-between frames, so a game that renders 30 frames per second is shown at 60.",
+   "url": "https://psfr.app/",
+   "applicationCategory": [
+    "GameApplication",
+    "UtilitiesApplication"
+   ],
+   "operatingSystem": "macOS 27",
+   "processorRequirements": "Apple silicon",
+   "softwareRequirements": "PS5 console with Remote Play allowed; account for PlayStation Network",
+   "softwareVersion": "1.0.0",
+   "datePublished": "2026-11-21",
+   "downloadUrl": "https://psfr.app/download/PSFR.zip",
+   "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://psfr.app/download/PSFR.zip"
+   },
+   "image": "https://psfr.app/assets/og.jpg",
+   "screenshot": {
+    "@type": "ImageObject",
+    "url": "https://psfr.app/assets/player.jpg",
+    "width": 1600,
+    "height": 950,
+    "caption": "The PSFR player window streaming GTA VI from a PS5 over the internet, frame generation on"
+   },
+   "featureList": [
+    "Frame generation: a 30 FPS game shown at 60 FPS, or 120 FPS on a 120 Hz display",
+    "PS5 Remote Play on the home network and over the internet",
+    "Keyboard as controller and controller pass-through",
+    "Sharp (Lanczos) scaling",
+    "Command line control with fgctl",
+    "Automatic updates"
+   ],
+   "author": {
+    "@id": "https://psfr.app/#author"
+   },
+   "publisher": {
+    "@id": "https://psfr.app/#author"
+   },
+   "sameAs": [
+    "https://github.com/jeremybosma/psfr"
+   ],
+   "codeRepository": "https://github.com/jeremybosma/psfr"
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://psfr.app/blog/gta-vi-60-fps-mac#webpage",
+   "url": "https://psfr.app/blog/gta-vi-60-fps-mac",
+   "name": "How to play GTA VI at 60 FPS on a Mac",
+   "description": "A practical guide to playing GTA VI at 60 FPS on a Mac with PS5 Remote Play and PSFR: what you need, setup, away from home, the 37 ms cost and fixes.",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://psfr.app/#website"
+   },
+   "about": {
+    "@id": "https://psfr.app/#software"
+   },
+   "breadcrumb": {
+    "@id": "https://psfr.app/blog/gta-vi-60-fps-mac#breadcrumb"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://psfr.app/assets/og-post-gta-vi-60-fps-mac.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "datePublished": "2026-11-21",
+   "dateModified": "2026-11-21"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://psfr.app/blog/gta-vi-60-fps-mac#breadcrumb",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "PSFR",
+     "item": "https://psfr.app/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://psfr.app/blog"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How to play GTA VI at 60 FPS on a Mac",
+     "item": "https://psfr.app/blog/gta-vi-60-fps-mac"
+    }
+   ]
+  },
+  {
+   "@type": "BlogPosting",
+   "@id": "https://psfr.app/blog/gta-vi-60-fps-mac#article",
+   "headline": "How to play GTA VI at 60 FPS on a Mac",
+   "description": "A practical guide to playing GTA VI at 60 FPS on a Mac with PS5 Remote Play and PSFR: what you need, setup, away from home, the 37 ms cost and fixes.",
+   "url": "https://psfr.app/blog/gta-vi-60-fps-mac",
+   "image": {
+    "@type": "ImageObject",
+    "url": "https://psfr.app/assets/og-post-gta-vi-60-fps-mac.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "datePublished": "2026-11-21T12:00:00+01:00",
+   "dateModified": "2026-11-21T12:00:00+01:00",
+   "author": {
+    "@id": "https://psfr.app/#author"
+   },
+   "publisher": {
+    "@id": "https://psfr.app/#author"
+   },
+   "mainEntityOfPage": {
+    "@id": "https://psfr.app/blog/gta-vi-60-fps-mac#webpage"
+   },
+   "isPartOf": {
+    "@id": "https://psfr.app/blog#blog"
+   },
+   "about": {
+    "@id": "https://psfr.app/#software"
+   },
+   "articleSection": "Guide",
+   "keywords": [
+    "GTA VI on Mac",
+    "GTA VI 60 FPS",
+    "PS5 Remote Play Mac",
+    "frame generation",
+    "PSFR"
+   ],
+   "wordCount": 1172,
+   "inLanguage": "en",
+   "license": "https://www.gnu.org/licenses/agpl-3.0.html"
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="gnav" aria-label="Site">
+  <div class="gnav__inner">
+    <a class="gnav__mark" href="/" aria-label="PSFR home"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><rect width="84" height="84" rx="19" fill="#0b1026"/><rect x="12" y="17" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/><rect x="22" y="29.5" width="40" height="25" rx="3.5" fill="#0d142e" stroke="#73d9ff" stroke-opacity="0.95" stroke-width="3.6" stroke-dasharray="6 4"/><rect x="32" y="42" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/></svg></a>
+    <ul class="gnav__list">
+      <li><a href="/">Overview</a></li>
+      <li><a href="/gta-vi">GTA VI</a></li>
+      <li class="gnav__opt"><a href="/#numbers">Numbers</a></li>
+      <li class="gnav__opt"><a href="/#away">Away from home</a></li>
+      <li class="gnav__opt"><a href="/#specs">Tech Specs</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="https://github.com/jeremybosma/psfr" rel="noopener">Source</a></li>
+    </ul>
+  </div>
+</nav>
+
+<nav class="lnav" aria-label="PSFR">
+  <div class="lnav__inner">
+    <a class="lnav__title" href="/">PSFR</a>
+    <div class="lnav__menu" id="lnav-menu">
+      <a href="/">Overview</a>
+      <a href="/gta-vi">GTA VI</a>
+      <a href="/#specs">Tech Specs</a>
+      <a href="/blog">Blog</a>
+    </div>
+    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <a class="btn btn--small lnav__cta" href="/download/PSFR.zip" download>Download</a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <article>
+    <header class="post-hero">
+      <div class="wrap">
+        <p class="eyebrow reveal"><a href="/blog">Blog</a> &middot; Guide</p>
+        <h1 class="post-hero__title reveal d1">How to play GTA VI at 60 FPS on a Mac</h1>
+        <p class="intro measure center reveal d2">GTA VI runs on a PS5 at 30 pictures a second. With Remote Play and PSFR you can play it on a Mac at 60. Here is the whole setup, what it costs, and how to fix the usual problems.</p>
+        <p class="post-hero__meta reveal d2">By <span>Jeremy Bosma</span> &middot; <time datetime="2026-11-21">21 November 2026</time> &middot; 5 minute read</p>
+      </div>
+      <figure class="post-hero__shot reveal d2"><picture><source type="image/avif" srcset="/static/img/gameplay-640.b7f29f03.avif 640w, /static/img/gameplay-960.2bdb64f8.avif 960w, /static/img/gameplay-1280.112dbcc2.avif 1280w" sizes="(max-width: 1065px) 92vw, 980px"><source type="image/webp" srcset="/static/img/gameplay-640.a9087153.webp 640w, /static/img/gameplay-960.59b04e25.webp 960w, /static/img/gameplay-1280.65d9d989.webp 1280w" sizes="(max-width: 1065px) 92vw, 980px"><img src="/assets/gameplay.jpg" width="1280" height="720" alt="GTA VI gameplay streamed from a PS5 to a Mac with PSFR: two characters standing on a dirt road in front of parked cars" fetchpriority="high"></picture><figcaption class="caption">GTA VI, streamed from a PS5 over the internet with PSFR.</figcaption></figure>
+    </header>
+    <div class="section section--white post-body">
+      <div class="prose">
+<div class="answer"><p><strong>The short answer.</strong> In this setup GTA VI does not run on the Mac itself. It runs on your own PS5 and is streamed to your Mac with PS5 Remote Play. <a href="/">PSFR</a>, a free and open-source Mac app, receives that stream and generates a new frame between each pair of real ones, so the game&rsquo;s 30 pictures a second are shown as 60. In our measurement that added about 37 ms of delay.</p></div>
+
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A Mac with Apple silicon running macOS 27.</li>
+<li>A PS5 with Remote Play allowed, and your own copy of GTA VI on it.</li>
+<li>An account for PlayStation Network.</li>
+<li>A display running at 60 Hz or 120 Hz. The built-in display is fine. On a 144 Hz display, 60 FPS cannot be spaced evenly.</li>
+<li>Optional: a controller connected to the Mac. Without one, the keyboard works.</li>
+<li>PSFR itself, from the <a href="/download/PSFR.zip" download>download</a> on this site. It is free.</li>
+</ul>
+
+<h2 id="prepare-the-ps5">Step 1: prepare the PS5</h2>
+<p>Remote Play has to be allowed on the console. If you want to reach the PS5 while it is in rest mode, or from somewhere else, also open <strong>Settings &rarr; System &rarr; Power Saving &rarr; Features Available in Rest Mode</strong> and switch on both &ldquo;Stay Connected to the Internet&rdquo; and &ldquo;Enable Turning On PS5 from Network&rdquo;. A PS5 that is fully off cannot be reached.</p>
+
+<h2 id="pair">Step 2: pair your Mac, once, at home</h2>
+<ol>
+<li>Open PSFR and choose <strong>Set Up&hellip;</strong></li>
+<li>Sign in to PlayStation.</li>
+<li>Let PSFR find the console.</li>
+<li>On the PS5, open <strong>Settings &rarr; System &rarr; Remote Play &rarr; Pair Device</strong> and type the 8-digit code into PSFR.</li>
+</ol>
+<p>Pairing has to happen once on the console&rsquo;s own network. After that the pairing data stays on your Mac, in a file that only you can read: <code>~/Library/Application Support/PSFR/credentials.json</code>.</p>
+
+<h2 id="start">Step 3: press Start</h2>
+<p>Press <strong>Start</strong>. PSFR looks for the console on the local network first, and the toolbar shows <strong>Local network</strong> or <strong>Internet</strong> once it is connected. Then start GTA VI on the PS5 as usual.</p>
+<p>Frame generation is on by default. The toolbar switches it <strong>Off / 60 FPS</strong> on the same stream at any time, and so does <kbd>⌘E</kbd>.</p>
+
+<h2 id="stream-settings">Which Remote Play stream settings to use</h2>
+<p>Leave the defaults: <strong>H.264, 1080p, 60 FPS, 15 Mbit/s</strong>. A 60 FPS stream of a 30 FPS game contains repeated frames, and PSFR recognises them. Every other setting the app offers (HEVC, 720p, 540p, 30 FPS, 10 to 35 Mbit/s) was connected and measured. None beat the default on pacing, and the lower resolutions saved only 3 to 6 ms of delay for a visibly softer picture. The stream tops out at 1080p: there is no 1440p or 4K stream, and no HDR.</p>
+
+<h2 id="controls">Keyboard or controller</h2>
+<p>While the player window is in front, the keyboard is the controller. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> is the left stick and the arrow keys are the right stick. <kbd>K</kbd>, <kbd>L</kbd>, <kbd>J</kbd> and <kbd>I</kbd> are Cross, Circle, Square and Triangle. <kbd>Q</kbd> and <kbd>E</kbd> are L1 and R1, Left Shift and Space are L2 and R2, <kbd>Esc</kbd> is Options and <kbd>P</kbd> is the PS button. <kbd>⌘K</kbd> shows the full layout.</p>
+<p>From the keyboard the sticks are all-or-nothing, so walking speed and fine aiming need a controller, and the mouse is not used. A controller connected to the Mac is passed through, but be aware that this path had not yet been tried with a physical controller when this was written.</p>
+
+<h2 id="away-from-home">Playing away from home</h2>
+<p>Nothing changes in how you start: press Start. If the console is not on the local network, PSFR asks PlayStation Network to introduce your Mac and your PS5, and the two then connect directly through both routers. This needs the sign-in from Set Up, which is refreshed automatically, and a PS5 that is on, or in rest mode with the two settings from step 1. Every number below was measured this way, with the Mac on Wi-Fi in another house.</p>
+
+<h2 id="frame-generation">What frame generation does, and its 37 ms cost</h2>
+<p>With frame generation off, the game&rsquo;s 30 pictures a second arrive with network jitter and are shown as they come. With it on, PSFR generates a frame between each pair of pictures and shows all of them at even intervals.</p>
+<div class="table-wrap"><table>
+<caption>GTA VI gameplay with the camera panning, streamed over the internet to an M5 MacBook Pro, one 10-second pass per row. Source: <a href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">docs/BENCHMARKS.md</a>.</caption>
+<thead><tr><th scope="col">Mode</th><th scope="col">Frames shown per second</th><th scope="col">Uneven frame intervals</th><th scope="col">Delay added by the player</th></tr></thead>
+<tbody>
+<tr><th scope="row">Frame generation off</th><td class="num">56</td><td class="num">54%</td><td class="num">28 ms</td></tr>
+<tr><th scope="row">On, 60 FPS (default)</th><td class="num">60</td><td class="num">5%</td><td class="num">65 ms</td></tr>
+<tr><th scope="row">On, 120 FPS</th><td class="num">120</td><td class="num">2%</td><td class="num">89 ms</td></tr>
+</tbody></table></div>
+<p>The price of smooth motion is delay, because a frame between two pictures cannot exist before the second one arrives. The player added 65 ms with frame generation on and 28 ms with it off: about <strong>37 ms</strong> more. That is the player&rsquo;s share only. Remote Play over the internet has its own, larger delay: in a separate test on the in-game map, about 270 ms passed between a stick movement and the changed frame reaching the Mac. Expect less on the home network and in gameplay; neither was measured.</p>
+<p>Generated frames are estimates. Fast small objects, particles and transparency can smear. The <a href="/blog/frame-generation-30-to-60-fps-apple-silicon">technical explainer</a> covers how the frames are made.</p>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>It will not connect away from home.</strong> PSFR says which step failed. If the sign-in has expired, Set Up asks for it once. If the console does not answer, it is off, or in rest mode without the two settings above. If there is no direct path through the routers, PSFR retries once; a different connection for the Mac, such as a phone hotspot, is the usual way around a router that blocks it.</li>
+<li><strong>Pairing fails.</strong> Pair on the console&rsquo;s own network.</li>
+<li><strong>Motion still looks uneven.</strong> Check the display&rsquo;s refresh rate: it has to be 60 or 120 Hz. Diagnostics (<kbd>⌘D</kbd>) shows the uneven intervals.</li>
+<li><strong>The game feels slow to respond.</strong> Switch frame generation off with <kbd>⌘E</kbd> for about 37 ms less delay. Or try Responsive pacing in Diagnostics: about 5 ms less delay, at the risk of more late frames on an uneven network.</li>
+<li><strong>Smearing around fast objects.</strong> That is a generated frame estimating badly. Switch frame generation off for that moment, then back on.</li>
+<li><strong>The keys do nothing.</strong> Keys act only while the player window is in front and a session is running. <kbd>⌘.</kbd> switches keyboard input off; press it again to switch it back on.</li>
+<li><strong>You want to use less power.</strong> Set generation speed to Power saving in Diagnostics: about 5 W less, about 9 ms more delay.</li>
+</ul>
+
+<h2 id="limits">What this guide cannot promise</h2>
+<p>Everything here was measured with one Mac, one PS5 and one connection. Sustained driving and fast action were not measured: only two minutes of driving were sampled (60 frames shown per second in the second minute), and generated frames were not inspected for artifacts at driving speed. Other hardware and networks will give different numbers. Every measurement, with its conditions, is in <a href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">the benchmark file</a>.</p>
+
+        <aside class="post-next">
+          <p class="post-next__label">Read next</p>
+          <p><a class="more" href="/blog/frame-generation-30-to-60-fps-apple-silicon">How frame generation turns 30 FPS into 60 on Apple silicon</a></p>
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  <section class="section section--dark download" id="download">
+    <div class="wrap">
+      <h2 class="headline reveal">Get PSFR.</h2>
+      <p class="intro measure center reveal d1">Free. Open source. Ready for your PS5.</p>
+      <div class="cta reveal d2">
+        <a class="btn btn--large" href="/download/PSFR.zip" download>Download for Mac</a>
+      </div>
+      <div class="reveal d2"><p class="version">Version <b data-version>1.0.0</b> (<span data-build>1</span>) &middot; <span data-date>21 November 2026</span> &middot; <span data-size>12 MB</span><br>Requires macOS 27 on Apple silicon &middot; Free and open source</p></div>
+      <div class="cta reveal d3">
+        <a class="more" href="/">More about PSFR</a>
+        <a class="more" href="/gta-vi">GTA VI at 60 FPS</a>
+        <a class="more" href="/blog">All posts</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__legal">
+      <p>PSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games. All trademarks belong to their owners and are used here only to describe what the software works with.</p>
+      <p>PSFR is not an Apple product and is not affiliated with or endorsed by Apple Inc. Apple, Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions.</p>
+      <p>PSFR is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). It links libchiaki from the chiaki-ng project, with which it is not affiliated.</p>
+    </div>
+    <nav class="footer__crumbs" aria-label="Breadcrumb">
+      <a href="/" aria-label="PSFR home"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><rect width="84" height="84" rx="19" fill="#0b1026"/><rect x="12" y="17" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/><rect x="22" y="29.5" width="40" height="25" rx="3.5" fill="#0d142e" stroke="#73d9ff" stroke-opacity="0.95" stroke-width="3.6" stroke-dasharray="6 4"/><rect x="32" y="42" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/></svg></a><span aria-hidden="true">&rsaquo;</span><a href="/">PSFR</a><span aria-hidden="true">&rsaquo;</span><a href="/blog">Blog</a><span aria-hidden="true">&rsaquo;</span><span>How to play GTA VI at 60 FPS on a Mac</span>
+    </nav>
+    <div class="footer__cols">
+      <div><h3>PSFR</h3><ul><li><a href="/">Overview</a></li><li><a href="/gta-vi">GTA VI at 60 FPS</a></li><li><a href="/#numbers">Numbers</a></li><li><a href="/#specs">Tech Specs</a></li><li><a href="/#faq">Questions and answers</a></li></ul></div>
+      <div><h3>Get it</h3><ul><li><a href="/download/PSFR.zip" download>Download PSFR</a></li><li><a href="/download/psfr-source.zip" download>Source code (zip)</a></li><li>Requires macOS 27 on Apple silicon</li><li><a href="/privacy">Privacy</a></li></ul></div>
+      <div><h3>Read</h3><ul><li><a href="/blog">Blog</a></li><li><a href="/blog/gta-vi-60-fps-mac">Guide: GTA VI at 60 FPS on a Mac</a></li><li><a href="/blog/frame-generation-30-to-60-fps-apple-silicon">How frame generation works</a></li><li><a href="/blog/feed.xml">Feed</a></li></ul></div>
+      <div><h3>Open source</h3><ul><li><a href="https://github.com/jeremybosma/psfr" rel="noopener">GitHub repository</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">Benchmarks</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/docs/VALIDATION.md" rel="noopener">Methods and limits</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/NOTICE.md" rel="noopener">Licence and notices</a></li></ul></div>
+      <div><h3>Version</h3><ul><li>PSFR <span data-version>1.0.0</span> (<span data-build>1</span>)</li><li><span data-date>21 November 2026</span></li><li><span data-size>12 MB</span></li></ul></div>
+    </div>
+    <div class="footer__base">
+      <span>Copyright &copy; 2026 Jeremy Bosma. Released under AGPL-3.0-only.</span>
+      <span>This website uses no cookies. <a href="/privacy">Privacy</a></span>
+    </div>
+  </div>
+</footer>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

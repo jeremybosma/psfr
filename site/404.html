@@ -2,20 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page not found - PSFR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page not found | PSFR</title>
+<meta name="description" content="This page does not exist. Go to the PSFR overview, the GTA VI page or the blog.">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="/js-flag.js"></script>
 <link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer></script>
 </head>
 <body>
-<main class="section section--dark center" id="main">
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="gnav" aria-label="Site">
+  <div class="gnav__inner">
+    <a class="gnav__mark" href="/" aria-label="PSFR home"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><rect width="84" height="84" rx="19" fill="#0b1026"/><rect x="12" y="17" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/><rect x="22" y="29.5" width="40" height="25" rx="3.5" fill="#0d142e" stroke="#73d9ff" stroke-opacity="0.95" stroke-width="3.6" stroke-dasharray="6 4"/><rect x="32" y="42" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/></svg></a>
+    <ul class="gnav__list">
+      <li><a href="/">Overview</a></li>
+      <li><a href="/gta-vi">GTA VI</a></li>
+      <li class="gnav__opt"><a href="/#numbers">Numbers</a></li>
+      <li class="gnav__opt"><a href="/#away">Away from home</a></li>
+      <li class="gnav__opt"><a href="/#specs">Tech Specs</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="https://github.com/jeremybosma/psfr" rel="noopener">Source</a></li>
+    </ul>
+  </div>
+</nav>
+
+<nav class="lnav" aria-label="PSFR">
+  <div class="lnav__inner">
+    <a class="lnav__title" href="/">PSFR</a>
+    <div class="lnav__menu" id="lnav-menu">
+      <a href="/">Overview</a>
+      <a href="/gta-vi">GTA VI</a>
+      <a href="/#specs">Tech Specs</a>
+      <a href="/blog">Blog</a>
+    </div>
+    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <a class="btn btn--small lnav__cta" href="/download/PSFR.zip" download>Download</a>
+  </div>
+</nav>
+
+<main class="section section--dark center notfound" id="main">
   <div class="wrap">
     <p class="eyebrow">404</p>
     <h1 class="headline headline--xl">This frame was never generated.</h1>
     <p class="intro">The page you were looking for is not here.</p>
-    <div class="cta"><a class="btn" href="/">Go to PSFR</a><a class="more" href="/gta-vi">GTA VI at 60 FPS</a></div>
+    <div class="cta"><a class="btn" href="/">Go to PSFR</a><a class="more" href="/gta-vi">GTA VI at 60 FPS</a><a class="more" href="/blog">Blog</a></div>
   </div>
 </main>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
 </body>
 </html>

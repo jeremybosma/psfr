@@ -58,6 +58,51 @@ Page: rockstargames.com/VI. Only its text and structure could be read.
   drawn in CSS and inline SVG, around our own screenshot. Headings use Anton (SIL Open Font License, Google
   Fonts), a heavy condensed face, in uppercase, falling back to Impact.
 - **Nothing borrowed.** No logos, artwork, fonts or screenshots from Sony, Rockstar Games or Apple. Controller
-  buttons are named in words (Cross, Circle, Square, Triangle), not drawn. The mark in the navigation is three
-  bars, the middle one blue: a real frame, a generated frame, a real frame.
+  buttons are named in words (Cross, Circle, Square, Triangle), not drawn. The mark in the navigation is the app icon:
+  two solid frames with a dashed, generated one between them (it was three bars at first, which did not match the app).
 - **Images** are the five in `docs/images/`. The three large ones are converted to JPEG to keep the pages light.
+- **Blog, privacy and questions** (added later) reuse what was already there instead of adding a second look. A text page
+  opens with the black header of a product page (label, headline, grey paragraph), then a white column of 692 px at 19 px
+  for reading. Each post starts with a grey "short answer" box, so the answer comes before the explanation. Questions and
+  answers are laid out like the Tech Specs rows, question left and answer right, all visible, with no accordion to open.
+- **The film** is 13 seconds, silent, and built only from the site's own graphics and screenshots: the headline, the player
+  window, 30 becoming 60 as blue bars fill the gaps, the generated frame between two real ones, and the address. It starts
+  and ends on black so it loops. On the home page it plays muted while it is on screen and has a pause button; with
+  reduced motion it stays a poster with the browser's controls.
+- **Open Graph images** are rendered from HTML: black with the headline and the player window for the home page, the
+  sunset and the postcard for the GTA VI page, and a title card with the real and generated bars for the blog.
+
+## Speed
+
+Measured with Lighthouse 12 on 21 November 2026 against `_src/serve.py` on this Mac (gzip, the headers from
+`vercel.json`), in headless Chrome for Testing, one run each. "Mobile" is Lighthouse's default: a slow 4G connection and
+a CPU slowed four times, both simulated. These are lab numbers from a local server, not measurements of the deployed
+site; Vercel adds a real network and Brotli. Performance score, then LCP, TBT, CLS and total transfer size.
+
+| Page | Before | After |
+|---|---|---|
+| Home, mobile | 88 · 3.90 s · 0 ms · 0 · 666 KB | 100 · 1.73 s · 0 ms · 0 · 135 KB |
+| Home, desktop | 100 · 0.60 s · 0 ms · 0 · 378 KB | 100 · 0.40 s · 0 ms · 0 · 126 KB |
+| GTA VI, mobile | 84 · 4.20 s · 0 ms · 0 · 661 KB | 100 · 1.58 s · 0 ms · 0 · 117 KB |
+| GTA VI, desktop | 99 · 0.88 s · 0 ms · 0 · 661 KB | 100 · 0.42 s · 0 ms · 0 · 191 KB |
+| Guide post, mobile | 96 · 2.85 s · 0 ms · 0 · 355 KB | 100 · 1.65 s · 0 ms · 0 · 104 KB |
+| Guide post, desktop | 100 · 0.60 s · 0 ms · 0 · 355 KB | 100 · 0.44 s · 0 ms · 0 · 145 KB |
+
+"Before" is the site with the blog, the questions, the film and the analytics scripts already added, so the table shows
+the speed work only. Accessibility went from 91 to 97 before to 100 after (links inside text are now underlined, and
+links in the articles use a darker blue); Best Practices and SEO were 100 before and after.
+
+What changed, in order of effect:
+
+- **Images.** The three large JPEGs (about 300 KB each) became `<picture>` elements with AVIF and WebP at several widths;
+  a phone now loads 34 KB for the hero picture instead of 311 KB. The JPEG stays as the fallback. The top picture of a
+  page is preloaded. The enlarged crops in the scaling comparison are lossless WebP, so that comparison is unchanged.
+- **Typeface.** Anton is served from this site with `font-display: swap` and preloaded on the GTA VI page. That removed a
+  render-blocking stylesheet and two connections to Google, and the two Google origins from the Content-Security-Policy.
+- **Caching.** Files under `/static/` have a content hash in their name and are cached for a year as immutable.
+- **Left alone.** `styles.css` and the one-line `js-flag.js` still block rendering; inlining them would need a looser
+  Content-Security-Policy, and they cost about 9 KB. CSS and JavaScript are not minified because nothing would be gained.
+
+Full-page screenshots of six pages at 1440, 820 and 390 px were compared before and after: every page has the same
+height to the pixel and a structural similarity of 0.995 or higher. The remaining difference is the new underline on
+links in text and the re-encoded pictures.

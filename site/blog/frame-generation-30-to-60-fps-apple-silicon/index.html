@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How frame generation turns 30 FPS into 60 on Apple silicon | PSFR</title>
+<meta name="description" content="How PSFR shows a 30 FPS game at 60 on a Mac: cadence detection, VideoToolbox frame interpolation in 10 ms, pacing, the measured results and the limits.">
+<meta name="author" content="Jeremy Bosma">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon">
+<link rel="alternate" type="application/atom+xml" title="PSFR Blog" href="/blog/feed.xml">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PSFR">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="How frame generation turns 30 FPS into 60 on Apple silicon">
+<meta property="og:description" content="How PSFR shows a 30 FPS game at 60 on a Mac: cadence detection, VideoToolbox frame interpolation in 10 ms, pacing, the measured results and the limits.">
+<meta property="og:url" content="https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon">
+<meta property="og:image" content="https://psfr.app/assets/og-post-frame-generation.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How frame generation turns 30 FPS into 60 on Apple silicon. PSFR blog.">
+<meta property="article:published_time" content="2026-11-21T12:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-21T12:00:00+01:00">
+<meta property="article:author" content="Jeremy Bosma">
+<meta property="article:section" content="Explainer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How frame generation turns 30 FPS into 60 on Apple silicon">
+<meta name="twitter:description" content="How PSFR shows a 30 FPS game at 60 on a Mac: cadence detection, VideoToolbox frame interpolation in 10 ms, pacing, the measured results and the limits.">
+<meta name="twitter:image" content="https://psfr.app/assets/og-post-frame-generation.jpg">
+<meta name="twitter:image:alt" content="How frame generation turns 30 FPS into 60 on Apple silicon. PSFR blog.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/generated-gameplay-640.7289c708.avif 640w, /static/img/generated-gameplay-960.5a084908.avif 960w, /static/img/generated-gameplay-1440.e5073ac8.avif 1440w, /static/img/generated-gameplay-1920.ee4ab647.avif 1920w" imagesizes="(max-width: 1369px) 92vw, 1260px" fetchpriority="high">
+<script src="/js-flag.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer></script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://psfr.app/#website",
+   "url": "https://psfr.app/",
+   "name": "PSFR",
+   "description": "PS5 Remote Play on a Mac with frame generation: a 30 FPS game shown at 60.",
+   "inLanguage": "en",
+   "publisher": {
+    "@id": "https://psfr.app/#author"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://psfr.app/#author",
+   "name": "Jeremy Bosma",
+   "url": "https://github.com/jeremybosma",
+   "sameAs": [
+    "https://github.com/jeremybosma"
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://psfr.app/#software",
+   "name": "PSFR",
+   "description": "PSFR is a free, open-source Mac app for PS5 Remote Play with frame generation. The game runs on your own PS5 and is streamed to the Mac; PSFR generates the in-between frames, so a game that renders 30 frames per second is shown at 60.",
+   "url": "https://psfr.app/",
+   "applicationCategory": [
+    "GameApplication",
+    "UtilitiesApplication"
+   ],
+   "operatingSystem": "macOS 27",
+   "processorRequirements": "Apple silicon",
+   "softwareRequirements": "PS5 console with Remote Play allowed; account for PlayStation Network",
+   "softwareVersion": "1.0.0",
+   "datePublished": "2026-11-21",
+   "downloadUrl": "https://psfr.app/download/PSFR.zip",
+   "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://psfr.app/download/PSFR.zip"
+   },
+   "image": "https://psfr.app/assets/og.jpg",
+   "screenshot": {
+    "@type": "ImageObject",
+    "url": "https://psfr.app/assets/player.jpg",
+    "width": 1600,
+    "height": 950,
+    "caption": "The PSFR player window streaming GTA VI from a PS5 over the internet, frame generation on"
+   },
+   "featureList": [
+    "Frame generation: a 30 FPS game shown at 60 FPS, or 120 FPS on a 120 Hz display",
+    "PS5 Remote Play on the home network and over the internet",
+    "Keyboard as controller and controller pass-through",
+    "Sharp (Lanczos) scaling",
+    "Command line control with fgctl",
+    "Automatic updates"
+   ],
+   "author": {
+    "@id": "https://psfr.app/#author"
+   },
+   "publisher": {
+    "@id": "https://psfr.app/#author"
+   },
+   "sameAs": [
+    "https://github.com/jeremybosma/psfr"
+   ],
+   "codeRepository": "https://github.com/jeremybosma/psfr"
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon#webpage",
+   "url": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon",
+   "name": "How frame generation turns 30 FPS into 60 on Apple silicon",
+   "description": "How PSFR shows a 30 FPS game at 60 on a Mac: cadence detection, VideoToolbox frame interpolation in 10 ms, pacing, the measured results and the limits.",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://psfr.app/#website"
+   },
+   "about": {
+    "@id": "https://psfr.app/#software"
+   },
+   "breadcrumb": {
+    "@id": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon#breadcrumb"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://psfr.app/assets/og-post-frame-generation.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "datePublished": "2026-11-21",
+   "dateModified": "2026-11-21"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon#breadcrumb",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "PSFR",
+     "item": "https://psfr.app/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://psfr.app/blog"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How frame generation turns 30 FPS into 60 on Apple silicon",
+     "item": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon"
+    }
+   ]
+  },
+  {
+   "@type": "BlogPosting",
+   "@id": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon#article",
+   "headline": "How frame generation turns 30 FPS into 60 on Apple silicon",
+   "description": "How PSFR shows a 30 FPS game at 60 on a Mac: cadence detection, VideoToolbox frame interpolation in 10 ms, pacing, the measured results and the limits.",
+   "url": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon",
+   "image": {
+    "@type": "ImageObject",
+    "url": "https://psfr.app/assets/og-post-frame-generation.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "datePublished": "2026-11-21T12:00:00+01:00",
+   "dateModified": "2026-11-21T12:00:00+01:00",
+   "author": {
+    "@id": "https://psfr.app/#author"
+   },
+   "publisher": {
+    "@id": "https://psfr.app/#author"
+   },
+   "mainEntityOfPage": {
+    "@id": "https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon#webpage"
+   },
+   "isPartOf": {
+    "@id": "https://psfr.app/blog#blog"
+   },
+   "about": {
+    "@id": "https://psfr.app/#software"
+   },
+   "articleSection": "Explainer",
+   "keywords": [
+    "frame generation",
+    "frame interpolation",
+    "VideoToolbox",
+    "Apple silicon",
+    "PS5 Remote Play",
+    "PSFR"
+   ],
+   "wordCount": 1113,
+   "inLanguage": "en",
+   "license": "https://www.gnu.org/licenses/agpl-3.0.html"
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="gnav" aria-label="Site">
+  <div class="gnav__inner">
+    <a class="gnav__mark" href="/" aria-label="PSFR home"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><rect width="84" height="84" rx="19" fill="#0b1026"/><rect x="12" y="17" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/><rect x="22" y="29.5" width="40" height="25" rx="3.5" fill="#0d142e" stroke="#73d9ff" stroke-opacity="0.95" stroke-width="3.6" stroke-dasharray="6 4"/><rect x="32" y="42" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/></svg></a>
+    <ul class="gnav__list">
+      <li><a href="/">Overview</a></li>
+      <li><a href="/gta-vi">GTA VI</a></li>
+      <li class="gnav__opt"><a href="/#numbers">Numbers</a></li>
+      <li class="gnav__opt"><a href="/#away">Away from home</a></li>
+      <li class="gnav__opt"><a href="/#specs">Tech Specs</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="https://github.com/jeremybosma/psfr" rel="noopener">Source</a></li>
+    </ul>
+  </div>
+</nav>
+
+<nav class="lnav" aria-label="PSFR">
+  <div class="lnav__inner">
+    <a class="lnav__title" href="/">PSFR</a>
+    <div class="lnav__menu" id="lnav-menu">
+      <a href="/">Overview</a>
+      <a href="/gta-vi">GTA VI</a>
+      <a href="/#specs">Tech Specs</a>
+      <a href="/blog">Blog</a>
+    </div>
+    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <a class="btn btn--small lnav__cta" href="/download/PSFR.zip" download>Download</a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <article>
+    <header class="post-hero">
+      <div class="wrap">
+        <p class="eyebrow reveal"><a href="/blog">Blog</a> &middot; Explainer</p>
+        <h1 class="post-hero__title reveal d1">How frame generation turns 30 FPS into 60 on Apple silicon</h1>
+        <p class="intro measure center reveal d2">A PS5 game that renders 30 pictures a second can be shown at 60 on a Mac. PSFR does it in three steps: find the real pictures, generate the ones between them, and show them all on time.</p>
+        <p class="post-hero__meta reveal d2">By <span>Jeremy Bosma</span> &middot; <time datetime="2026-11-21">21 November 2026</time> &middot; 5 minute read</p>
+      </div>
+      <figure class="post-hero__shot post-hero__shot--wide reveal d2"><picture><source type="image/avif" srcset="/static/img/generated-gameplay-640.7289c708.avif 640w, /static/img/generated-gameplay-960.5a084908.avif 960w, /static/img/generated-gameplay-1440.e5073ac8.avif 1440w, /static/img/generated-gameplay-1920.ee4ab647.avif 1920w" sizes="(max-width: 1369px) 92vw, 1260px"><source type="image/webp" srcset="/static/img/generated-gameplay-640.9b81287a.webp 640w, /static/img/generated-gameplay-960.1f450b4a.webp 960w, /static/img/generated-gameplay-1440.83de7dc4.webp 1440w, /static/img/generated-gameplay-1920.19352eb6.webp 1920w" sizes="(max-width: 1369px) 92vw, 1260px"><img src="/assets/generated-gameplay.jpg" width="1920" height="359" alt="Three GTA VI frames side by side: the previous real frame, the generated frame, and the next real frame" fetchpriority="high"></picture><figcaption class="caption">Left and right: real frames from the PS5. Middle: the frame generated on the Mac.</figcaption></figure>
+    </header>
+    <div class="section section--white post-body">
+      <div class="prose">
+<div class="answer"><p><strong>The short answer.</strong> <a href="/">PSFR</a> receives the PS5 Remote Play video stream, works out which frames are new pictures and which are repeats, and generates a frame halfway between each pair of pictures with Apple&rsquo;s VideoToolbox low-latency frame interpolation. That takes about 10 ms a frame at 1080p on an M5 MacBook Pro. Real and generated frames are then shown at even 16.7 ms intervals. The cost is about 37 ms of added delay.</p></div>
+
+<h2 id="problem">The problem: 30 pictures in a 60 FPS stream</h2>
+<p>GTA VI renders 30 pictures a second on PS5. The Remote Play stream runs at 60 FPS, so it contains repeated frames, and over a network the pictures do not arrive evenly. Shown as they come, more than half the gaps between frames were uneven in our gameplay measurement: 313 of 585 intervals, 54%, were more than 25% away from the median interval. The median gap was 16.7 ms, but the 95th percentile was 33.3 ms. That is uneven motion, and a camera pan shows it.</p>
+
+<h2 id="pipeline">The pipeline</h2>
+<p>The stream itself is handled by libchiaki from the chiaki-ng project. PSFR takes the encoded video directly, so there is no second client and no screen capture. VideoToolbox decodes it in hardware into buffers that the interpolator and Metal share without copies. From there a frame passes through three stages: the cadence detector, the frame interpolator, and the pacer.</p>
+
+<h2 id="cadence">Step 1: cadence detection</h2>
+<p>Before generating anything, PSFR has to know which frames are new pictures. Every frame is compared with the previous one on a subsampled grid of brightness (luma) values. In a 60 FPS stream of a 30 FPS game the differences fall into two groups, repeats and new pictures, and an adaptive threshold separates them.</p>
+<p>Scene cuts are found by a jump in the brightness histogram, or by a change far above recent motion. PSFR does not interpolate across a cut.</p>
+<p>This step is easy to get wrong, and at first it was. Testing every stream setting showed that with HEVC, with 540p, and sometimes at 10 Mbit/s, repeated frames were read as new pictures, and only 3 to 22 frames a second were generated. The detector was fixed, and the results from before the fix are kept in the repository.</p>
+
+<h2 id="interpolation">Step 2: interpolation with VideoToolbox</h2>
+<p>The new frame comes from <code>VTLowLatencyFrameInterpolation</code>, at phase 0.5: halfway between two consecutive pictures. For 120 FPS output on a 120 Hz display, PSFR asks for three frames instead, at 0.25, 0.5 and 0.75.</p>
+<p>At 1920&times;1080 with the default generation speed, one frame took <strong>10.0 ms</strong> at the median and 12.8 ms at the 95th percentile. One detail mattered more than any setting: keeping the GPU awake just before each job cut generation from 17 ms to 10 ms per frame. Inference can also run at 2/3 or 1/2 size. That is faster, but it makes generated frames 4 to 7 dB less accurate, so full resolution is the default.</p>
+<p>The interpolator accepts frames up to 1920&times;1080 on the Mac that was used, which is why there is no 1440p or 4K stream.</p>
+<p>Two other Apple technologies sound like a fit and are not used. MetalFX frame interpolation needs motion vectors and depth from a game engine, which a video stream does not have. VideoToolbox super resolution does not accept a 1080p input. There is no neural image enhancement either: the picture is enlarged to the window with Lanczos resampling, which adds no detail.</p>
+
+<h2 id="pacing">Step 3: pacing</h2>
+<p>Generating a frame is half the job. It also has to reach the screen on the right refresh. Every frame gets a display deadline on a timeline locked to the stream&rsquo;s frame index. The delay built into that timeline is just large enough for one generated frame, the measured generation time, network jitter, and the display&rsquo;s lead time. The queue is bounded, and a late frame is dropped rather than shown late.</p>
+<p>A display-link thread asks for the due frame at each refresh. The time each frame actually reached the display is read back from Metal, and only those frames are counted as shown. That is why the numbers below say &ldquo;frames shown&rdquo; and not &ldquo;frames submitted&rdquo;.</p>
+<p>There are two pacing modes. Smooth is the default. Responsive saves about 5 ms of delay (59.7 ms against 65.0 ms in the gameplay measurement) and risks more late frames on an uneven network.</p>
+
+<h2 id="results">The measured result</h2>
+<div class="table-wrap"><table>
+<caption>GTA VI gameplay with the camera panning, over the internet, round trip 26 to 33 ms, no frames lost, one 10-second pass per row. M5 MacBook Pro, macOS 27, 120 Hz built-in display. Source: <a href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">docs/BENCHMARKS.md</a>.</caption>
+<thead><tr><th scope="col">Mode</th><th scope="col">Frames shown per second</th><th scope="col">Interval, median / 95th percentile</th><th scope="col">Uneven intervals</th><th scope="col">Delay added by the player</th></tr></thead>
+<tbody>
+<tr><th scope="row">Off</th><td class="num">56</td><td class="num">16.7 / 33.3 ms</td><td class="num">54%</td><td class="num">28.1 ms</td></tr>
+<tr><th scope="row">On, 60 FPS</th><td class="num">60</td><td class="num">16.7 / 16.7 ms</td><td class="num">5%</td><td class="num">65.0 ms</td></tr>
+<tr><th scope="row">On, 120 FPS</th><td class="num">120</td><td class="num">8.3 / 8.3 ms</td><td class="num">2%</td><td class="num">88.9 ms</td></tr>
+</tbody></table></div>
+<p>It also holds over time. In a 30-minute run of continuous panning on the in-game map, sampled once a minute, PSFR showed 59 to 60 frames a second in each of the first ten minutes and 60 in every minute after. Generation time stayed at 10.0 ms at the median, no frames were lost, and the Mac&rsquo;s thermal state stayed nominal. A map pan is flat 2D motion, so this says more about stability than about picture quality.</p>
+
+<h2 id="cost">The cost: about 37 ms</h2>
+<p>Frame generation adds delay by design. A frame between two pictures cannot exist before the second one arrives, so every real picture has to wait. In the gameplay measurement the player added 65.0 ms with generation on and 28.1 ms with it off, a difference of 37 ms. At 120 FPS the difference was 61 ms.</p>
+<p>This is the player&rsquo;s share only, from an encoded frame leaving the network library to that frame on the display. It is not controller-to-screen latency. If a moment needs the fastest response, frame generation can be switched off on the same stream with <kbd>⌘E</kbd>.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Generated frames are estimates. Fast small objects, particles and transparency can smear.</li>
+<li>Everything was measured with one Mac, one console and one game: an M5 MacBook Pro and a PS5 running GTA VI.</li>
+<li>Not measured: fast action, sustained driving (two minutes only), running on battery, and latency with a camera pointed at the screen. All timings are software timestamps.</li>
+<li>The display has to run at 60 or 120 Hz. On a 144 Hz display 60 FPS cannot be spaced evenly.</li>
+<li>HDR is not forwarded.</li>
+</ul>
+<p>The code, the measurements and everything that was tried and rejected are in <a href="https://github.com/jeremybosma/psfr" rel="noopener">the repository</a>. If you would rather just play, the <a href="/blog/gta-vi-60-fps-mac">setup guide</a> is the place to start.</p>
+
+        <aside class="post-next">
+          <p class="post-next__label">Read next</p>
+          <p><a class="more" href="/blog/gta-vi-60-fps-mac">How to play GTA VI at 60 FPS on a Mac</a></p>
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  <section class="section section--dark download" id="download">
+    <div class="wrap">
+      <h2 class="headline reveal">Get PSFR.</h2>
+      <p class="intro measure center reveal d1">Free. Open source. Ready for your PS5.</p>
+      <div class="cta reveal d2">
+        <a class="btn btn--large" href="/download/PSFR.zip" download>Download for Mac</a>
+      </div>
+      <div class="reveal d2"><p class="version">Version <b data-version>1.0.0</b> (<span data-build>1</span>) &middot; <span data-date>21 November 2026</span> &middot; <span data-size>12 MB</span><br>Requires macOS 27 on Apple silicon &middot; Free and open source</p></div>
+      <div class="cta reveal d3">
+        <a class="more" href="/">More about PSFR</a>
+        <a class="more" href="/gta-vi">GTA VI at 60 FPS</a>
+        <a class="more" href="/blog">All posts</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__legal">
+      <p>PSFR is an unofficial project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Rockstar Games. PlayStation, PS5, DualSense and Remote Play are trademarks of Sony Interactive Entertainment; Grand Theft Auto is a trademark of Take-Two Interactive and Rockstar Games. All trademarks belong to their owners and are used here only to describe what the software works with.</p>
+      <p>PSFR is not an Apple product and is not affiliated with or endorsed by Apple Inc. Apple, Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions.</p>
+      <p>PSFR is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). It links libchiaki from the chiaki-ng project, with which it is not affiliated.</p>
+    </div>
+    <nav class="footer__crumbs" aria-label="Breadcrumb">
+      <a href="/" aria-label="PSFR home"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><rect width="84" height="84" rx="19" fill="#0b1026"/><rect x="12" y="17" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/><rect x="22" y="29.5" width="40" height="25" rx="3.5" fill="#0d142e" stroke="#73d9ff" stroke-opacity="0.95" stroke-width="3.6" stroke-dasharray="6 4"/><rect x="32" y="42" width="40" height="25" rx="3.5" fill="#4073ff" fill-opacity="0.95"/></svg></a><span aria-hidden="true">&rsaquo;</span><a href="/">PSFR</a><span aria-hidden="true">&rsaquo;</span><a href="/blog">Blog</a><span aria-hidden="true">&rsaquo;</span><span>How frame generation turns 30 FPS into 60 on Apple silicon</span>
+    </nav>
+    <div class="footer__cols">
+      <div><h3>PSFR</h3><ul><li><a href="/">Overview</a></li><li><a href="/gta-vi">GTA VI at 60 FPS</a></li><li><a href="/#numbers">Numbers</a></li><li><a href="/#specs">Tech Specs</a></li><li><a href="/#faq">Questions and answers</a></li></ul></div>
+      <div><h3>Get it</h3><ul><li><a href="/download/PSFR.zip" download>Download PSFR</a></li><li><a href="/download/psfr-source.zip" download>Source code (zip)</a></li><li>Requires macOS 27 on Apple silicon</li><li><a href="/privacy">Privacy</a></li></ul></div>
+      <div><h3>Read</h3><ul><li><a href="/blog">Blog</a></li><li><a href="/blog/gta-vi-60-fps-mac">Guide: GTA VI at 60 FPS on a Mac</a></li><li><a href="/blog/frame-generation-30-to-60-fps-apple-silicon">How frame generation works</a></li><li><a href="/blog/feed.xml">Feed</a></li></ul></div>
+      <div><h3>Open source</h3><ul><li><a href="https://github.com/jeremybosma/psfr" rel="noopener">GitHub repository</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/docs/BENCHMARKS.md" rel="noopener">Benchmarks</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/docs/VALIDATION.md" rel="noopener">Methods and limits</a></li><li><a href="https://github.com/jeremybosma/psfr/blob/main/NOTICE.md" rel="noopener">Licence and notices</a></li></ul></div>
+      <div><h3>Version</h3><ul><li>PSFR <span data-version>1.0.0</span> (<span data-build>1</span>)</li><li><span data-date>21 November 2026</span></li><li><span data-size>12 MB</span></li></ul></div>
+    </div>
+    <div class="footer__base">
+      <span>Copyright &copy; 2026 Jeremy Bosma. Released under AGPL-3.0-only.</span>
+      <span>This website uses no cookies. <a href="/privacy">Privacy</a></span>
+    </div>
+  </div>
+</footer>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

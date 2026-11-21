@@ -1,6 +1,6 @@
 # PSFR website
 
-The marketing site for PSFR, served at https://psfr.jeremybosma.nl. Plain HTML, CSS and a little vanilla
+The marketing site for PSFR, served at https://psfr.app. Plain HTML, CSS and a little vanilla
 JavaScript. There is no build step and no dependency to install.
 
 ## Files
@@ -9,13 +9,22 @@ JavaScript. There is no build step and no dependency to install.
 |---|---|
 | `index.html` | Home page, styled as an Apple-like product page |
 | `gta-vi/index.html` | "GTA VI at 60 FPS on a Mac" page, served at `/gta-vi` |
+| `blog/index.html` | Blog index, served at `/blog` |
+| `blog/<slug>/index.html` | One folder per post, served at `/blog/<slug>` |
+| `blog/feed.xml` | Atom feed of the blog. Add an `<entry>` for each new post |
+| `privacy/index.html` | What the app sends and what it never sends, served at `/privacy` |
+| `404.html` | Not-found page |
 | `styles.css` | Shared design system: navigation, type, sections, components, footer |
 | `gta.css` | Sunset theme for the GTA VI page, loaded after `styles.css` |
-| `main.js` | Scroll reveal, phone menu, before/after slider, cadence animation, version line |
+| `main.js` | Scroll reveal, phone menu, film playback, before/after slider, cadence animation, version line |
 | `js-flag.js` | One line that marks the page as script-enabled, so content stays visible without JavaScript |
 | `version.json` | Version shown on the site (see below) |
 | `vercel.json` | Clean URLs, cache headers, security headers, content type for `/appcast.xml` |
-| `assets/` | Images, all taken from `docs/images/` in this repository |
+| `assets/` | Images taken from `docs/images/` in this repository, plus the Open Graph images (`og*.jpg`), the film (`psfr.mp4`) and its poster, which are rendered from `_src/` |
+| `robots.txt`, `sitemap.xml`, `llms.txt` | For search engines and answer engines. `llms.txt` is a plain summary of PSFR with its key numbers |
+| `static/` | Files with a content hash in their name, cached for a year: the AVIF and WebP page images (`static/img/`) and the Anton typeface (`static/fonts/`) |
+| `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | The app icon, redrawn as SVG from `scripts/make-icon.swift` |
+| `_src/` | Templates and scripts for the rendered media and images, a preview server and a page checker. Not deployed (see `.vercelignore`) |
 | `DESIGN_NOTES.md` | What was studied before designing, and the decisions that came out of it |
 
 ## Deploy on Vercel
@@ -23,7 +32,7 @@ JavaScript. There is no build step and no dependency to install.
 1. Import the repository in Vercel.
 2. Set **Root Directory** to `site`.
 3. Framework preset: **Other**. Leave the build command and the output directory empty.
-4. Add the domain `psfr.jeremybosma.nl`.
+4. Add the domain `psfr.app`.
 
 Every push then deploys the folder as it is.
 
@@ -58,7 +67,45 @@ python3 -m http.server 8000
 ```
 
 Open http://localhost:8000/ and http://localhost:8000/gta-vi/. Links use root-relative paths, so serve the
-folder rather than opening the files directly. The two download links return 404 locally.
+folder rather than opening the files directly. The two download links return 404 locally. `python3 _src/serve.py`
+is closer to the deployment: it serves `/gta-vi` and `/blog/...` without the trailing slash and sends the headers
+from `vercel.json`, including the Content-Security-Policy.
+
+## Search, sharing and answer engines
+
+- **Every page** has a canonical link, a meta description of 140 to 160 characters, Open Graph and Twitter card tags, and one
+  JSON-LD `@graph` in the head: `WebSite`, `Person` (the publisher), `SoftwareApplication`, the page itself and a
+  `BreadcrumbList`, plus `FAQPage`, `VideoObject`, `Blog` or `BlogPosting` where the page has one. The JSON-LD is an inline
+  data block, which the Content-Security-Policy allows; it is not a script.
+- **The questions and answers** on the home page and the GTA VI page are repeated in that page's `FAQPage` JSON-LD. Change both
+  together; `_src/check.mjs` fails when they differ.
+- **With each release**, also change `softwareVersion` in the `SoftwareApplication` block of every page and the version line
+  in `llms.txt`. They are static text and are not filled from `version.json`.
+- **With each new page or post**, add it to `sitemap.xml`, `llms.txt`, `blog/feed.xml` and the footer's Read column.
+
+## Images and speed
+
+Every page image is a `<picture>` with AVIF, then WebP, then the JPEG or PNG in `assets/` as the fallback, each at several
+widths with `sizes`. The image at the top of a page is preloaded and has `fetchpriority="high"`; images further down have
+`loading="lazy"` and `decoding="async"`. `python3 _src/build-images.py` (needs Pillow) makes the AVIF and WebP files from
+`docs/images/` and lists them in `_src/images.json`. The file names contain a hash of the content, so after changing an
+image, put the new names into the `<picture>` elements and the preload link of the pages that use it.
+
+CSS and JavaScript are served as written, not minified: together they are about 15 KB compressed and Lighthouse reports
+nothing to gain. Measurements are at the end of `DESIGN_NOTES.md`.
+
+## Rendered media
+
+`_src/build-media.sh` renders the icons, the Open Graph images (1200 by 630) and the film from the HTML templates beside it, with a
+headless Chromium and ffmpeg. The film is 13 seconds, 1280 by 720, silent, H.264; every frame is a screenshot of
+`_src/video.html` at one moment (`?t=6` shows a single moment in a browser).
+
+```sh
+cd site
+./_src/build-media.sh                 # needs node 22+, ffmpeg, python3, and Chromium (CHROME=/path/to/binary)
+python3 _src/serve.py &               # preview on :8765 with clean URLs and the headers from vercel.json
+node _src/check.mjs /tmp/shots        # console errors, CSP, links, headings, meta, JSON-LD, film playback
+```
 
 ## Rules for editing
 
@@ -66,6 +113,11 @@ folder rather than opening the files directly. The two download links return 404
   footnotes. Do not add a claim that is not in those files.
 - Images come only from `docs/images/`, plus graphics drawn in CSS or SVG. No logos, artwork, fonts or
   screenshots from Sony, Rockstar Games or Apple.
-- No tracking and no external scripts. The only external request is the Anton typeface (SIL Open Font
-  License) from Google Fonts on the GTA VI page, with a system fallback.
-- Keep the unofficial-project notice in the footer of both pages, word for word.
+- Blog posts follow the same rule: facts come from the repository's documents, and what was not measured is said so.
+- The privacy page states what the app sends. When the app's statistics change, change that page, the last answer in both
+  question lists and `llms.txt`.
+- No cookies and no requests to other origins. The Anton typeface (SIL Open Font License) is served from
+  `static/fonts/`. The only analytics are Vercel Web Analytics and Speed Insights: two same-origin scripts under
+  `/_vercel/` at the end of every page, which exist only on Vercel. The privacy page says so; keep it true.
+- The Content-Security-Policy in `vercel.json` allows this site's own origin only. Do not add inline scripts or styles.
+- Keep the unofficial-project notice in the footer of every page, word for word.

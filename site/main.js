@@ -57,6 +57,33 @@
       .catch(function () {});
   }
 
+  /* Film: plays muted while it is on screen, with a pause button. With reduced motion it stays a poster with native controls. */
+  var film = doc.querySelector("[data-film]");
+  var filmToggle = doc.querySelector("[data-film-toggle]");
+  if (film && filmToggle && !reduce && "IntersectionObserver" in window) {
+    var paused = false;
+    var showState = function () {
+      filmToggle.setAttribute("aria-pressed", paused ? "true" : "false");
+      filmToggle.setAttribute("aria-label", paused ? "Play the film" : "Pause the film");
+    };
+    var playFilm = function () {
+      var attempt = film.play();
+      if (attempt && attempt.catch) { attempt.catch(function () { film.controls = true; film.parentNode.classList.remove("is-auto"); }); }
+    };
+    film.controls = false;
+    film.muted = true;
+    film.parentNode.classList.add("is-auto");
+    filmToggle.addEventListener("click", function () {
+      paused = !paused;
+      if (paused) { film.pause(); } else { playFilm(); }
+      showState();
+    });
+    new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { if (!paused) { playFilm(); } }
+      else { film.pause(); }
+    }, { threshold: 0.35 }).observe(film);
+  }
+
   /* Before / after slider */
   doc.querySelectorAll(".compare").forEach(function (box) {
     var input = box.querySelector("input[type=range]");

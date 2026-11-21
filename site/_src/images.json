@@ -1,0 +1,178 @@
+{
+ "player": {
+  "width": 1600,
+  "height": 950,
+  "avif": [
+   {
+    "w": 800,
+    "file": "/static/img/player-800.0984fabe.avif",
+    "bytes": 34357
+   },
+   {
+    "w": 1280,
+    "file": "/static/img/player-1280.814243ce.avif",
+    "bytes": 60923
+   },
+   {
+    "w": 1600,
+    "file": "/static/img/player-1600.29c09f29.avif",
+    "bytes": 79186
+   }
+  ],
+  "webp": [
+   {
+    "w": 800,
+    "file": "/static/img/player-800.e0ba9e6e.webp",
+    "bytes": 36010
+   },
+   {
+    "w": 1280,
+    "file": "/static/img/player-1280.c7fb9060.webp",
+    "bytes": 65392
+   },
+   {
+    "w": 1600,
+    "file": "/static/img/player-1600.73b307e0.webp",
+    "bytes": 83128
+   }
+  ]
+ },
+ "gameplay": {
+  "width": 1280,
+  "height": 720,
+  "avif": [
+   {
+    "w": 640,
+    "file": "/static/img/gameplay-640.b7f29f03.avif",
+    "bytes": 43293
+   },
+   {
+    "w": 960,
+    "file": "/static/img/gameplay-960.2bdb64f8.avif",
+    "bytes": 83206
+   },
+   {
+    "w": 1280,
+    "file": "/static/img/gameplay-1280.112dbcc2.avif",
+    "bytes": 125215
+   }
+  ],
+  "webp": [
+   {
+    "w": 640,
+    "file": "/static/img/gameplay-640.a9087153.webp",
+    "bytes": 42970
+   },
+   {
+    "w": 960,
+    "file": "/static/img/gameplay-960.59b04e25.webp",
+    "bytes": 83094
+   },
+   {
+    "w": 1280,
+    "file": "/static/img/gameplay-1280.65d9d989.webp",
+    "bytes": 123726
+   }
+  ]
+ },
+ "generated-gameplay": {
+  "width": 1920,
+  "height": 359,
+  "avif": [
+   {
+    "w": 640,
+    "file": "/static/img/generated-gameplay-640.7289c708.avif",
+    "bytes": 16376
+   },
+   {
+    "w": 960,
+    "file": "/static/img/generated-gameplay-960.5a084908.avif",
+    "bytes": 35088
+   },
+   {
+    "w": 1440,
+    "file": "/static/img/generated-gameplay-1440.e5073ac8.avif",
+    "bytes": 70341
+   },
+   {
+    "w": 1920,
+    "file": "/static/img/generated-gameplay-1920.ee4ab647.avif",
+    "bytes": 113737
+   }
+  ],
+  "webp": [
+   {
+    "w": 640,
+    "file": "/static/img/generated-gameplay-640.9b81287a.webp",
+    "bytes": 17414
+   },
+   {
+    "w": 960,
+    "file": "/static/img/generated-gameplay-960.1f450b4a.webp",
+    "bytes": 35288
+   },
+   {
+    "w": 1440,
+    "file": "/static/img/generated-gameplay-1440.83de7dc4.webp",
+    "bytes": 68680
+   },
+   {
+    "w": 1920,
+    "file": "/static/img/generated-gameplay-1920.19352eb6.webp",
+    "bytes": 111144
+   }
+  ]
+ },
+ "og-post-frame-generation": {
+  "width": 1200,
+  "height": 630,
+  "avif": [
+   {
+    "w": 640,
+    "file": "/static/img/og-post-frame-generation-640.2b7f4764.avif",
+    "bytes": 13036
+   },
+   {
+    "w": 1200,
+    "file": "/static/img/og-post-frame-generation-1200.9df2f2b7.avif",
+    "bytes": 23689
+   }
+  ],
+  "webp": [
+   {
+    "w": 640,
+    "file": "/static/img/og-post-frame-generation-640.dd4dc186.webp",
+    "bytes": 16878
+   },
+   {
+    "w": 1200,
+    "file": "/static/img/og-post-frame-generation-1200.1bc351de.webp",
+    "bytes": 28848
+   }
+  ]
+ },
+ "scaling-bilinear": {
+  "width": 480,
+  "height": 270,
+  "avif": [],
+  "webp": [
+   {
+    "w": 480,
+    "file": "/static/img/scaling-bilinear-480.f0986bf0.webp",
+    "bytes": 45730
+   }
+  ]
+ },
+ "scaling-lanczos": {
+  "width": 480,
+  "height": 270,
+  "avif": [],
+  "webp": [
+   {
+    "w": 480,
+    "file": "/static/img/scaling-lanczos-480.09a2af65.webp",
+    "bytes": 53692
+   }
+  ]
+ }
+}
