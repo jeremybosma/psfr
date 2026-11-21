@@ -392,8 +392,9 @@ code { font-family: var(--mono); font-size: 0.88em; letter-spacing: 0; }
   .gnav__list li:last-child a { padding-right: 0; }
   .lnav { top: 0; }
   [id] { scroll-margin-top: calc(var(--lnav-h) + 8px); }
-  .lnav__inner { width: calc(100% - 32px); gap: 14px; flex-wrap: wrap; }
-  .lnav__title { font-size: 19px; }
+  /* The menu wraps onto a second line that is empty while closed. Without these, the bar's height is shared between both lines and the first row sits at the top. */
+  .lnav__inner { width: calc(100% - 32px); gap: 0 14px; flex-wrap: wrap; align-content: flex-start; }
+  .lnav__title { font-size: 19px; line-height: var(--lnav-h); }
   .lnav__toggle { display: inline-flex; order: 2; }
   .lnav__cta { order: 3; }
   .lnav__menu { order: 4; flex: 0 0 100%; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; max-height: 0; transition: max-height 0.5s var(--ease); }
