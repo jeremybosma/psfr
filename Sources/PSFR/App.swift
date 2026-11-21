@@ -27,6 +27,11 @@ final class AppUpdater: ObservableObject {
     }
 
     func checkForUpdates() { controller.checkForUpdates(nil) }
+
+    var automaticChecks: Bool {
+        get { isConfigured && controller.updater.automaticallyChecksForUpdates }
+        set { objectWillChange.send(); controller.updater.automaticallyChecksForUpdates = newValue }
+    }
 }
 
 @main
@@ -66,6 +71,9 @@ struct PSFRApp: App {
                 Button("Keyboard Controls") { model.showKeys = true }.keyboardShortcut("k")
                 Button("Pair With a Console…") { model.showSetup = true }
             }
+        }
+        Settings {
+            SettingsView().environmentObject(model).environmentObject(updater)
         }
     }
 }

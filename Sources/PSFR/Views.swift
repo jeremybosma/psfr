@@ -5,6 +5,7 @@ import WebKit
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage("telemetryNoticeSeen") private var telemetryNoticeSeen = false
 
     var body: some View {
         ZStack {
@@ -101,6 +102,13 @@ struct ContentView: View {
                 Text(model.credentials.console?.nickname ?? "PS5").font(.title2.weight(.semibold))
                 Text("Frame generation is \(model.enhancement ? "on: 30 FPS gameplay is shown at 60 FPS" : "off").").foregroundStyle(.secondary)
                 Button("Start") { model.connect() }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
+                if model.telemetry.endpoint != nil, !telemetryNoticeSeen {
+                    HStack(spacing: 8) {
+                        Text("PSFR shares anonymous performance statistics after a session. You can switch this off in Settings.").font(.callout).foregroundStyle(.secondary)
+                        SettingsLink { Text("Settings…") }.controlSize(.small)
+                        Button("OK") { telemetryNoticeSeen = true }.controlSize(.small)
+                    }.padding(.top, 10)
+                }
             }
         }
         .padding(36)
@@ -174,25 +182,7 @@ struct DiagnosticsView: View {
                 row("Generated", "\(fps(s.generatedFPS)) FPS")
                 row("Generation time", "\(ms(s.interpolationMs.p50)) (p95 \(ms(s.interpolationMs.p95)))")
                 row("Generated too late / skipped", "\(s.generatedLate) / \(s.generatedFailed)")
-                Picker("Pacing", selection: Binding(get: { model.pacing }, set: { model.setPacing($0) })) {
-                    Text("Smooth").tag(Pacing.smooth)
-                    Text("Responsive").tag(Pacing.responsive)
-                }
-                .help("Smooth waits out more network jitter for even motion. Responsive cuts delay and shows more frames late on an uneven network.")
-                Picker("Output", selection: Binding(get: { model.outputFPS }, set: { model.setOutputFPS($0) })) {
-                    Text("60 FPS").tag(60.0)
-                    Text("120 FPS (more delay)").tag(120.0)
-                }
-                .disabled((NSScreen.main?.maximumFramesPerSecond ?? 60) < 120)
-                .help("120 FPS needs a 120 Hz display. A 30 FPS game gets three generated frames per picture instead of one: smoother motion, about 40 ms more delay, and the GPU works almost continuously. A 60 FPS game gets one generated frame per picture and about 15 ms more delay than with generation off.")
-                Picker("Generation speed", selection: Binding(get: { model.generationSpeedAutomatic ? "automatic" : model.generationSpeed.rawValue },
-                                                              set: { v in if let s = GenerationSpeed(rawValue: v) { model.setGenerationSpeed(s) } else { model.setGenerationSpeedAutomatic() } })) {
-                    Text("Automatic (now \(model.generationSpeed == .fast ? "Fast" : "Power saving"))").tag("automatic")
-                    Text("Fast").tag(GenerationSpeed.fast.rawValue)
-                    Text("Fastest (most power)").tag(GenerationSpeed.fastest.rawValue)
-                    Text("Power saving (slower)").tag(GenerationSpeed.normal.rawValue)
-                }
-                .help("The GPU slows down when it idles between frames. Fast keeps it awake just before each frame is generated: about 9 ms less delay for about 5 W more power. Power saving leaves it alone. Automatic uses Fast on the power adapter and Power saving on battery.")
+                PacingPicker(); OutputPicker(); GenerationSpeedPicker()
                 Picker("Inference", selection: Binding(get: { model.inferenceScale }, set: { model.setInferenceScale($0) })) {
                     Text("Full resolution").tag(1.0)
                     Text("2/3 (faster, softer)").tag(0.6667)
@@ -201,11 +191,7 @@ struct DiagnosticsView: View {
             }
             Section("Presentation") {
                 row("Display", String(format: "%.0f Hz", s.displayRefreshHz))
-                Picker("Scaling", selection: Binding(get: { model.sharpScaling }, set: { model.setSharpScaling($0) })) {
-                    Text("Sharp (Lanczos)").tag(true)
-                    Text("Standard (bilinear)").tag(false)
-                }
-                .help("How the 1080p picture is enlarged to the window. Sharp keeps edges and text crisper for well under a millisecond of GPU time per frame. It adds no detail that is not in the stream.")
+                ScalingPicker()
                 row("Shown on display", "\(fps(s.presentedFPS)) FPS")
                 row("Frame interval", "\(ms(s.presentIntervalMs.mean)) (p99 \(ms(s.presentIntervalMs.p99)))")
                 row("Uneven intervals", "\(s.presentIntervalOutliers) of \(s.presentIntervalSamples)")
@@ -228,15 +214,8 @@ struct DiagnosticsView: View {
                 }
             }
             Section("Next session") {
-                Picker("Resolution", selection: $model.profile.height) { Text("1080p").tag(1080); Text("720p").tag(720); Text("540p").tag(540) }
-                Picker("Stream rate", selection: $model.profile.fps) { Text("60 FPS").tag(60); Text("30 FPS").tag(30) }
-                Picker("Codec", selection: $model.profile.codec) { Text("H.264").tag(VideoCodec.h264); Text("HEVC").tag(VideoCodec.hevc) }
-                Picker("Bitrate", selection: $model.profile.bitrateKbps) { Text("10 Mbit/s").tag(10000); Text("15 Mbit/s").tag(15000); Text("25 Mbit/s").tag(25000); Text("35 Mbit/s").tag(35000) }
-                Button("Pair With a Console…") { model.showSetup = true }
-            }
-            .onChange(of: model.profile) { _, p in
-                model.profile.width = p.height * 16 / 9
-                model.saveProfile()
+                StreamProfilePickers()
+                SettingsLink { Text("All Settings…") }
             }
         }
         .formStyle(.grouped)

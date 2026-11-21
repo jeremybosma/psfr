@@ -90,7 +90,9 @@ Pinned versions are listed in [NOTICE.md](NOTICE.md).
 
 ### Options
 
-The defaults are the measured best combination. Everything else is in Diagnostics (⌘D) with its cost.
+The defaults are the measured best combination. PSFR > Settings (⌘,) holds every choice that persists: the stream
+(resolution, rate, codec, bitrate), frame generation (pacing, output rate, generation speed, scaling), update checks and
+privacy. Diagnostics (⌘D) shows the same controls beside the live measurements, with their cost.
 
 | Option | Default | Alternatives and what they cost |
 |---|---|---|
@@ -214,6 +216,25 @@ cd site && vercel deploy --prod  # publishes the site, the download and the upda
 (`xcrun notarytool store-credentials psfr-notary` once), signs the update with the Sparkle key in the keychain,
 and writes the zip, a source archive, `appcast.xml` and `version.json` into `site/`. The site itself is plain
 HTML in `site/`; see `site/README.md`.
+
+## Privacy
+
+A downloaded copy of PSFR sends one anonymous report after each streaming session of a minute or longer, so the
+project can see how it performs on other Macs and networks. It is on by default, the first launch says so, and
+PSFR > Settings > Privacy switches it off; "Show the Last Report" there shows exactly what was sent.
+
+- Sent: app version and build, macOS version, Mac model identifier, display refresh rate, the stream settings, the
+  frame generation settings, whether the connection was local or over the internet, session length, and timing
+  figures (frames shown per second, frame interval and delay percentiles, generation and decode time, frames lost or
+  dropped, audio underruns, round trip, worst thermal state, whether the Mac ran on battery).
+- Never sent: PlayStation Network account or sign-in data, the console's name, identifier or address, any identifier
+  for the Mac or the installation, game titles, pictures, sound, or input. The sender's internet address is not stored,
+  and the time is kept only to the hour.
+- Reports go over HTTPS to `psfr.jeremybosma.nl/api/telemetry`, which forwards them to a small service on Railway (United
+  States) that validates each field and writes one row to Postgres. The service is [telemetry/ingest.ts](telemetry/ingest.ts);
+  the app side is [Sources/PSFR/Telemetry.swift](Sources/PSFR/Telemetry.swift). A build you make yourself sends nothing.
+
+Update checks contact `psfr.jeremybosma.nl` and can be switched off in Settings > Updates.
 
 ## Limits
 

@@ -20,7 +20,8 @@ PSFR_VERSION="$VERSION" PSFR_BUILD="$BUILD" ./scripts/make-app.sh >/dev/null
 KEY="$("$SPARKLE/generate_keys" --account "$ACCOUNT" -p)"
 PB=/usr/libexec/PlistBuddy; INFO="$APP/Contents/Info.plist"
 $PB -c "Add :SUFeedURL string $SITE_URL/appcast.xml" -c "Add :SUPublicEDKey string $KEY" -c "Add :SUEnableAutomaticChecks bool true" \
-    -c "Add :SUAutomaticallyUpdate bool true" -c "Add :SUVerifyUpdateBeforeExtraction bool true" "$INFO"
+    -c "Add :SUAutomaticallyUpdate bool true" -c "Add :SUVerifyUpdateBeforeExtraction bool true" \
+    -c "Add :PSFRTelemetryURL string $SITE_URL/api/telemetry/v1/session" "$INFO"
 
 # Copy every Homebrew library the player loads into the app and point the references at the copies.
 python3 - "$APP/Contents/MacOS/PSFR" "$FW" <<'PY'

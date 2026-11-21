@@ -65,6 +65,7 @@ final class AppModel: ObservableObject {
     private var gamepad: Gamepad?
     var keyboard: KeyboardPad?
     @Published var showKeys = false
+    let telemetry = Telemetry()
     private var server: ControlServer?
     private var timer: Timer?
 
@@ -109,6 +110,7 @@ final class AppModel: ObservableObject {
         if let s = box.get() { rttMs = s.roundTripMs; hardwareDecode = s.isHardwareDecoding }
         audio.setVideoDelay(seconds: enhancement ? stats.targetDelayMs / 1000 : 0)
         audio.muted = muted
+        if phase == .streaming { telemetry.tick(stats: stats, audio: audioStatus, rttMs: rttMs) }
     }
 
     func setEnhancement(_ on: Bool) {
@@ -314,9 +316,11 @@ final class AppModel: ObservableObject {
         case .connected:
             phase = .streaming
             mixer.setStreamActive(true)
+            telemetry.begin(stats: pipeline.stats.snapshot(), audio: audio.snapshot)
         case .loginPinRequested:
             note("The console asked for its login passcode; that is not supported yet.")
         case .quit(let reason, let isError):
+            telemetry.end(reason: isError ? "error" : "user", model: self)
             teardown()
             phase = isError ? .failed(reason) : .ready
             note("Session ended: \(reason)")
@@ -339,11 +343,13 @@ final class AppModel: ObservableObject {
     }
 
     func disconnect() {
+        telemetry.end(reason: "user", model: self)
         teardown()
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
     }
 
     func shutdown() {
+        telemetry.end(reason: "quit", model: self, wait: true)
         teardown()
         server?.stop()
     }
