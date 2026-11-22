@@ -107,14 +107,19 @@ extension AppModel {
             return runSteps(steps)
         case "latency":
             // One stick deflection timed against the picture. The scene must be still and must react to the stick at once.
-            guard pipeline.probe.stillFor > 0.5 else { return fail("the picture is moving; latency needs a still picture that the stick moves") }
             let side = req["side"] as? String ?? "left"
-            pipeline.probe.arm()
+            if req["motion"] as? Bool == true {
+                // Gameplay: the picture is never still, so the input's effect is a jump in how much consecutive pictures differ.
+                guard pipeline.probe.armMotion() else { return fail("the picture is moving too much to see the input's effect") }
+            } else {
+                guard pipeline.probe.stillFor > 0.5 else { return fail("the picture is moving; latency needs a still picture that the stick moves") }
+                pipeline.probe.arm()
+            }
             do { _ = try mixer.run([SyntheticStep(durationMs: int("ms", 300), stick: side, x: double("x") ?? 0.8, y: double("y") ?? 0)], owner: client) }
             catch { return fail("\(error)") }
             let r = pipeline.probe.wait(timeout: 1.5)
             guard let decoded = r.decodedMs else { return fail("the picture did not change within 1.5 s") }
-            var out: [String: Any] = ["ok": true, "input_to_decoded_ms": decoded, "still_before_ms": r.stillBeforeMs]
+            var out: [String: Any] = ["ok": true, "input_to_decoded_ms": decoded, "still_before_ms": r.stillBeforeMs, "motion_baseline": pipeline.probe.motionBaseline]
             if let d = r.displayedMs { out["input_to_display_ms"] = d }
             return out
         case "pixels":

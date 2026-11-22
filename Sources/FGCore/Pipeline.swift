@@ -140,7 +140,7 @@ public final class FramePipeline {
         let verdict = detector.classify(buffer)
         stats.sample("cadence", ms: (Clock.now() - t0) * 1000)
         stats.received(at: context.arrival, distinct: verdict.distinct)
-        probe.frame(arrival: context.arrival, distinct: verdict.distinct)
+        probe.frame(arrival: context.arrival, distinct: verdict.distinct, mad: verdict.difference.map { Double($0.mad) })
         onVerdict?(context.index, verdict)
         lock.lock()
         traceRing.append(["t_ms": (context.arrival * 1000).rounded() , "index": context.index, "distinct": verdict.distinct, "cut": verdict.sceneCut, "bytes": context.encodedBytes,
