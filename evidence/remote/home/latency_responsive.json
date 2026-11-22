@@ -1,0 +1,127 @@
+{
+ "samples": [
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  }
+ ],
+ "input_to_decoded_ms": null,
+ "input_to_display_ms": null,
+ "failed": 30
+}

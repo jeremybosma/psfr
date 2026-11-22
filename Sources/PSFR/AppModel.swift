@@ -79,6 +79,18 @@ final class AppModel: ObservableObject {
         if UserDefaults.standard.double(forKey: "outputFPS") == 120, (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 { setOutputFPS(120) }
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
         gamepad = Gamepad(mixer: mixer)
+        gamepad?.onLag = { [pipeline] ms in pipeline.stats.sample("padLag", ms: ms) }
+        if ProcessInfo.processInfo.environment["FG_MEASURE_MAIN"] != nil {
+            // Diagnostic: how long work queued on the main thread waits, sampled every 10 ms.
+            let t = Thread { [pipeline] in
+                while true {
+                    let sent = Clock.now()
+                    DispatchQueue.main.async { pipeline.stats.sample("mainLag", ms: (Clock.now() - sent) * 1000) }
+                    usleep(10_000)
+                }
+            }
+            t.start()
+        }
         keyboard = KeyboardPad(mixer: mixer) { [weak self] in
             return self?.phase == .streaming
         }

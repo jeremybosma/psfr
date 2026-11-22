@@ -1,0 +1,165 @@
+{
+ "samples": [
+  {
+   "input_to_decoded_ms": 0.8037080988287926,
+   "input_to_display_ms": 40.73908319696784,
+   "ok": true,
+   "still_before_ms": 2534.1927497647703
+  },
+  {
+   "input_to_decoded_ms": 132.38845858722925,
+   "input_to_display_ms": 192.93395848944783,
+   "ok": true,
+   "still_before_ms": 724.2574165575206
+  },
+  {
+   "input_to_decoded_ms": 119.86450012773275,
+   "input_to_display_ms": 170.83283327519894,
+   "ok": true,
+   "still_before_ms": 956.2240419909358
+  },
+  {
+   "input_to_decoded_ms": 247.81524995341897,
+   "input_to_display_ms": 344.11633340641856,
+   "ok": true,
+   "still_before_ms": 899.9719582498074
+  },
+  {
+   "input_to_decoded_ms": 117.37945815548301,
+   "input_to_display_ms": 186.8708748370409,
+   "ok": true,
+   "still_before_ms": 1077.056833077222
+  },
+  {
+   "input_to_decoded_ms": 115.98804173991084,
+   "input_to_display_ms": 144.21004196628928,
+   "ok": true,
+   "still_before_ms": 676.6594583168626
+  },
+  {
+   "input_to_decoded_ms": 142.74470834061503,
+   "input_to_display_ms": 205.5065417662263,
+   "ok": true,
+   "still_before_ms": 905.6477914564312
+  },
+  {
+   "input_to_decoded_ms": 128.29329166561365,
+   "input_to_display_ms": 162.86629205569625,
+   "ok": true,
+   "still_before_ms": 888.4477079845965
+  },
+  {
+   "input_to_decoded_ms": 133.0524585209787,
+   "input_to_display_ms": 165.76720820739865,
+   "ok": true,
+   "still_before_ms": 916.9499999843538
+  },
+  {
+   "input_to_decoded_ms": 115.66604161635041,
+   "input_to_display_ms": 189.32829145342112,
+   "ok": true,
+   "still_before_ms": 868.6764999292791
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 118.67641657590866,
+   "input_to_display_ms": 177.04729130491614,
+   "ok": true,
+   "still_before_ms": 721.1333750747144
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 126.27149978652596,
+   "input_to_display_ms": 192.33741657808423,
+   "ok": true,
+   "still_before_ms": 1669.4692079909146
+  },
+  {
+   "input_to_decoded_ms": 113.1711252965033,
+   "input_to_display_ms": 146.55095851048827,
+   "ok": true,
+   "still_before_ms": 980.7098330929875
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  }
+ ],
+ "input_to_decoded_ms": {
+  "n": 13,
+  "min": 0.8,
+  "p50": 119.9,
+  "p90": 142.7,
+  "max": 247.8
+ },
+ "input_to_display_ms": {
+  "n": 13,
+  "min": 40.7,
+  "p50": 177.0,
+  "p90": 205.5,
+  "max": 344.1
+ },
+ "failed": 17
+}

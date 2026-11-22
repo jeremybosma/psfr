@@ -82,6 +82,10 @@ public struct StatsSnapshot: Codable {
     public var presentErrorMs = Series([])
     /// How much later than the steadiest recent delivery each new picture arrived.
     public var arrivalJitterMs = Series([])
+    /// From a physical controller's event to this app handling it.
+    public var controllerLagMs = Series([])
+    /// Diagnostic only (FG_MEASURE_MAIN): how long work queued on the main thread waited.
+    public var mainThreadLagMs = Series([])
     public init() {}
 }
 
@@ -195,6 +199,7 @@ public final class PipelineStats {
         s.presentErrorMs = Series(series["presentError", default: []])
         s.commitToDisplayMs = Series(series["commitToGlass", default: []]); s.renderGPUMs = Series(series["gpuRender", default: []]); s.commitToRenderedMs = Series(series["commitToGpuDone", default: []])
         s.arrivalJitterMs = Series(series["jitter", default: []])
+        s.controllerLagMs = Series(series["padLag", default: []]); s.mainThreadLagMs = Series(series["mainLag", default: []])
         return s
     }
 }

@@ -6,6 +6,9 @@ import GameController
 final class Gamepad {
     private let mixer: InputMixer
     private var current: GCController?
+    private let queue = DispatchQueue(label: "input.gamepad", qos: .userInteractive)
+    /// Called with the milliseconds between the controller's event and this app handling it.
+    var onLag: ((Double) -> Void)?
 
     init(mixer: InputMixer) {
         self.mixer = mixer
@@ -25,7 +28,10 @@ final class Gamepad {
             return
         }
         let name = pad.vendorName ?? "Controller"
-        let read: (GCExtendedGamepad) -> Void = { [mixer] g in
+        // Controller events are delivered on their own queue. On the main queue they waited behind every interface redraw,
+        // which was measured at tens of milliseconds several times a second while streaming.
+        pad.handlerQueue = queue
+        let read: (GCExtendedGamepad) -> Void = { [mixer, unowned self] g in
             var s = ControllerState()
             func set(_ pressed: Bool, _ b: PadButton) { if pressed { s.buttons |= b.mask } }
             set(g.buttonA.isPressed, .cross); set(g.buttonB.isPressed, .circle)
@@ -43,6 +49,8 @@ final class Gamepad {
             s.lx = axis(g.leftThumbstick.xAxis.value); s.ly = axis(-g.leftThumbstick.yAxis.value)
             s.rx = axis(g.rightThumbstick.xAxis.value); s.ry = axis(-g.rightThumbstick.yAxis.value)
             mixer.setPhysical(s, connected: true, name: name)
+            let lag = (ProcessInfo.processInfo.systemUptime - g.lastEventTimestamp) * 1000
+            if lag >= 0, lag < 2000 { self.onLag?(lag) }
         }
         g.valueChangedHandler = { g, _ in read(g) }
         read(g)

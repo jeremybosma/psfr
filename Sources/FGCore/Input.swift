@@ -185,6 +185,8 @@ public final class InputMixer {
             actions.removeAll()
         }
         lock.unlock()
+        // Hand the change on at once instead of at the next 4 ms tick.
+        tick()
     }
 
     /// The keyboard counts as the person playing: holding a key drops synthetic input, as the controller does.

@@ -131,6 +131,38 @@ About 270 ms passes before the changed frame reaches the Mac: the game's respons
 encoder, and the internet path in both directions. It excludes a physical controller's wireless link and the
 panel's response time. Expect less on the home network and in gameplay; neither was measured for this number.
 
+## Controller input to picture (home network)
+
+22 November, Mac on Wi-Fi (5 GHz, 160 MHz channel, signal -66 dBm, transmit rate 864 Mbit/s), console on the same
+network, round trip 3.5 ms once settled (15.5 ms was read on the first connection, with arrival jitter p95 65 ms; later
+connections showed p95 between 0 and 12 ms). A synthetic stick deflection timed to the first changed frame, as above.
+
+On the PS5's own control centre, which answers a stick at once, generation off, 1080p60 H.264 unless stated:
+
+| Stream | Samples | Input → changed frame received, p50 / p90 (ms) | Input → changed frame on display, p50 / p90 (ms) |
+|---|---|---|---|
+| 1080p60 H.264, first connection | 30 | 128 / 192 | 158 / 221 |
+| 1080p60 H.264, later connection | 15 | 123 / 132 | 155 / 162 |
+| 720p60 H.264 | 14 | 122 / 138 | 153 / 162 |
+| 1080p60 HEVC | 25 | 125 / 165 | 158 / 196 |
+
+With generation on (first connection, the jittery one): smooth 127 received and 200 on display (18 samples), responsive
+120 and 177 (13 samples). The background of that screen moves, so many attempts were rejected; treat the generation-on
+rows as rough.
+
+On GTA VI's pause menu the same deflection took 252 ms to reach the Mac and 279 ms to reach the display with
+generation off, from only 5 accepted samples.
+
+What this says: about 120 ms passes inside the console and Remote Play before any picture can arrive, whatever the
+resolution or codec, and this game's menu adds about as much again. PSFR then adds about 30 ms with generation off
+(decode, waiting for the refresh, the compositor) and about 75 ms with generation on. Input in live gameplay was not
+measured, because the method needs a still picture. No other client was measured on this console, so whether
+libchiaki's 120 ms matches Sony's own app is not known.
+
+A physical controller's path inside PSFR was checked separately: work queued on the main thread waited 0.004 ms at the
+median and 17 ms at the 99th percentile (40 ms at worst) while streaming, and controller state is forwarded within
+4 ms. Controller events now arrive on their own queue and are forwarded at once.
+
 ## Audio (internet)
 
 Five minutes connected with nothing changed, default settings: 2 dropouts (buffer ran empty), no forced

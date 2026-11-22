@@ -1,0 +1,199 @@
+{
+ "samples": [
+  {
+   "input_to_decoded_ms": 98.97554153576493,
+   "input_to_display_ms": 125.11604139581323,
+   "ok": true,
+   "still_before_ms": 762.6792499795556
+  },
+  {
+   "input_to_decoded_ms": 125.46891672536731,
+   "input_to_display_ms": 151.6232080757618,
+   "ok": true,
+   "still_before_ms": 914.7553332149982
+  },
+  {
+   "input_to_decoded_ms": 116.94800015538931,
+   "input_to_display_ms": 145.28225036337972,
+   "ok": true,
+   "still_before_ms": 823.4509583562613
+  },
+  {
+   "input_to_decoded_ms": 85.02212492749095,
+   "input_to_display_ms": 110.78754160553217,
+   "ok": true,
+   "still_before_ms": 866.948458366096
+  },
+  {
+   "input_to_decoded_ms": 118.46333323046565,
+   "input_to_display_ms": 144.17691668495536,
+   "ok": true,
+   "still_before_ms": 809.8181248642504
+  },
+  {
+   "input_to_decoded_ms": 110.20445823669434,
+   "input_to_display_ms": 139.0987914055586,
+   "ok": true,
+   "still_before_ms": 911.6091253235936
+  },
+  {
+   "input_to_decoded_ms": 138.1456251256168,
+   "input_to_display_ms": 163.3226666599512,
+   "ok": true,
+   "still_before_ms": 834.0348331257701
+  },
+  {
+   "input_to_decoded_ms": 125.365000218153,
+   "input_to_display_ms": 152.55712531507015,
+   "ok": true,
+   "still_before_ms": 919.905458111316
+  },
+  {
+   "input_to_decoded_ms": 139.03900003060699,
+   "input_to_display_ms": 168.6280001886189,
+   "ok": true,
+   "still_before_ms": 864.997582975775
+  },
+  {
+   "input_to_decoded_ms": 170.65566685050726,
+   "input_to_display_ms": 204.7614585608244,
+   "ok": true,
+   "still_before_ms": 914.1987920738757
+  },
+  {
+   "input_to_decoded_ms": 127.81095830723643,
+   "input_to_display_ms": 158.5985836572945,
+   "ok": true,
+   "still_before_ms": 906.0893333517015
+  },
+  {
+   "input_to_decoded_ms": 240.31583312898874,
+   "input_to_display_ms": 266.27779146656394,
+   "ok": true,
+   "still_before_ms": 898.3555836603045
+  },
+  {
+   "input_to_decoded_ms": 192.04104179516435,
+   "input_to_display_ms": 220.69604182615876,
+   "ok": true,
+   "still_before_ms": 912.8376664593816
+  },
+  {
+   "input_to_decoded_ms": 113.99033339694142,
+   "input_to_display_ms": 146.6055833734572,
+   "ok": true,
+   "still_before_ms": 941.0994169302285
+  },
+  {
+   "input_to_decoded_ms": 127.64433305710554,
+   "input_to_display_ms": 160.05216632038355,
+   "ok": true,
+   "still_before_ms": 864.5689999684691
+  },
+  {
+   "input_to_decoded_ms": 150.86904168128967,
+   "input_to_display_ms": 180.24083320051432,
+   "ok": true,
+   "still_before_ms": 843.9274169504642
+  },
+  {
+   "input_to_decoded_ms": 122.3753746598959,
+   "input_to_display_ms": 151.44916670396924,
+   "ok": true,
+   "still_before_ms": 872.2042916342616
+  },
+  {
+   "input_to_decoded_ms": 169.28600007668138,
+   "input_to_display_ms": 202.01470842584968,
+   "ok": true,
+   "still_before_ms": 913.0470417439938
+  },
+  {
+   "input_to_decoded_ms": 141.02849969640374,
+   "input_to_display_ms": 169.56233326345682,
+   "ok": true,
+   "still_before_ms": 849.9093749560416
+  },
+  {
+   "input_to_decoded_ms": 154.5150000602007,
+   "input_to_display_ms": 179.67620817944407,
+   "ok": true,
+   "still_before_ms": 909.7502916119993
+  },
+  {
+   "input_to_decoded_ms": 133.5906251333654,
+   "input_to_display_ms": 160.31566681340337,
+   "ok": true,
+   "still_before_ms": 885.918166488409
+  },
+  {
+   "input_to_decoded_ms": 123.4853332862258,
+   "input_to_display_ms": 156.34783310815692,
+   "ok": true,
+   "still_before_ms": 930.330874864012
+  },
+  {
+   "input_to_decoded_ms": 133.94175004214048,
+   "input_to_display_ms": 159.73716648295522,
+   "ok": true,
+   "still_before_ms": 853.9062915369868
+  },
+  {
+   "input_to_decoded_ms": 114.6825416944921,
+   "input_to_display_ms": 140.90800005942583,
+   "ok": true,
+   "still_before_ms": 926.447166595608
+  },
+  {
+   "input_to_decoded_ms": 112.6308748498559,
+   "input_to_display_ms": 144.2854581400752,
+   "ok": true,
+   "still_before_ms": 873.8536247983575
+  },
+  {
+   "input_to_decoded_ms": 122.0474997535348,
+   "input_to_display_ms": 154.29708315059543,
+   "ok": true,
+   "still_before_ms": 915.8406667411327
+  },
+  {
+   "input_to_decoded_ms": 128.74241638928652,
+   "input_to_display_ms": 158.418333157897,
+   "ok": true,
+   "still_before_ms": 848.7263335846364
+  },
+  {
+   "input_to_decoded_ms": 114.94887480512261,
+   "input_to_display_ms": 141.88554137945175,
+   "ok": true,
+   "still_before_ms": 882.8097083605826
+  },
+  {
+   "input_to_decoded_ms": 117.96145793050528,
+   "input_to_display_ms": 143.71758326888084,
+   "ok": true,
+   "still_before_ms": 850.7542083971202
+  },
+  {
+   "input_to_decoded_ms": 246.9366667792201,
+   "input_to_display_ms": 278.31354178488255,
+   "ok": true,
+   "still_before_ms": 913.7589582242072
+  }
+ ],
+ "input_to_decoded_ms": {
+  "n": 30,
+  "min": 85.0,
+  "p50": 127.6,
+  "p90": 192.0,
+  "max": 246.9
+ },
+ "input_to_display_ms": {
+  "n": 30,
+  "min": 110.8,
+  "p50": 158.4,
+  "p90": 220.7,
+  "max": 278.3
+ },
+ "failed": 0
+}

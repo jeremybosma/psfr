@@ -1,0 +1,175 @@
+{
+ "samples": [
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 636.5536670200527,
+   "input_to_display_ms": 668.0802502669394,
+   "ok": true,
+   "still_before_ms": 767.2439580783248
+  },
+  {
+   "input_to_decoded_ms": 5.925208330154419,
+   "input_to_display_ms": 64.2707496881485,
+   "ok": true,
+   "still_before_ms": 594.5040001533926
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 113.09075029566884,
+   "input_to_display_ms": 194.97687509283423,
+   "ok": true,
+   "still_before_ms": 1460.8269580639899
+  },
+  {
+   "input_to_decoded_ms": 126.06812501326203,
+   "input_to_display_ms": 152.32408326119184,
+   "ok": true,
+   "still_before_ms": 891.9210829772055
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 100.65729171037674,
+   "input_to_display_ms": 179.42783376201987,
+   "ok": true,
+   "still_before_ms": 1369.969416409731
+  },
+  {
+   "input_to_decoded_ms": 133.36866674944758,
+   "input_to_display_ms": 159.4386249780655,
+   "ok": true,
+   "still_before_ms": 906.2137915752828
+  },
+  {
+   "input_to_decoded_ms": 125.85466681048274,
+   "input_to_display_ms": 152.04816684126854,
+   "ok": true,
+   "still_before_ms": 935.0057914853096
+  },
+  {
+   "input_to_decoded_ms": 145.6710835918784,
+   "input_to_display_ms": 179.063250310719,
+   "ok": true,
+   "still_before_ms": 737.0489579625428
+  },
+  {
+   "input_to_decoded_ms": 117.71050002425909,
+   "input_to_display_ms": 201.70916663482785,
+   "ok": true,
+   "still_before_ms": 940.3087082318962
+  },
+  {
+   "input_to_decoded_ms": 124.8521669767797,
+   "input_to_display_ms": 205.09183360263705,
+   "ok": true,
+   "still_before_ms": 880.4030832834542
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 171.188541688025,
+   "input_to_display_ms": 244.80650015175343,
+   "ok": true,
+   "still_before_ms": 570.8274580538273
+  },
+  {
+   "input_to_decoded_ms": 266.74670819193125,
+   "input_to_display_ms": 329.0283330716193,
+   "ok": true,
+   "still_before_ms": 922.6205837912858
+  },
+  {
+   "input_to_decoded_ms": 131.1408751644194,
+   "input_to_display_ms": 203.64229194819927,
+   "ok": true,
+   "still_before_ms": 1037.4374999664724
+  },
+  {
+   "input_to_decoded_ms": 144.4974998012185,
+   "input_to_display_ms": 199.81491658836603,
+   "ok": true,
+   "still_before_ms": 908.0923334695399
+  },
+  {
+   "input_to_decoded_ms": 120.79091696068645,
+   "input_to_display_ms": 199.59283340722322,
+   "ok": true,
+   "still_before_ms": 895.1476663351059
+  },
+  {
+   "input_to_decoded_ms": 127.40820832550526,
+   "input_to_display_ms": 175.46812491491437,
+   "ok": true,
+   "still_before_ms": 929.0988747961819
+  },
+  {
+   "input_to_decoded_ms": 122.15474992990494,
+   "input_to_display_ms": 150.48495819792151,
+   "ok": true,
+   "still_before_ms": 961.3577914424241
+  },
+  {
+   "input_to_decoded_ms": 202.054041903466,
+   "input_to_display_ms": 234.28174993023276,
+   "ok": true,
+   "still_before_ms": 877.8165001422167
+  }
+ ],
+ "input_to_decoded_ms": {
+  "n": 18,
+  "min": 5.9,
+  "p50": 127.4,
+  "p90": 266.7,
+  "max": 636.6
+ },
+ "input_to_display_ms": {
+  "n": 18,
+  "min": 64.3,
+  "p50": 199.6,
+  "p90": 329.0,
+  "max": 668.1
+ },
+ "failed": 12
+}

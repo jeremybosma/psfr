@@ -1,0 +1,149 @@
+{
+ "samples": [
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 239.90141646936536,
+   "input_to_display_ms": 265.72850020602345,
+   "ok": true,
+   "still_before_ms": 1528.8402917794883
+  },
+  {
+   "input_to_decoded_ms": 254.9505834467709,
+   "input_to_display_ms": 279.08279141411185,
+   "ok": true,
+   "still_before_ms": 1319.7116665542126
+  },
+  {
+   "input_to_decoded_ms": 249.9438333325088,
+   "input_to_display_ms": 280.64954141154885,
+   "ok": true,
+   "still_before_ms": 1325.413541868329
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "input_to_decoded_ms": 252.2964170202613,
+   "input_to_display_ms": 279.3637500144541,
+   "ok": true,
+   "still_before_ms": 717.5534996204078
+  },
+  {
+   "input_to_decoded_ms": 251.70062482357025,
+   "input_to_display_ms": 277.74045849218965,
+   "ok": true,
+   "still_before_ms": 948.161874897778
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  },
+  {
+   "error": "the picture is moving; latency needs a still picture that the stick moves",
+   "ok": false
+  }
+ ],
+ "input_to_decoded_ms": {
+  "n": 5,
+  "min": 239.9,
+  "p50": 251.7,
+  "p90": 255.0,
+  "max": 255.0
+ },
+ "input_to_display_ms": {
+  "n": 5,
+  "min": 265.7,
+  "p50": 279.1,
+  "p90": 280.6,
+  "max": 280.6
+ },
+ "failed": 25
+}
