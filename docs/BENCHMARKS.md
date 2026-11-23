@@ -226,7 +226,17 @@ Short gaps, jitter, retransmits and the buffer target did not move, and minutes 
 phases do. The long gaps were fewer with awdl0 down (6 against 14), which one run of this length cannot separate from
 ordinary variation; alternating phases would be needed to say whether AWDL adds to them.
 
-Not settled: how another client behaves on the same link.
+The AWDL question is closed there: not the cause of the frequent gaps, possibly a minor effect on the longest ones,
+not tested further.
+
+The app now counts these stalls itself, from frame arrivals: a frame more than 25 ms late is a stall, more than
+100 ms a long one. Replaying the recorded arrivals, per minute: 8 to 11 stalls on the night link outside its two
+hangs and 5 to 8 long ones inside them; 18 to 35 stalls (one minute of 7) on the daytime link; 18 in the 18 seconds of
+evening driving. The player calls the link poor at 20 stalls or 3 long stalls in the last minute and calm again
+below 10 with no long one, shows a notice over the picture while it is poor, and lists the counts and the Mac's
+Wi-Fi channel, signal and rate under Diagnostics > Network. The tests replay the three recordings.
+
+Not settled: how another client behaves on the same link, and whether a lower bitrate or 720p stalls less on it.
 Keeping generation history through a late picture (branch `rev-244-input-delay`) cut timeline resets from 6 to 2 in
 150 s but failed generations did not fall (61 with 8 long gaps against 28 with 5), one run each, so it is not merged.
 

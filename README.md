@@ -226,7 +226,7 @@ PSFR > Settings > Privacy switches it off; "Show the Last Report" there shows ex
 - Sent: app version and build, macOS version, Mac model identifier, display refresh rate, the stream settings, the
   frame generation settings, whether the connection was local or over the internet, session length, and timing
   figures (frames shown per second, frame interval and delay percentiles, generation and decode time, frames lost or
-  dropped, audio underruns, round trip, worst thermal state, whether the Mac ran on battery).
+  dropped, how often the stream stalled on the network, audio underruns, round trip, worst thermal state, whether the Mac ran on battery).
 - Never sent: PlayStation Network account or sign-in data, the console's name, identifier or address, any identifier
   for the Mac or the installation, game titles, pictures, sound, or input. The sender's internet address is not stored,
   and the time is kept only to the hour.

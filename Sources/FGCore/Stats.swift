@@ -57,6 +57,9 @@ public struct StatsSnapshot: Codable {
     public var sceneCuts = 0
     public var timelineResets = 0
     public var networkFramesLost = 0
+    /// Stalls in the stream arriving: the last minute, and counts since the session began.
+    public var link = LinkHealth()
+    public var linkStalls = 0, linkLongStalls = 0
     public var decodeErrors = 0
     public var queueDepth = 0
     public var targetDelayMs = 0.0
@@ -98,6 +101,7 @@ public final class PipelineStats {
     private var lastPresented: Double?
     private var lastArrival: Double?
     private var lastDistinct: Double?
+    private var linkMonitor = LinkMonitor()
     private let keep = 1200
 
     public init() {}
@@ -105,7 +109,7 @@ public final class PipelineStats {
     public func reset() {
         lock.lock(); defer { lock.unlock() }
         let keepStatic = snap
-        snap = StatsSnapshot()
+        snap = StatsSnapshot(); linkMonitor.reset()
         snap.enhancement = keepStatic.enhancement; snap.targetFPS = keepStatic.targetFPS
         snap.displayRefreshHz = keepStatic.displayRefreshHz; snap.width = keepStatic.width; snap.height = keepStatic.height
         snap.inferenceWidth = keepStatic.inferenceWidth; snap.inferenceHeight = keepStatic.inferenceHeight
@@ -134,9 +138,10 @@ public final class PipelineStats {
 
     public func sample(_ name: String, ms: Double) { lock.lock(); add(name, ms); lock.unlock() }
 
-    public func received(at t: Double, distinct: Bool) {
+    public func received(at t: Double, distinct: Bool, interval: Double = 1.0 / 60) {
         lock.lock(); defer { lock.unlock() }
         snap.framesReceived += 1
+        linkMonitor.frame(at: t, interval: interval)
         mark("stream", t)
         if let l = lastArrival { add("arrival", (t - l) * 1000) }
         lastArrival = t
@@ -178,6 +183,7 @@ public final class PipelineStats {
         let now = Clock.now()
         var s = snap
         s.uptimeSeconds = now - start
+        s.link = linkMonitor.health(at: now); s.linkStalls = linkMonitor.total; s.linkLongStalls = linkMonitor.totalLong
         func rate(_ n: String) -> Double { Double(events[n, default: []].filter { $0 > now - 1 }.count) }
         s.streamFPS = rate("stream"); s.distinctFPS = rate("distinct"); s.generatedFPS = rate("generated")
         s.submittedFPS = rate("submitted"); s.presentedFPS = rate("presented")

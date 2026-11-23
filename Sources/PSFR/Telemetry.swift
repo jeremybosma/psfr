@@ -15,7 +15,7 @@ final class Telemetry: ObservableObject {
     private var base = StatsSnapshot(), baseAudio = AudioStatus()
     private var ticks = 0
     private var series: [String: [Double]] = [:]
-    private var uneven = 0, samples = 0
+    private var uneven = 0, samples = 0, windows = 0, poorWindows = 0
     private var thermalWorst = ProcessInfo.ThermalState.nominal
     private var battery = false
     private var last: (stats: StatsSnapshot, audio: AudioStatus)?
@@ -28,7 +28,7 @@ final class Telemetry: ObservableObject {
 
     func begin(stats: StatsSnapshot, audio: AudioStatus) {
         started = Date(); base = stats; baseAudio = audio
-        ticks = 0; series = [:]; uneven = 0; samples = 0; thermalWorst = .nominal; battery = false; last = nil
+        ticks = 0; series = [:]; uneven = 0; samples = 0; windows = 0; poorWindows = 0; thermalWorst = .nominal; battery = false; last = nil
     }
 
     /// Called twice a second while streaming. Every 20 seconds it keeps one set of numbers from the recent window.
@@ -47,6 +47,8 @@ final class Telemetry: ObservableObject {
         add("gen50", stats.interpolationMs.p50); add("gen95", stats.interpolationMs.p95)
         add("decode50", stats.decodeMs.p50); add("rtt", rttMs)
         uneven += stats.presentIntervalOutliers; samples += stats.presentIntervalSamples
+        windows += 1; if stats.link.poor { poorWindows += 1 }
+        series["stalls", default: []].append(Double(stats.link.stalls))
     }
 
     /// Builds the report for the session that just ended and sends it if statistics are switched on. Sessions under a minute are not reported.
@@ -79,7 +81,9 @@ final class Telemetry: ObservableObject {
             "delay_p50_ms_median": median("delay50"), "delay_p95_ms_median": median("delay95"), "delay_p95_ms_worst": series["delay95"]?.max(),
             "generation_p50_ms_median": median("gen50"), "generation_p95_ms_median": median("gen95"), "decode_p50_ms_median": median("decode50"),
             "generated_late": s.generatedLate - base.generatedLate, "generated_failed": s.generatedFailed - base.generatedFailed,
-            "frames_lost": s.networkFramesLost - base.networkFramesLost, "dropped_late": s.droppedLate - base.droppedLate,
+            "frames_lost": s.networkFramesLost - base.networkFramesLost,
+            "stalls_per_min_median": median("stalls"), "stalls": s.linkStalls - base.linkStalls, "long_stalls": s.linkLongStalls - base.linkLongStalls,
+            "link_poor_share": windows > 0 ? Double(poorWindows) / Double(windows) : nil, "dropped_late": s.droppedLate - base.droppedLate,
             "dropped_overflow": s.droppedOverflow - base.droppedOverflow,
             "audio_underruns": a.underruns - baseAudio.underruns, "audio_resyncs": a.hardResyncs - baseAudio.hardResyncs,
             "rtt_ms_median": median("rtt"), "thermal_worst": ["nominal", "fair", "serious", "critical"][min(thermalWorst.rawValue, 3)],

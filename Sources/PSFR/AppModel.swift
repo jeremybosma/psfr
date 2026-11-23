@@ -36,6 +36,7 @@ final class AppModel: ObservableObject {
     @Published var profile = StreamProfile()
     @Published var showDiagnostics = false
     @Published var showSetup = false
+    @Published var linkNoticeDismissed = false
     @Published var inferenceScale = 1.0
     @Published var outputFPS = 60.0
     @Published var sharpScaling = true
@@ -330,6 +331,7 @@ final class AppModel: ObservableObject {
             phase = .streaming
             mixer.setStreamActive(true)
             telemetry.begin(stats: pipeline.stats.snapshot(), audio: audio.snapshot)
+            linkNoticeDismissed = false
         case .loginPinRequested:
             note("The console asked for its login passcode; that is not supported yet.")
         case .quit(let reason, let isError):

@@ -25,6 +25,7 @@ const fields: Record<string, [string, (v: unknown) => unknown]> = {
   generation_p50_ms_median: ["real", num(0, 10000)], generation_p95_ms_median: ["real", num(0, 10000)],
   decode_p50_ms_median: ["real", num(0, 10000)],
   generated_late: ["integer", int(0, 1e9)], generated_failed: ["integer", int(0, 1e9)],
+  stalls_per_min_median: ["real", num(0, 6000)], stalls: ["integer", int(0, 1e9)], long_stalls: ["integer", int(0, 1e9)], link_poor_share: ["real", num(0, 1)],
   frames_lost: ["integer", int(0, 1e9)], dropped_late: ["integer", int(0, 1e9)], dropped_overflow: ["integer", int(0, 1e9)],
   audio_underruns: ["integer", int(0, 1e9)], audio_resyncs: ["integer", int(0, 1e9)],
   rtt_ms_median: ["real", num(0, 60000)], thermal_worst: ["text", oneOf("nominal", "fair", "serious", "critical")],

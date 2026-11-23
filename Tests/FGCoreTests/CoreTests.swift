@@ -197,6 +197,48 @@ final class PlumbingTests: XCTestCase {
         XCTAssertNil(p.dequeue(vsync: now + 0.03, refreshInterval: 1.0 / 120))
     }
 
+    /// Replays frame arrival times recorded on a home network with both ends on Wi-Fi.
+    private func replay(_ name: String) throws -> (poorShare: Double, health: [LinkHealth], monitor: LinkMonitor) {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/\(name).json")
+        let gaps = try JSONDecoder().decode([Double].self, from: Data(contentsOf: url))
+        var m = LinkMonitor(), t = 0.0, next = 5.0, seen: [LinkHealth] = []
+        m.frame(at: 0, interval: 1.0 / 60)
+        for g in gaps {
+            t += g / 1000
+            m.frame(at: t, interval: 1.0 / 60)
+            if t >= next { seen.append(m.health(at: t)); next += 5 }
+        }
+        seen.append(m.health(at: t))
+        return (Double(seen.filter(\.poor).count) / Double(seen.count), seen, m)
+    }
+
+    func testEveningDriveOnCrowdedWiFiIsPoorWithinSeconds() throws {
+        let r = try replay("arrivals_evening_drive")
+        XCTAssertTrue(r.health.last!.poor)
+        XCTAssertGreaterThanOrEqual(r.health.last!.stalls, 15)
+    }
+
+    func testDaytimeLinkIsPoorMostOfTheTime() throws {
+        let r = try replay("arrivals_day")
+        XCTAssertGreaterThan(r.poorShare, 0.7)
+    }
+
+    func testNightLinkIsPoorOnlyAroundItsHangs() throws {
+        let r = try replay("arrivals_night")
+        XCTAssertFalse(r.health[2].poor, "calm before the first hang")
+        XCTAssertTrue(r.health.contains { $0.poor && $0.longStalls >= 3 })
+        XCTAssertLessThan(r.health.map(\.stalls).max()!, LinkMonitor.poorStalls, "short stalls alone never crossed the limit that night")
+    }
+
+    func testSteadyStreamAndPausesAreNotStalls() {
+        var m = LinkMonitor()
+        var t = 0.0
+        for i in 0..<3600 { t += 1.0 / 60 + (i % 7 == 0 ? 0.012 : -0.002); m.frame(at: t, interval: 1.0 / 60) }
+        t += 30; m.frame(at: t, interval: 1.0 / 60)
+        let h = m.health(at: t)
+        XCTAssertEqual(h.stalls, 0); XCTAssertFalse(h.poor)
+    }
+
     func testQueueStaysBounded() {
         let p = FramePipeline(enhancement: false)
         let scene = FixtureScene(width: 640, height: 360)

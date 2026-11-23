@@ -13,6 +13,10 @@ struct ContentView: View {
             VideoSurface(pipeline: model.pipeline, active: model.isActive)
             if !showsVideo { idleCard }
         }
+        .overlay(alignment: .top) {
+            if showsVideo, model.stats.link.poor, !model.linkNoticeDismissed { LinkNotice(health: model.stats.link) { model.linkNoticeDismissed = true } }
+        }
+        .animation(.default, value: model.stats.link.poor)
         .toolbar {
             ToolbarItem(placement: .navigation) { statusPills }
             ToolbarItemGroup(placement: .primaryAction) {
@@ -113,6 +117,28 @@ struct ContentView: View {
 }
 
 /// The keyboard's controller bindings, grouped the way a controller is laid out.
+/// Shown over the picture while the network keeps interrupting the stream, so the stutter is not mistaken for the app or the game.
+struct LinkNotice: View {
+    let health: LinkHealth
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "wifi.exclamationmark").font(.title3).foregroundStyle(.yellow)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Your network is interrupting the stream").font(.callout.weight(.semibold))
+                Text("\(health.stalls) short freezes in the last minute. That causes stutter and extra delay. A network cable to the PS5 helps most, then one to this Mac, then a less crowded Wi-Fi band.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Button(action: dismiss) { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Hide until the next session")
+        }
+        .padding(12).frame(maxWidth: 440)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.top, 12)
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+}
+
 struct KeyboardHelp: View {
     private func keys(_ label: String) -> String {
         KeyboardPad.bindings.filter { $0.label == label }.map(\.key).joined(separator: " or ")
@@ -171,6 +197,16 @@ struct DiagnosticsView: View {
                 row("Frames lost on network", "\(s.networkFramesLost)")
                 row("Decode", "\(ms(s.decodeMs.p50))\(model.hardwareDecode ? " hardware" : "")")
                 row("Round trip", ms(model.rttMs))
+            }
+            Section("Network") {
+                row("Link", s.link.poor ? "Interrupting the stream" : "Steady")
+                row("Stalls in the last minute", "\(s.link.stalls), \(s.link.longStalls) over 100 ms")
+                row("Longest stall", ms(s.link.longestMs))
+                row("Stalls this session", "\(s.linkStalls), \(s.linkLongStalls) over 100 ms")
+                row("Arrival jitter", "\(ms(s.arrivalJitterMs.p50)) (p95 \(ms(s.arrivalJitterMs.p95)))")
+                if let wifi = WiFi.summary { LabeledContent("This Mac's Wi-Fi") { Text(wifi).foregroundStyle(.secondary).multilineTextAlignment(.trailing) } }
+                Text("A stall is a frame that arrived more than 25 ms late. More than \(LinkMonitor.poorStalls) a minute, or \(LinkMonitor.poorLongStalls) long ones, shows as stutter and adds delay. PSFR cannot repair it: a network cable to the PS5 helps most, then one to this Mac, then a less crowded Wi-Fi band.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section("Frame generation") {
                 row("Engine", s.interpolator == "VTLowLatencyFrameInterpolation" ? "Apple low-latency interpolation" : s.interpolator)

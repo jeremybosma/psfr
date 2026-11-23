@@ -139,7 +139,7 @@ public final class FramePipeline {
         let t0 = Clock.now()
         let verdict = detector.classify(buffer)
         stats.sample("cadence", ms: (Clock.now() - t0) * 1000)
-        stats.received(at: context.arrival, distinct: verdict.distinct)
+        stats.received(at: context.arrival, distinct: verdict.distinct, interval: 1 / context.streamFPS)
         probe.frame(arrival: context.arrival, distinct: verdict.distinct, mad: verdict.difference.map { Double($0.mad) })
         onVerdict?(context.index, verdict)
         lock.lock()
