@@ -203,6 +203,7 @@ struct DiagnosticsView: View {
                 row("Stalls in the last minute", "\(s.link.stalls), \(s.link.longStalls) over 100 ms")
                 row("Longest stall", ms(s.link.longestMs))
                 row("Stalls this session", "\(s.linkStalls), \(s.linkLongStalls) over 100 ms")
+                row("Frames lost / not rebuilt", "\(s.networkFramesLost) / \(s.fecFailures)")
                 row("Arrival jitter", "\(ms(s.arrivalJitterMs.p50)) (p95 \(ms(s.arrivalJitterMs.p95)))")
                 if let wifi = WiFi.summary { LabeledContent("This Mac's Wi-Fi") { Text(wifi).foregroundStyle(.secondary).multilineTextAlignment(.trailing) } }
                 Text("A stall is a frame that arrived more than 25 ms late. More than \(LinkMonitor.poorStalls) a minute, or \(LinkMonitor.poorLongStalls) long ones, shows as stutter and adds delay. PSFR cannot repair it: a network cable to the PS5 helps most, then one to this Mac, then a less crowded Wi-Fi band.")

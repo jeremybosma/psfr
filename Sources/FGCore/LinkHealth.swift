@@ -20,7 +20,7 @@ public struct LinkMonitor {
     public static let stallMs = 25.0, longStallMs = 100.0
     public static let poorStalls = 20, poorLongStalls = 3, calmStalls = 10
 
-    private var last: Double?
+    private var last: Double?, first: Double?
     private var recent: [(at: Double, ms: Double)] = []
     private var poor = false
     public private(set) var total = 0, totalLong = 0
@@ -31,6 +31,9 @@ public struct LinkMonitor {
 
     public mutating func frame(at t: Double, interval: Double) {
         defer { last = t }
+        if first == nil { first = t }
+        // The first seconds of a stream arrive unevenly while the console starts sending.
+        guard t - first! > 5 else { return }
         // A gap of seconds is a pause or a reconnection, not a stall.
         guard let l = last, t - l < 2 else { return }
         let late = (t - l - interval) * 1000

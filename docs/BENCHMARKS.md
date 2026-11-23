@@ -236,9 +236,43 @@ evening driving. The player calls the link poor at 20 stalls or 3 long stalls in
 below 10 with no long one, shows a notice over the picture while it is poor, and lists the counts and the Mac's
 Wi-Fi channel, signal and rate under Diagnostics > Network. The tests replay the three recordings.
 
-Not settled: how another client behaves on the same link, and whether a lower bitrate or 720p stalls less on it.
-Keeping generation history through a late picture (branch `rev-244-input-delay`) cut timeline resets from 6 to 2 in
-150 s but failed generations did not fall (61 with 8 long gaps against 28 with 5), one run each, so it is not merged.
+Stream settings do not change the stall rate. Four profiles, alternated twice, three minutes each on the game's pause
+menu, stalls per minute as the app counts them:
+
+| Profile | Round 1, by minute | Round 2, by minute | Frames lost |
+|---|---|---|---|
+| 1080p, 15 Mbit/s, H.264 | 111, 33, 69 | 13, 10, 12 | 0 |
+| 1080p, 6 Mbit/s, H.264 | 41, 11, 2 | 16, 23, 2 | 0 |
+| 720p, 6 Mbit/s, H.264 | 7, 8, 65 | 11, 4, 5 | 0 |
+| 1080p, 6 Mbit/s, HEVC | 26, 20, 36 | 2, 13, 11 | 0 |
+
+One profile's minutes range from 2 to 111, more than any difference between profiles, and with a slowly turning
+camera the stream carried about 2.5 Mbit/s whatever the cap. No automatic step-down was built. The notice over the
+picture appeared in the live session at 21 stalls in a minute and cleared on calm stretches.
+
+What did help is in [VEYRA.md](VEYRA.md): libchiaki's receive buffer was 100 KB, so the burst after a stall overflowed
+it. With 4 MB, packets dropped at the socket went from 120, 12 and 7 per two minutes to 0, 0 and 0, and lost frames
+from 36, 3 and 1 to none. The stalls remain; the lost frames and the keyframe waits that followed them do not.
+
+Full screen does not shorten commit to display: 20.8 ms against 20.7 ms in a window, on the 120 Hz panel.
+
+Not settled: how another client behaves on the same link. Jeremy's own comparison with Sony's app ("similar if not
+the same") is the only one; a measured baseline was not pursued.
+
+Defaults after these runs: 60 FPS output with smooth pacing, 1080p at 15 Mbit/s H.264, and the 4 MB receive buffer
+always. Nothing switches automatically on a poor link, because no setting measured here stalls less on one: 120 FPS
+output costs 22 ms more than 60, responsive pacing adds the same delay as smooth at 60, and a deeper buffer (60 ms
+against 25 ms, two alternated pairs) left failed generations at 48 and 21 against 19 and 47 while adding 3 to 4 ms.
+The app's part on a poor link is the notice.
+
+Closing run on the final build: 10.5 minutes connected with generation on while the link stalled about 108 times a
+minute (1,128 stalls). The app stayed up, software delay held between 69 and 77 ms and the queue at 3 or fewer, no
+frames were lost or left unrebuilt, no decode errors, audio kept arriving with 24 underruns and 18 resyncs, 119
+generations were skipped out of about 16,800. The keyboard, the control socket and Diagnostics > Network were checked
+in the same session.
+Keeping generation history through a late picture cut timeline resets from 6 to 2 in 150 s but failed generations
+did not fall (61 with 8 long gaps against 28 with 5). Two more alternated pairs agreed (23 and 55 against 17 and 23),
+so it was dropped.
 
 ## Audio (internet)
 
@@ -257,10 +291,12 @@ numbers are not comparable with the tables above, which use a different network 
 
 ## Not measured
 
-- A physical controller. None was available; see [CONTROLLER_TEST.md](CONTROLLER_TEST.md).
+- A physical controller's timing. A DualSense was used through PSFR on 22 November and worked, but the controller-lag
+  figure has no samples from that session; see [CONTROLLER_TEST.md](CONTROLLER_TEST.md).
 - Latency with a camera pointed at the screen. All timings are software timestamps up to the compositor.
 - GPU utilisation, and power during live play (the live runs were too short for the battery controller's reading).
-- The home network after optimization, fast action, sustained driving (two minutes only), picture quality of generated
+- Fast action and sustained driving (two minutes only), stream bitrate at driving speed, picture quality of generated
   frames at driving speed, running on battery, and any game other than GTA VI.
+- A wired console or Mac. Every home figure has both ends on Wi-Fi.
 - A console that is really switched off and a router that really blocks the connection (messages were checked by
   injecting those failures).

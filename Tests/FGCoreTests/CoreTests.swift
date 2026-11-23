@@ -202,7 +202,9 @@ final class PlumbingTests: XCTestCase {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/\(name).json")
         let gaps = try JSONDecoder().decode([Double].self, from: Data(contentsOf: url))
         var m = LinkMonitor(), t = 0.0, next = 5.0, seen: [LinkHealth] = []
-        m.frame(at: 0, interval: 1.0 / 60)
+        // The recordings start mid-stream; a steady lead-in takes the place of the start-up seconds the monitor skips.
+        for _ in 0..<360 { m.frame(at: t, interval: 1.0 / 60); t += 1.0 / 60 }
+        next = t + 5
         for g in gaps {
             t += g / 1000
             m.frame(at: t, interval: 1.0 / 60)

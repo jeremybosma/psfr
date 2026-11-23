@@ -61,6 +61,8 @@ public struct StatsSnapshot: Codable {
     public var link = LinkHealth()
     public var linkStalls = 0, linkLongStalls = 0
     public var decodeErrors = 0
+    /// Frames libchiaki could not rebuild from the packets that arrived.
+    public var fecFailures = 0
     public var queueDepth = 0
     public var targetDelayMs = 0.0
     public var jitterMarginMs = 0.0

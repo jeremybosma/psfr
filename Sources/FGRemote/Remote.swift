@@ -280,6 +280,7 @@ public final class RemoteSession {
             case FG_EVENT_LOGIN_PIN_REQUEST: me.onEvent?(.loginPinRequested(incorrect: code != 0))
             case FG_EVENT_QUIT: me.onEvent?(.quit(reason: message, isError: isError))
             case FG_EVENT_NICKNAME: me.onEvent?(.nickname(message))
+            case FG_EVENT_FEC_FAILURE: me.pipeline.stats.update { $0.fecFailures += 1 }
             default: break
             }
         }

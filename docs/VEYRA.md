@@ -56,3 +56,57 @@ DLSS frame generation, DLSS 5 enhancement, RTX Video Super Resolution and HDR, N
 and the RX 7000 network are vendor runtimes for Windows GPUs. None runs on Apple silicon. The capture-card path
 needs hardware this setup does not have. On a Mac the available pieces are VideoToolbox frame interpolation and
 super resolution, and MetalFX scaling.
+
+## How Veyra, chiaki-ng and Moonlight handle an unsteady network (read from source)
+
+Read on 23 November 2026 for one question: on a network where the stream stops arriving for 25 to 500 ms many times a
+minute and then lands in a burst, what do these projects do, and what should PSFR take from them? Veyra's source is
+public (github.com/Likely7/Veyra-NRVideo, read at c6633121, after 2.2.0); chiaki-ng is the pinned v1.10.1 in
+`vendor/`; Moonlight is moonlight-common-c b4ee1cea and moonlight-qt 2dc63d1f.
+
+None of the three has a jitter buffer for video. All show the newest frame and treat a backlog as something to throw
+away. PSFR's adaptive playout delay already does more against late arrival than any of them.
+
+**Veyra.** Its Chiaki patches are build compatibility, extra frame metadata on the video callback, and the controller
+backports; nothing touches receiving, error correction or the socket.
+
+- Frame queue (`src/remoteplay/VideoIngress.cpp`): at most 4 encoded frames or 100 ms waiting for the decoder. On
+  overflow, age, a gap in the frame index or a lost frame it empties the queue, drops everything until a keyframe and
+  asks the console for one, at most every 500 ms. That is the opposite of a jitter buffer.
+- The "expired queued frames" fix in 2.2.0 (commit 86383c70) repaired a race in that queue: a frame stamped after the
+  reader sampled its clock counted as expired, which flushed the queue and froze the picture for 0.15 to 0.25 s with
+  nothing lost. PSFR has no such queue, so there is nothing to fix here.
+- "Pacing repair" (`include/veyra/engine/FramePacingRepair.h`) re-times a 30 FPS game that shows its pictures
+  unevenly onto an even grid, and restarts on a stall. It is for captured games, not for network lateness.
+- Timestamps (`src/remoteplay/Timeline.cpp`): each frame is timed from its index plus a phase that follows the
+  earliest arrival in the last second. PSFR's timeline does the same from a 1.5 s window.
+- Stream loss: a keyframe request after 1 s without a decoded frame, again at 3 s, a reconnection at 6 s.
+- It never changes bitrate or resolution on a bad link. The 1.0.2 notes say "Wired networking is recommended for the
+  PC and PS5" and that recovery does not cure Wi-Fi.
+
+**chiaki-ng.** No playout buffer. Error correction, corrupt-frame reports and keyframe requests all answer loss, not
+delay. The congestion report sent to the console every 200 ms carries received and lost packet counts and nothing
+about delay. Bitrate is fixed when connecting. It sets the stream socket's receive buffer to 102,400 bytes
+(`lib/src/takion.c`), the size of the window it advertises to the console.
+
+**Moonlight.** No jitter buffer and no adaptive bitrate. Its "slow connection" warning counts lost frames only (30%
+in one three-second window, or 15% in two). It sets a receive buffer of about 2.9 MB on the video socket so that a
+pause followed by a burst is not dropped.
+
+What was tried on the home network with both ends on Wi-Fi (two-minute blocks, alternated, a slow camera turn in
+GTA VI, generation on, smooth pacing):
+
+| Technique | From | Result | Decision |
+|---|---|---|---|
+| Receive buffer of 4 MB instead of 100 KB | Moonlight | Packets dropped at the full socket 120, 12, 7 against 0, 0, 0; frames lost 36, 3, 1 against 0, 0, 0; frames that could not be rebuilt 4, 2, 1 against 0, 0, 0 | Adopted (`patches/chiaki-ng-receive-buffer.patch`) |
+| Deeper buffer for smooth pacing, cap 60 ms instead of 25 | PSFR's own lever | Uneven frame intervals 3.8% and 3.5% against 3.5% and 3.1%; delay 3 to 4 ms higher | Rejected |
+| Keep generation history through a late frame | PSFR's own | Failed generations 23 and 55 against 17 and 23 (earlier run 61 against 28) | Rejected, branch deleted |
+| Lower bitrate, 720p, HEVC | chiaki-ng's defaults | Stalls per minute overlap completely between arms (2 to 111 within one arm); the stream carried about 2.5 Mbit/s against caps of 6 and 15 | Rejected; no automatic step-down |
+| Decoding off libchiaki's receive thread | Veyra's layout | Decode takes 0.8 ms; in 14 minutes of timing the receive thread was never busy for more than 15 ms; with the larger buffer nothing is dropped while it works | Not needed |
+| No keyframe wait after an unrecoverable frame | chiaki-ng's GUI default | With the larger buffer there were no unrecoverable frames left to compare | Not needed |
+| Flush-and-keyframe queue, pacing repair | Veyra | They discard or re-time; neither hides a stall | Not applicable |
+| Wi-Fi priority marking on the client's sockets | Moonlight | It marks only what the Mac sends; the stalls are in the console-to-Mac direction | Not applicable |
+| Stopping the Wi-Fi adapter from scanning | Moonlight, Windows only | The Mac's nearest equivalent, AWDL, was switched off for a test: 51 gaps a minute against 59 | Not the cause |
+
+The stall itself cannot be removed in software: it can only be hidden by buffering as long as the stall lasts, which
+costs that much delay, or removed on the network. Veyra's wired recommendation and its capture-card path say the same.

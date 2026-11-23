@@ -250,12 +250,13 @@ Update checks contact `psfr.app` and can be switched off in Settings > Updates.
 
 Stated plainly, so nobody assumes otherwise:
 
-- Physical controllers. A DualSense was never connected during development; the checklist in
-  [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is still open. The keyboard and scripted input were used throughout.
+- Physical controllers beyond one evening. A DualSense was played through PSFR once and worked; the checklist in
+  [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is still open and its timing was not measured.
 - Sustained driving. The 30-minute run panned the map; the driving run ended after about two minutes, so there are no
   long measurements or artifact checks at speed.
 - Any Mac other than one M5 MacBook Pro, and any console or game other than one PS5 running GTA VI.
-- The home network after the last round of optimisation; the published live numbers were taken over the internet.
+- A wired network. The home measurements have both the console and the Mac on Wi-Fi, where the stream stalls many
+  times a minute; PSFR says so on screen when that happens, and a cable to the console is the fix.
 - Running on battery with the display kept awake for a long session.
 - Installing an update from one release to the next. The first release has nothing to update from.
 
