@@ -40,6 +40,11 @@ struct PSFRApp: App {
     @StateObject private var model = AppModel()
     @StateObject private var updater = AppUpdater()
 
+    init() {
+        // A write to a connection the console has already closed must fail with an error, not end the app.
+        signal(SIGPIPE, SIG_IGN)
+    }
+
     var body: some Scene {
         Window("PSFR", id: "player") {
             ContentView()

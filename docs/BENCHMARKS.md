@@ -155,13 +155,60 @@ generation off, from only 5 accepted samples.
 
 What this says: about 120 ms passes inside the console and Remote Play before any picture can arrive, whatever the
 resolution or codec, and this game's menu adds about as much again. PSFR then adds about 30 ms with generation off
-(decode, waiting for the refresh, the compositor) and about 75 ms with generation on. Input in live gameplay was not
-measured, because the method needs a still picture. No other client was measured on this console, so whether
+(decode, waiting for the refresh, the compositor) and about 75 ms with generation on. Input in live gameplay was measured
+the next day with a different method (next section). No other client was measured on this console, so whether
 libchiaki's 120 ms matches Sony's own app is not known.
 
 A physical controller's path inside PSFR was checked separately: work queued on the main thread waited 0.004 ms at the
 median and 17 ms at the 99th percentile (40 ms at worst) while streaming, and controller state is forwarded within
 4 ms. Controller events now arrive on their own queue and are forwarded at once.
+
+## Camera in gameplay, and where the home network stalls
+
+23 November, about 03:30 local time, same Mac and network, GTA VI with the character standing in a room. A synthetic
+right-stick deflection (0.9 for 150 ms) timed to the first new picture that differs at least three times more than the
+pictures before it did, so the picture does not have to be still. The game renders 30 new pictures a second, so the
+figure to "received" moves in 33 ms steps and its median shifts between batches (184 to 238 ms) whatever the mode;
+compare modes by the delay PSFR adds, which is measured within each sample.
+
+Stick to the first reacting picture reaching the Mac, all 259 samples pooled: 181 / 216 / 247 ms at p10 / p50 / p90.
+
+| Mode | Samples | PSFR adds, p50 / p90 (ms) | Stick → display, p50 / p90 (ms) | Buffer target (ms) |
+|---|---|---|---|---|
+| Generation off | 38 + 44 | 30 / 34 and 28 / 33 | 213 / 245 and 265 / 276 | none |
+| 60 smooth | 44 | 38 / 49 | 251 / 279 | 75 |
+| 60 responsive | 44 | 38 / 41 | 272 / 281 | 57 |
+| 120 smooth | 45 | 60 / 64 | 274 / 305 | 96 |
+| 120 responsive | 44 | 60 / 64 | 298 / 326 | 87 |
+
+With generation on, the first picture that shows the stick's effect is a generated one, shown one output frame before
+the real picture it leads to, which is why 60 FPS generation adds only about 8 ms over off at this hour (arrival
+jitter p95 7 to 40 ms). The real picture follows at the buffer target. Presenting one refresh earlier
+(`present-ahead 1`) left generation off unchanged (31 against 31 ms, 30 samples each) and took 6 ms off responsive
+(35 against 41 ms) while uneven frame intervals rose from 46 to 492 of 1,200, so it was not adopted. Commit to display
+stayed at 24.7 to 24.9 ms in every mode, three refreshes of the 120 Hz panel, in a window.
+
+The stream stalls on this network. Timing every packet inside libchiaki's receive loop for three minutes, with a
+10 Hz ping to the console and the Wi-Fi counters alongside:
+
+- 56 gaps of more than 25 ms in which no packet at all arrived, audio included; the receive thread was never busy
+  for more than 15 ms. After each gap the frames sent meanwhile land within a few milliseconds of each other, so the
+  console kept sending and the packets waited in transit.
+- Two episodes of about two seconds, 74 s apart, held gaps of 100 to 500 ms; in the same seconds pings to the console
+  took 300 to 840 ms (p50 4.4 ms, p99 450 ms over 1,769 pings). 36 of the 43 slow pings fell inside a gap.
+- The Mac's transmit rate sat near 100 Mbit/s for most of the run against 864 Mbit/s at rest, with 12 to 15% of sent
+  frames retransmitted, the channel busy 25 to 36% of the time and about 160 beacons from neighbouring networks every
+  five seconds, while the receive rate stayed at 1,297 Mbit/s. No scan or channel change was logged in either episode.
+  The 160 MHz channel is number 60, shared with radar.
+- In the evening the same link was worse: 18 stalls in 18 s of driving, arrival jitter p95 70 ms, buffer target 68 to
+  80 ms, 37 timeline resets and 147 failed generations in 3.5 minutes. Motion between new pictures in that drive was
+  0.3 at the median and 2.9 at the 99th percentile against scene-cut thresholds of 14 and more: fast driving does not
+  trip the cut detector (4 cuts in that session).
+
+Not settled: whether the Mac's AWDL interface (AirDrop, AirPlay) contributes, since taking it down needs an
+administrator password; whether the console is on a cable; and how another client behaves on the same link.
+Keeping generation history through a late picture (branch `rev-244-input-delay`) cut timeline resets from 6 to 2 in
+150 s but failed generations did not fall (61 with 8 long gaps against 28 with 5), one run each, so it is not merged.
 
 ## Audio (internet)
 
