@@ -205,8 +205,28 @@ The stream stalls on this network. Timing every packet inside libchiaki's receiv
   0.3 at the median and 2.9 at the 99th percentile against scene-cut thresholds of 14 and more: fast driving does not
   trip the cut detector (4 cuts in that session).
 
-Not settled: whether the Mac's AWDL interface (AirDrop, AirPlay) contributes, since taking it down needs an
-administrator password; whether the console is on a cable; and how another client behaves on the same link.
+The console is on Wi-Fi too, so every packet crosses the air twice, console to access point and access point to Mac,
+and both hops compete for the same channel. A cable to either end removes one of them.
+
+AWDL (the Mac's AirDrop and AirPlay interface) is not the main cause. One continuous capture on the game's pause menu
+on 23 November, four minutes with awdl0 up and then four with it held down (confirmed inactive throughout):
+
+| | awdl0 up | awdl0 down |
+|---|---|---|
+| Gaps over 25 ms per minute (by minute) | 59 (51, 47, 77, 58) | 51 (70, 34, 55, 49) |
+| Gaps over 100 ms per minute (by minute) | 3.4 (5, 2, 0, 7) | 1.5 (2, 0, 1, 3) |
+| Longest gap (ms) | 335 | 159 |
+| Ping to the console p50 / p99 / max (ms) | 10.7 / 178 / 858 | 10.5 / 103 / 338 |
+| Sent frames retransmitted | 22% | 26% |
+| Time with transmit rate under 300 Mbit/s | 78% | 81% |
+| Arrival jitter p95, median of readings (ms) | 11.2 | 11.6 |
+| Buffer target, median (ms) | 62 | 61 |
+
+Short gaps, jitter, retransmits and the buffer target did not move, and minutes differ from each other more than the
+phases do. The long gaps were fewer with awdl0 down (6 against 14), which one run of this length cannot separate from
+ordinary variation; alternating phases would be needed to say whether AWDL adds to them.
+
+Not settled: how another client behaves on the same link.
 Keeping generation history through a late picture (branch `rev-244-input-delay`) cut timeline resets from 6 to 2 in
 150 s but failed generations did not fall (61 with 8 long gaps against 28 with 5), one run each, so it is not merged.
 
