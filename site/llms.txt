@@ -7,7 +7,7 @@ Key facts:
 - PSFR does not run games on the Mac. It streams from the user's own PS5 with Remote Play; the user needs their own PS5 and their own copy of the game.
 - Requirements: Mac with Apple silicon, macOS 27, a PS5 with Remote Play allowed, an account for PlayStation Network, a display running at 60 Hz or 120 Hz.
 - Price: free. Licence: AGPL-3.0-only. Source: https://github.com/jeremybosma/psfr
-- Version 1.0.0, released 21 November 2026. Download: https://psfr.jeremybosma.nl/download/PSFR.zip. The download is signed with a Developer ID and notarized by Apple.
+- Version 1.0.0, released 6 December 2026. Download: https://psfr.jeremybosma.nl/download/PSFR.zip. The download is signed with a Developer ID and notarized by Apple.
 - PSFR is an unofficial project by Jeremy Bosma. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Rockstar Games or Apple.
 - Frame generation uses Apple's VideoToolbox low-latency frame interpolation (VTLowLatencyFrameInterpolation) and takes 10 ms per generated frame at 1080p (median; 95th percentile 12.8 ms).
 - Frame generation adds about 37 ms of delay: the player added 65 ms with it on and 28 ms with it off. It can be switched off on the same stream at any time (toolbar or Command-E).

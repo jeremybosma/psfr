@@ -1,0 +1,25 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>PSFR</title>
+        <item>
+            <title>1.0.0</title>
+            <pubDate>Sun, 06 Dec 2026 23:11:16 +0100</pubDate>
+            <link>https://psfr.jeremybosma.nl</link>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>PSFR 1.0.0</h2>
+<p>The first release. PSFR plays your PS5 over Remote Play, at home or over the internet, and generates the in-between frames on the Mac so a game that renders 30 frames per second is shown at 60.</p>
+<ul>
+<li>Frame generation with Apple's low-latency frame interpolation, about 10 ms a frame at 1080p on an M5 MacBook Pro, for about 37 ms of added delay.</li>
+<li>Settings for the stream, frame generation, updates and privacy.</li>
+<li>Automatic updates.</li>
+<li>Anonymous performance statistics, on by default, switched off in Settings &gt; Privacy.</li>
+</ul>
+<p><b>Not tested yet:</b> physical controllers beyond one evening, long driving sessions, Macs other than an M5 MacBook Pro, a wired network, and long sessions on battery.</p>
+]]></description>
+            <enclosure url="https://psfr.jeremybosma.nl/download/PSFR-1.0.0.zip" length="6742319" type="application/octet-stream" sparkle:edSignature="qSajkCt9cvnwZh8SedlQjAvQimhwmQOqEJ/xAP9tGbpp+LyrwdItQn7z0AkHorc/uEryzCy4KZpHQRPB8UmWDw=="/>
+        </item>
+    </channel>
+</rss>
