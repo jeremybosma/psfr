@@ -7,7 +7,7 @@ Key facts:
 - PSFR does not run games on the Mac. It streams from the user's own PS5 with Remote Play; the user needs their own PS5 and their own copy of the game.
 - Requirements: Mac with Apple silicon, macOS 27, a PS5 with Remote Play allowed, an account for PlayStation Network, a display running at 60 Hz or 120 Hz.
 - Price: free. Licence: AGPL-3.0-only. Source: https://github.com/jeremybosma/psfr
-- First release: coming soon. It will be signed with a Developer ID and notarized by Apple, and offered at https://psfr.app.
+- Version 1.0.0, released 21 November 2026. Download: https://psfr.jeremybosma.nl/download/PSFR.zip. The download is signed with a Developer ID and notarized by Apple.
 - PSFR is an unofficial project by Jeremy Bosma. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Rockstar Games or Apple.
 - Frame generation uses Apple's VideoToolbox low-latency frame interpolation (VTLowLatencyFrameInterpolation) and takes 10 ms per generated frame at 1080p (median; 95th percentile 12.8 ms).
 - Frame generation adds about 37 ms of delay: the player added 65 ms with it on and 28 ms with it off. It can be switched off on the same stream at any time (toolbar or Command-E).
@@ -21,15 +21,15 @@ Key facts:
 
 ## Pages
 
-- [PSFR overview](https://psfr.app/): what PSFR is, how frame generation works, the measured numbers, tech specs, questions and answers
-- [GTA VI at 60 FPS on a Mac](https://psfr.app/gta-vi): the GTA VI use case, setup in three steps, the tradeoff, questions and answers
-- [Privacy](https://psfr.app/privacy): exactly what the app sends and what it never sends
+- [PSFR overview](https://psfr.jeremybosma.nl/): what PSFR is, how frame generation works, the measured numbers, tech specs, questions and answers
+- [GTA VI at 60 FPS on a Mac](https://psfr.jeremybosma.nl/gta-vi): the GTA VI use case, setup in three steps, the tradeoff, questions and answers
+- [Privacy](https://psfr.jeremybosma.nl/privacy): exactly what the app sends and what it never sends
 
 ## Blog
 
-- [How to play GTA VI at 60 FPS on a Mac](https://psfr.app/blog/gta-vi-60-fps-mac): practical setup guide, stream settings, away from home, troubleshooting
-- [How frame generation turns 30 FPS into 60 on Apple silicon](https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon): cadence detection, VideoToolbox interpolation, pacing, measured results, limits
-- [Feed](https://psfr.app/blog/feed.xml): Atom feed of the blog
+- [How to play GTA VI at 60 FPS on a Mac](https://psfr.jeremybosma.nl/blog/gta-vi-60-fps-mac): practical setup guide, stream settings, away from home, troubleshooting
+- [How frame generation turns 30 FPS into 60 on Apple silicon](https://psfr.jeremybosma.nl/blog/frame-generation-30-to-60-fps-apple-silicon): cadence detection, VideoToolbox interpolation, pacing, measured results, limits
+- [Feed](https://psfr.jeremybosma.nl/blog/feed.xml): Atom feed of the blog
 
 ## Source and measurements
 

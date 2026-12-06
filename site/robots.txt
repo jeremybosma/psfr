@@ -22,4 +22,4 @@ User-agent: CCBot
 Allow: /
 Disallow: /api/
 
-Sitemap: https://psfr.app/sitemap.xml
+Sitemap: https://psfr.jeremybosma.nl/sitemap.xml

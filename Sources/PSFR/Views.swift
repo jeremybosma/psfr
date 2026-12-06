@@ -421,7 +421,7 @@ struct StatisticsNotice: View {
             Toggle("Share anonymous performance statistics", isOn: $telemetry.enabled)
             Text("You can change this at any time in PSFR > Settings > Privacy.").font(.callout).foregroundStyle(.secondary)
             HStack {
-                Link("What is sent", destination: URL(string: "https://psfr.app/privacy")!)
+                Link("What is sent", destination: URL(string: "https://psfr.jeremybosma.nl/privacy")!)
                 Spacer()
                 Button("Continue") { done() }.keyboardShortcut(.defaultAction)
             }

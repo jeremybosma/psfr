@@ -1,6 +1,6 @@
 # PSFR website
 
-The marketing site for PSFR, served at https://psfr.app. Plain HTML, CSS and a little vanilla
+The marketing site for PSFR, served at https://psfr.jeremybosma.nl. Plain HTML, CSS and a little vanilla
 JavaScript. There is no build step and no dependency to install.
 
 ## Files
@@ -32,7 +32,7 @@ JavaScript. There is no build step and no dependency to install.
 1. Import the repository in Vercel.
 2. Set **Root Directory** to `site`.
 3. Framework preset: **Other**. Leave the build command and the output directory empty.
-4. Add the domain `psfr.app`.
+4. Add the domain `psfr.jeremybosma.nl`.
 
 Every push then deploys the folder as it is.
 

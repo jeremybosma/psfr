@@ -2,17 +2,17 @@
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
   <title>PSFR Blog</title>
   <subtitle>Guides and technical notes on PS5 Remote Play and frame generation on a Mac.</subtitle>
-  <link rel="self" type="application/atom+xml" href="https://psfr.app/blog/feed.xml"/>
-  <link rel="alternate" type="text/html" href="https://psfr.app/blog"/>
-  <id>https://psfr.app/blog</id>
+  <link rel="self" type="application/atom+xml" href="https://psfr.jeremybosma.nl/blog/feed.xml"/>
+  <link rel="alternate" type="text/html" href="https://psfr.jeremybosma.nl/blog"/>
+  <id>https://psfr.jeremybosma.nl/blog</id>
   <updated>2026-11-21T12:00:00+01:00</updated>
   <author><name>Jeremy Bosma</name><uri>https://github.com/jeremybosma</uri></author>
-  <icon>https://psfr.app/favicon.ico</icon>
+  <icon>https://psfr.jeremybosma.nl/favicon.ico</icon>
   <rights>Copyright 2026 Jeremy Bosma</rights>
   <entry>
     <title>How to play GTA VI at 60 FPS on a Mac</title>
-    <link rel="alternate" type="text/html" href="https://psfr.app/blog/gta-vi-60-fps-mac"/>
-    <id>https://psfr.app/blog/gta-vi-60-fps-mac</id>
+    <link rel="alternate" type="text/html" href="https://psfr.jeremybosma.nl/blog/gta-vi-60-fps-mac"/>
+    <id>https://psfr.jeremybosma.nl/blog/gta-vi-60-fps-mac</id>
     <published>2026-11-21T12:00:00+01:00</published>
     <updated>2026-11-21T12:00:00+01:00</updated>
     <author><name>Jeremy Bosma</name></author>
@@ -21,8 +21,8 @@
   </entry>
   <entry>
     <title>How frame generation turns 30 FPS into 60 on Apple silicon</title>
-    <link rel="alternate" type="text/html" href="https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon"/>
-    <id>https://psfr.app/blog/frame-generation-30-to-60-fps-apple-silicon</id>
+    <link rel="alternate" type="text/html" href="https://psfr.jeremybosma.nl/blog/frame-generation-30-to-60-fps-apple-silicon"/>
+    <id>https://psfr.jeremybosma.nl/blog/frame-generation-30-to-60-fps-apple-silicon</id>
     <published>2026-11-21T12:00:00+01:00</published>
     <updated>2026-11-21T12:00:00+01:00</updated>
     <author><name>Jeremy Bosma</name></author>

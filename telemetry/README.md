@@ -5,7 +5,7 @@ It accepts `POST /v1/session` with one JSON report per streaming session, keeps 
 (each checked for type and range, everything else dropped), and inserts one row into `sessions`. It creates the table
 and adds new columns on start, so adding a field is one line there plus one line in `Sources/PSFR/Telemetry.swift`.
 
-- The app posts to `https://psfr.app/api/telemetry/v1/session`; `site/vercel.json` forwards that to the function.
+- The app posts to `https://psfr.jeremybosma.nl/api/telemetry/v1/session`; `site/vercel.json` forwards that to the function.
   Only release builds carry that address (`scripts/release.sh` writes it into Info.plist), so a development build sends nothing.
   `PSFR_TELEMETRY_URL` in the environment overrides it for testing.
 - The database address exists only as the function's `DATABASE_URL` variable inside Railway (a reference to the
