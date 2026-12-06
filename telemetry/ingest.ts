@@ -1,5 +1,7 @@
 // PSFR telemetry ingest. One anonymous row per streaming session.
 // Deployed as a Railway Function (Bun). The database address lives only in this service's environment.
+import { createHash, timingSafeEqual } from "node:crypto";
+
 const sql = new Bun.SQL(Bun.env.DATABASE_URL!);
 
 const text = (max: number) => (v: unknown) => (typeof v === "string" && v.length <= max && /^[\w .,()\-+\/:]*$/.test(v) ? v : undefined);
@@ -35,6 +37,66 @@ const fields: Record<string, [string, (v: unknown) => unknown]> = {
 await sql.unsafe(`CREATE TABLE IF NOT EXISTS sessions (id bigserial PRIMARY KEY, received_hour timestamptz NOT NULL DEFAULT date_trunc('hour', now()))`);
 for (const [name, [type]] of Object.entries(fields)) await sql.unsafe(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ${name} ${type}`);
 
+const downloadSchema = (async () => {
+  try {
+    await sql`
+      CREATE TABLE IF NOT EXISTS download_daily (
+        day date NOT NULL,
+        version text NOT NULL,
+        channel text NOT NULL CHECK (channel IN ('app-direct', 'app-update', 'app-versioned', 'source')),
+        starts bigint NOT NULL CHECK (starts > 0),
+        PRIMARY KEY (day, version, channel)
+      )
+    `;
+    return true;
+  } catch {
+    console.error("download counter migration failed");
+    return false;
+  }
+})();
+
+const downloadVersion = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= 40 && /^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(value);
+const downloadChannel = oneOf("app-direct", "app-update", "app-versioned", "source");
+
+function authorized(req: Request, token: string | undefined): boolean {
+  const header = req.headers.get("authorization");
+  if (!token || token.length < 32 || !header) return false;
+  const hash = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(hash(header), hash(`Bearer ${token}`));
+}
+
+async function downloadReport() {
+  const [result] = await sql`
+    WITH daily AS (
+      SELECT *, (now() AT TIME ZONE 'UTC')::date AS today FROM download_daily
+    ), counts AS (
+      SELECT
+        CASE WHEN channel = 'source' THEN 'source' ELSE 'mac' END AS artifact,
+        version, channel,
+        GROUPING(version, channel) AS summary,
+        sum(starts) AS total,
+        coalesce(sum(starts) FILTER (WHERE day >= today - 6), 0) AS last_7_utc_days,
+        coalesce(sum(starts) FILTER (WHERE day >= today - 29), 0) AS last_30_utc_days
+      FROM daily GROUP BY 1, GROUPING SETS ((version, channel), (version), ())
+    )
+    SELECT jsonb_build_object(
+      'metric', 'eligible_download_requests',
+      'time_zone', 'UTC',
+      'first_recorded_day', (SELECT min(day) FROM daily),
+      'totals', (SELECT jsonb_object_agg(artifact, to_jsonb(t) - 'artifact') FROM (
+        SELECT a.artifact, coalesce(c.total, 0) AS total, coalesce(c.last_7_utc_days, 0) AS last_7_utc_days,
+          coalesce(c.last_30_utc_days, 0) AS last_30_utc_days
+        FROM (VALUES ('mac'), ('source')) AS a(artifact) LEFT JOIN counts c ON c.artifact = a.artifact AND c.summary = 3
+      ) t),
+      'by_version', coalesce((SELECT jsonb_agg(to_jsonb(c) - 'summary' - 'channel' ORDER BY version, artifact) FROM counts c WHERE summary = 1), '[]'),
+      'by_version_channel', coalesce((SELECT jsonb_agg(to_jsonb(c) - 'summary' ORDER BY version, channel) FROM counts c WHERE summary = 0), '[]'),
+      'daily', coalesce((SELECT jsonb_agg(to_jsonb(d) - 'today' ORDER BY day DESC, version, channel) FROM daily d), '[]')
+    ) AS report
+  `;
+  return result.report;
+}
+
 // Rate limits live in memory only: the caller's address is never written anywhere.
 const perCaller = new Map<string, { n: number; reset: number }>();
 let day = { n: 0, reset: Date.now() + 86400000 };
@@ -53,7 +115,7 @@ function allowed(req: Request): boolean {
 
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-Bun.serve({
+export const server = Bun.serve({
   port: Number(Bun.env.PORT ?? 3000),
   maxRequestBodySize: 8192,
   async fetch(req) {
@@ -61,9 +123,38 @@ Bun.serve({
     if (req.method === "GET" && path === "/health") return reply(200, { ok: true });
     // Reading the rows back needs the project's own token, which exists only as this service's ADMIN_TOKEN variable.
     if (req.method === "GET" && path === "/v1/export") {
-      const token = Bun.env.ADMIN_TOKEN ?? "";
-      if (token.length < 32 || req.headers.get("authorization") !== "Bearer " + token) return reply(404, { ok: false });
+      if (!authorized(req, Bun.env.ADMIN_TOKEN)) return reply(404, { ok: false });
       return reply(200, { ok: true, rows: await sql`SELECT * FROM sessions ORDER BY id DESC LIMIT 5000` });
+    }
+    if (req.method === "GET" && path === "/v1/downloads") {
+      if (!authorized(req, Bun.env.ADMIN_TOKEN)) return reply(404, { ok: false });
+      try {
+        if (await downloadSchema) return reply(200, { ok: true, ...await downloadReport() });
+      } catch {
+        console.error("download counter report failed");
+      }
+      return reply(503, { ok: false });
+    }
+    if (req.method === "POST" && path === "/v1/download-start") {
+      if (!authorized(req, Bun.env.DOWNLOAD_INGEST_TOKEN)) return reply(404, { ok: false });
+      if (req.headers.get("content-type") !== "application/json") return reply(415, { ok: false });
+      let event;
+      try { event = await req.json(); } catch { return reply(400, { ok: false }); }
+      if (!event || !downloadVersion(event.version) || !downloadChannel(event.channel)
+          || event.scope !== (Bun.env.DOWNLOAD_ENVIRONMENT ?? "production")) return reply(400, { ok: false });
+      try {
+        if (await downloadSchema) {
+          await sql`
+            INSERT INTO download_daily (day, version, channel, starts)
+            VALUES ((now() AT TIME ZONE 'UTC')::date, ${event.version}, ${event.channel}, 1)
+            ON CONFLICT (day, version, channel) DO UPDATE SET starts = download_daily.starts + 1
+          `;
+          return reply(200, { ok: true });
+        }
+      } catch {
+        console.error("download counter write failed");
+      }
+      return reply(503, { ok: false });
     }
     if (req.method !== "POST" || path !== "/v1/session") return reply(404, { ok: false });
     if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return reply(415, { ok: false });

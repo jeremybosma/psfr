@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test _src/download-metrics.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "3.12.1"
+  }
+}

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the download: PSFR.app with its libraries inside, signed with a Developer ID, notarized, zipped, and listed
 # in the update feed that installed copies check. Writes into site/ (download/PSFR.zip, download/psfr-source.zip,
-# appcast.xml, version.json); deploy the site afterwards.
+# appcast.xml, version.json); run bash scripts/deploy-site.sh --prod afterwards.
 # usage: release.sh VERSION BUILD      for example: release.sh 1.0.1 2   (BUILD must rise with every release)
 # Needs, once per Mac:
 #   - a "Developer ID Application" certificate in the keychain (PSFR_SIGN_IDENTITY overrides the default)
@@ -92,4 +92,4 @@ cp "$ZIP" "site/download/PSFR-$VERSION.zip"; cp "$ZIP" site/download/PSFR.zip
 git archive --format=zip --prefix="psfr-$VERSION/" -o site/download/psfr-source.zip HEAD
 SIZE="$(du -m "$ZIP" | cut -f1) MB"
 printf '{"version":"%s","build":"%s","date":"%s","size":"%s","notarized":%s}\n' "$VERSION" "$BUILD" "$(date +%F)" "$SIZE" "$NOTARIZED" > site/version.json
-echo "Release $VERSION ($BUILD) is in site/. Notarized: $NOTARIZED. Deploy the site to publish it."
+echo "Release $VERSION ($BUILD) is in site/. Notarized: $NOTARIZED. Publish with bash scripts/deploy-site.sh --prod."

@@ -1,7 +1,7 @@
 # PSFR website
 
-The marketing site for PSFR, served at https://psfr.jeremybosma.nl. Plain HTML, CSS and a little vanilla
-JavaScript. There is no build step and no dependency to install.
+The marketing site for PSFR, served at https://psfr.jeremybosma.nl. Its HTML, CSS and browser JavaScript are
+served as static files. Vercel builds the download-counting middleware separately.
 
 ## Files
 
@@ -19,7 +19,8 @@ JavaScript. There is no build step and no dependency to install.
 | `main.js` | Scroll reveal, phone menu, film playback, before/after slider, cadence animation, version line |
 | `js-flag.js` | One line that marks the page as script-enabled, so content stays visible without JavaScript |
 | `version.json` | Version shown on the site (see below) |
-| `vercel.json` | Clean URLs, cache headers, security headers, content type for `/appcast.xml` |
+| `vercel.json` | Clean URLs, cache and security headers, the telemetry rewrite and the download middleware matcher |
+| `download-proxy.js` | Counts eligible requests to released ZIPs before the CDN cache; leaves static download responses unchanged |
 | `assets/` | Images taken from `docs/images/` in this repository, plus the Open Graph images (`og*.jpg`), the film (`psfr.mp4`) and its poster, which are rendered from `_src/` |
 | `robots.txt`, `sitemap.xml`, `llms.txt` | For search engines and answer engines. `llms.txt` is a plain summary of PSFR with its key numbers |
 | `static/` | Files with a content hash in their name, cached for a year: the AVIF and WebP page images (`static/img/`) and the Anton typeface (`static/fonts/`) |
@@ -29,22 +30,24 @@ JavaScript. There is no build step and no dependency to install.
 
 ## Deploy on Vercel
 
-1. Import the repository in Vercel.
-2. Set **Root Directory** to `site`.
-3. Framework preset: **Other**. Leave the build command and the output directory empty.
-4. Add the domain `psfr.jeremybosma.nl`.
-
-Every push then deploys the folder as it is.
+The production project `jeremybosma/psfr` is linked to the local `site/` folder, not to GitHub, because
+the signed artifacts are not committed. From `site/` run `vercel link --project psfr --scope jeremybosma`
+if the checkout is not already linked. From the repository root run `bash scripts/deploy-site.sh --preview`
+for a preview and, **only from merged code**, `bash scripts/deploy-site.sh --prod` to publish.
+The command fails before upload if the signed appcast, current version or local ZIP set disagree. It does not
+rebuild or change the ZIPs or appcast. Keep all ZIPs still referenced by the appcast; only `PSFR.zip` and
+`psfr-source.zip` are rolling aliases. See [the telemetry runbook](../telemetry/README.md) for deployment
+order and counter configuration.
 
 ## Files the site expects but does not contain
 
 These are published with each release and are not in this folder:
 
 - `/download/PSFR.zip`: the app. Every Download button links here.
+- `/download/PSFR-<version>.zip`: the same signed ZIP under the immutable URL Sparkle uses.
 - `/download/psfr-source.zip`: the matching source, for the AGPL offer. "Source code" links here.
-- `/appcast.xml`: the update feed. `vercel.json` already serves it as `application/xml`.
 
-Put them in `site/download/` and `site/appcast.xml` before deploying, or the links return 404.
+Put them in `site/download/` before deploying. `appcast.xml` is tracked and already served as `application/xml`.
 
 ## Version number
 

@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "proxy": {
+    "entrypoint": "download-proxy.js",
+    "matcher": ["/download/:file(.*\\.zip)"]
+  },
   "headers": [
     {
       "source": "/(.*)",
