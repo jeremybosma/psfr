@@ -16,7 +16,11 @@ SITE_URL="https://psfr.jeremybosma.nl"
 SPARKLE=".build/artifacts/sparkle/Sparkle/bin"; ACCOUNT="dev.jeremybosma.psfr"
 APP="$ROOT/build/PSFR.app"; FW="$APP/Contents/Frameworks"
 
-PSFR_VERSION="$VERSION" PSFR_BUILD="$BUILD" ./scripts/make-app.sh >/dev/null
+(
+  umask 022
+  PSFR_VERSION="$VERSION" PSFR_BUILD="$BUILD" ./scripts/make-app.sh >/dev/null
+  chmod 755 "$APP/Contents/MacOS/PSFR" "$APP/Contents/MacOS/fgctl"
+)
 KEY="$("$SPARKLE/generate_keys" --account "$ACCOUNT" -p)"
 PB=/usr/libexec/PlistBuddy; INFO="$APP/Contents/Info.plist"
 $PB -c "Add :SUFeedURL string $SITE_URL/appcast.xml" -c "Add :SUPublicEDKey string $KEY" -c "Add :SUEnableAutomaticChecks bool true" \
@@ -49,7 +53,7 @@ print("bundled", len(done), "libraries")
 PY
 if otool -L "$APP/Contents/MacOS/PSFR" "$FW"/*.dylib | grep -q "/opt/homebrew\|/usr/local"; then echo "a library still points outside the app" >&2; exit 1; fi
 
-sign() { codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@"; }
+sign() ( umask 022; codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@"; )
 SP="$FW/Sparkle.framework/Versions/B"
 sign "$FW"/*.dylib
 sign "$SP/XPCServices/Installer.xpc"
@@ -62,16 +66,19 @@ codesign --verify --deep --strict "$APP"
 
 OUT="$ROOT/build/release"; rm -rf "$OUT"; mkdir -p "$OUT" "$ROOT/site/download"
 ZIP="$OUT/PSFR-$VERSION.zip"
-ditto -c -k --keepParent "$APP" "$ZIP"
+archive() ( umask 022; ditto -c -k --keepParent "$APP" "$ZIP"; )
+archive
+python3 scripts/check-release-modes.py "$ZIP" "$APP"
 # A signed build that Apple has not notarized is blocked on every other Mac, so nothing is published without it.
 xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1 || { echo "no notarytool profile '$PROFILE': run  xcrun notarytool store-credentials $PROFILE --team-id VUV7YRN5FS" >&2; exit 1; }
 xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait | tee "$OUT/notary.log"
 grep -q 'status: Accepted' "$OUT/notary.log" || { echo "Apple did not accept the build for notarization" >&2; exit 1; }
 xcrun stapler staple "$APP"
-rm "$ZIP"; ditto -c -k --keepParent "$APP" "$ZIP"
+rm "$ZIP"; archive
 
 # Check the file people will download, not the build folder: unpack it, mark it as downloaded, and ask Gatekeeper.
-CHECK="$OUT/check"; mkdir -p "$CHECK"; ditto -x -k "$ZIP" "$CHECK"
+CHECK="$OUT/check"; mkdir -p "$CHECK"; (umask 022; ditto -x -k "$ZIP" "$CHECK")
+python3 scripts/check-release-modes.py "$ZIP" "$CHECK/PSFR.app"
 xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "$CHECK/PSFR.app"
 xcrun stapler validate "$CHECK/PSFR.app"
 spctl --assess --type execute --verbose=2 "$CHECK/PSFR.app" 2>&1 | tee "$OUT/spctl.log"
