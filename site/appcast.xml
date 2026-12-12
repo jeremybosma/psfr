@@ -3,6 +3,23 @@
     <channel>
         <title>PSFR</title>
         <item>
+            <title>1.0.2</title>
+            <pubDate>Sat, 12 Dec 2026 23:37:16 +0100</pubDate>
+            <link>https://psfr.jeremybosma.nl</link>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>PSFR 1.0.2</h2>
+<p>Restores standard app permissions so other accounts on a shared Mac can open PSFR when it is installed for everyone.</p>
+<p>Also includes both fixes from 1.0.1:</p>
+<ul>
+<li>Late generated frames no longer make motion jump backwards.</li>
+<li>Fixed a potential crash when the PS5 blocks or restores video during Remote Play. Restricted screens still cannot be shown.</li>
+</ul>
+]]></description>
+            <enclosure url="https://psfr.jeremybosma.nl/download/PSFR-1.0.2.zip" length="6742399" type="application/octet-stream" sparkle:edSignature="dLFoPAd/mtBM//Ojf1lV41i1LzylatTRMMtfwiJ6Ju+96lSb+ZvMv+PJFqCK7NmxKBfcGSxCYfcBaiHdjdaZCw=="/>
+        </item>
+        <item>
             <title>1.0.1</title>
             <pubDate>Sat, 12 Dec 2026 23:19:07 +0100</pubDate>
             <link>https://psfr.jeremybosma.nl</link>
