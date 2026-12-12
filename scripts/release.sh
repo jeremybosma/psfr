@@ -30,6 +30,7 @@ $PB -c "Add :SUFeedURL string $SITE_URL/appcast.xml" -c "Add :SUPublicEDKey stri
 # Copy every Homebrew library the player loads into the app and point the references at the copies.
 python3 - "$APP/Contents/MacOS/PSFR" "$FW" <<'PY'
 import os, shutil, subprocess, sys
+os.umask(0o022)
 exe, fw = sys.argv[1], sys.argv[2]
 def deps(path):
     out = subprocess.check_output(["otool", "-L", path], text=True).splitlines()[1:]
@@ -73,7 +74,7 @@ python3 scripts/check-release-modes.py "$ZIP" "$APP"
 xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1 || { echo "no notarytool profile '$PROFILE': run  xcrun notarytool store-credentials $PROFILE --team-id VUV7YRN5FS" >&2; exit 1; }
 xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait | tee "$OUT/notary.log"
 grep -q 'status: Accepted' "$OUT/notary.log" || { echo "Apple did not accept the build for notarization" >&2; exit 1; }
-xcrun stapler staple "$APP"
+(umask 022; xcrun stapler staple "$APP")
 rm "$ZIP"; archive
 
 # Check the file people will download, not the build folder: unpack it, mark it as downloaded, and ask Gatekeeper.

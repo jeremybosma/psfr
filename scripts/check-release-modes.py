@@ -13,6 +13,9 @@ def check(name, mode, expected):
 
 app = Path(sys.argv[2])
 with ZipFile(sys.argv[1]) as archive:
+    for entry in archive.infolist():
+        mode = entry.external_attr >> 16
+        check(f"ZIP: {entry.filename}", mode, 0o755 if mode & 0o111 else 0o644)
     for path in [app, *app.rglob("*")]:
         if path.is_symlink():
             continue
