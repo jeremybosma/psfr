@@ -56,7 +56,7 @@ public final class FramePipeline {
     private var pendingJobs = 0
     private var generation = 0
 
-    private var lastPresentTick: Double?
+    private var lastSelection: (vsync: Double, target: Double)?
     private var presentLead = 0.0
     private var latestSourceBuffer: CVPixelBuffer?
     private var latestPresentedBuffer: CVPixelBuffer?
@@ -88,7 +88,7 @@ public final class FramePipeline {
         lock.lock()
         let changed = enhancement != on
         enhancement = on
-        if changed { queue.removeAll(); generation += 1; lastPresentTick = nil }
+        if changed { queue.removeAll(); generation += 1; lastSelection = nil }
         lock.unlock()
         if changed { resetTimeline(countReset: false) }
         stats.update { $0.enhancement = on }
@@ -112,14 +112,14 @@ public final class FramePipeline {
 
     /// 60, or 120 on a 120 Hz display: a 30 FPS game then gets three generated frames per picture and a 60 FPS game one.
     public func setOutputFPS(_ fps: Double) {
-        lock.lock(); queue.removeAll(); generation += 1; lastPresentTick = nil; lock.unlock()
+        lock.lock(); queue.removeAll(); generation += 1; lastSelection = nil; lock.unlock()
         ingestLock.lock(); outputFPS = fps; hold = 1 / fps; interpolator = nil; interpolator3 = nil; recentInterpolation.removeAll(); offsets.removeAll(); previous = nil; ingestLock.unlock()
         stats.update { $0.targetFPS = fps }
     }
 
     /// Clears all history after a stream discontinuity, so nothing is interpolated across it and no stale frame is shown.
     public func discontinuity() {
-        lock.lock(); queue.removeAll(); generation += 1; lastPresentTick = nil; lock.unlock()
+        lock.lock(); queue.removeAll(); generation += 1; lastSelection = nil; lock.unlock()
         ingestLock.lock(); detector.reset(); ingestLock.unlock()
         resetTimeline(countReset: true)
     }
@@ -287,8 +287,12 @@ public final class FramePipeline {
         interpolationEstimate = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))] + 0.0015
     }
 
-    private func enqueue(_ buffer: CVPixelBuffer, target: Double, generated: Bool, arrival: Double) {
+    func enqueue(_ buffer: CVPixelBuffer, target: Double, generated: Bool, arrival: Double) {
         lock.lock(); defer { lock.unlock() }
+        if generated, let lastSelection, target <= lastSelection.target {
+            stats.update { $0.droppedLate += 1 }
+            return
+        }
         serial += 1
         let f = ScheduledFrame(buffer: buffer, target: target, generated: generated, arrival: arrival, serial: serial)
         let i = queue.firstIndex { $0.target > target } ?? queue.count
@@ -322,7 +326,7 @@ public final class FramePipeline {
             return nil
         }
         let ticksPerFrame = enhancement ? max(1, Int((1 / outputFPS / refreshInterval).rounded())) : 1
-        let ticksSince = lastPresentTick.map { Int(((vsync - $0) / refreshInterval).rounded()) } ?? Int.max
+        let ticksSince = lastSelection.map { Int(((vsync - $0.vsync) / refreshInterval).rounded()) } ?? Int.max
         let lateness = vsync - head.target
         // Staying exactly on cadence gets a little slack, so a deadline drifting across a refresh boundary costs one hiccup rather than a run of them.
         let slack = ticksSince == ticksPerFrame ? 0.6 : 0.5
@@ -331,7 +335,7 @@ public final class FramePipeline {
         stats.update { $0.queueDepth = depth }
         guard due else { return nil }
         queue.removeFirst()
-        lastPresentTick = vsync
+        lastSelection = (vsync, head.target)
         latestPresentedBuffer = head.buffer
         return head
     }

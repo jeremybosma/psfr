@@ -66,6 +66,13 @@ static bool video_cb(uint8_t *buf, size_t buf_size, int32_t frames_lost, bool fr
 	return s->cb.video ? s->cb.video(buf, buf_size, frames_lost, frame_recovered, s->cb.user) : true;
 }
 
+static void display_cb(void *user, bool restricted)
+{
+	fg_session *s = user;
+	if(restricted)
+		CHIAKI_LOGW(&s->log, "The PS5 cannot show this screen over Remote Play.");
+}
+
 static void audio_settings_cb(uint32_t channels, uint32_t rate, void *user)
 {
 	fg_session *s = user;
@@ -182,6 +189,8 @@ fg_session *fg_session_create(const fg_connect *c, const fg_callbacks *callbacks
 	ChiakiAudioSink sink;
 	chiaki_opus_decoder_get_sink(&s->opus, &sink);
 	chiaki_session_set_audio_sink(&s->session, &sink);
+	ChiakiCtrlDisplaySink display = { .user = s, .cantdisplay_cb = display_cb };
+	chiaki_session_ctrl_set_display_sink(&s->session, &display);
 	chiaki_session_set_video_sample_cb(&s->session, video_cb, s);
 	chiaki_session_set_event_cb(&s->session, event_cb, s);
 	return s;

@@ -74,6 +74,7 @@ brew install cmake pkgconf ninja miniupnpc libevent curl opus json-c openssl@4
 ./scripts/make-app.sh         # builds everything and assembles build/PSFR.app
 open "build/PSFR.app"
 swift test                    # unit tests
+./scripts/test-chiaki.sh      # offline session callback check; no console needed
 ```
 
 Pinned versions are listed in [NOTICE.md](NOTICE.md).

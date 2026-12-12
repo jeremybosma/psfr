@@ -7,7 +7,39 @@ This was read from its README, release notes for 2.0.8 and 2.2.0 (20 November 20
 issue 126 on 21 November 2026. Its source was not built or run: there is no Windows machine or NVIDIA GPU here.
 "Stated" below means their release notes say so; nothing of theirs was measured by us.
 
-## What they do (stated)
+## Follow-up through 2.2.5 (12 December 2026)
+
+The [release index](https://github.com/Likely7/Veyra-NRVideo/releases) and
+[tags](https://github.com/Likely7/Veyra-NRVideo/tags) show five updates since 2.2.0, each with a matching
+`-sources` release and no pre-releases. The 23 November source snapshot, `c6633121`, was three documentation
+commits after 2.2.0. At review time `main` matched 2.2.5 (`4be50a12`). These are source comparisons, not a
+Windows benchmark.
+
+| Release | What matters here |
+|---|---|
+| [2.2.1 · 24 Nov](https://github.com/Likely7/Veyra-NRVideo/releases/tag/v2.2.1) | A separate 4 MiB receive buffer, already in PSFR. The decoder pool fix was for FFmpeg/D3D12, not VideoToolbox. |
+| [2.2.2 · 28 Nov](https://github.com/Likely7/Veyra-NRVideo/releases/tag/v2.2.2) | Decode wakeups and startup audio sync. PSFR already gets callbacks, not a polled mailbox, and buffers audio against the playout delay rather than the age of the first displayed frame. |
+| [2.2.3 · 2 Dec](https://github.com/Likely7/Veyra-NRVideo/releases/tag/v2.2.3) | Variable frame intervals and a 4 ms controller timer. PSFR uses stream position, forwards physical changes immediately and ticks every 4 ms while active. |
+| [2.2.4 · 5 Dec](https://github.com/Likely7/Veyra-NRVideo/releases/tag/v2.2.4) | Fixed-refresh pacing and scanout statistics. PSFR chooses on display ticks and counts Metal-confirmed presentations. A 60 FPS stream on a simulated 120 Hz grid did not alternate three and one refreshes per frame. |
+| [2.2.5 · 7 Dec](https://github.com/Likely7/Veyra-NRVideo/releases/tag/v2.2.5) | Optional extra interpolation for 50 ms capture gaps, plus a PS5 display restriction crash. The latter also affected PSFR. |
+
+**Two fixes.** A late interpolation could arrive after the presenter had already selected the newer real picture.
+Sorting the remaining queue cannot fix that. PSFR now discards generated frames at or behind the last selected
+deadline and counts them as late drops. No extra hold is added. Separately, chiaki-ng v1.10.1
+[calls the display callback unconditionally](https://github.com/chiaki-ng/chiaki-ng/blob/f30da0aaeb96fc0026cc03683153f682352e7d7c/lib/src/ctrl.c#L1036-L1063)
+when the console restricts or restores video, and [also during setup](https://github.com/chiaki-ng/chiaki-ng/blob/f30da0aaeb96fc0026cc03683153f682352e7d7c/lib/src/ctrl.c#L1521-L1522).
+After checking [Veyra's crash fix](https://github.com/Likely7/Veyra-NRVideo/commit/0ed32c8671036c96acda201e81ac51ff8467330e),
+PSFR registers its own handler before starting the session. It reports the restriction through the existing log
+without changing what the console allows.
+
+**Why not generate two frames on a 50 ms gap?** Veyra's [promotion to 3×](https://github.com/Likely7/Veyra-NRVideo/blob/v2.2.5/src/engine/EngineController.cpp#L4980-L4996)
+is for capture-card timing, not PS5 Remote Play. Three stream slots at 60 FPS can mean a game held one picture;
+50 ms between arrivals can instead be two slots plus network delay. A lost slot or a cut is not proof of a repeat.
+At 1080p on this Mac, two outputs at one-third and two-thirds took 51.0 ms median versus 10.3 ms for one
+halfway output (80 warm VideoToolbox calls each, synthetic NV12 buffers, no display). The first of the two
+would be due one output slot earlier, not later. PSFR keeps one halfway frame at 60 FPS output.
+
+## What they do (stated in the original review)
 
 - **Frame generation** through vendor runtimes: NVIDIA "VFG" and DLSS frame generation at 2x to 6x, Intel XeSS
   frame generation, AMD FSR, with NVIDIA optical flow as one motion source. A "performance mode" for RTX 50
@@ -47,7 +79,7 @@ the same scene was not re-tested for this release.
 | Performance-mode generation model | No equivalent: Apple ships one low-latency model. Reduced inference resolution is the nearest thing and costs 4 to 7 dB. |
 | Multipliers above 2x | Evaluated under 120 FPS output in this project. |
 | Better scaling to the window | Evaluated under upscaling in this project. |
-| chiaki-ng fixes for stuck buttons in rapid combinations | Worth checking against the pinned chiaki-ng 1.10.1 when a physical controller is tested. |
+| chiaki-ng fixes for stuck buttons in rapid combinations | The pinned chiaki-ng 1.10.1 already repeats the last eight history events and resends the tail. Veyra's additional trigger filtering changes analog response; no such change here. |
 | Variable refresh rate | The built-in display runs at a fixed 120 Hz for this layer; not pursued. |
 
 ## What does not carry over
@@ -67,8 +99,8 @@ public (github.com/Likely7/Veyra-NRVideo, read at c6633121, after 2.2.0); chiaki
 None of the three has a jitter buffer for video. All show the newest frame and treat a backlog as something to throw
 away. PSFR's adaptive playout delay already does more against late arrival than any of them.
 
-**Veyra.** Its Chiaki patches are build compatibility, extra frame metadata on the video callback, and the controller
-backports; nothing touches receiving, error correction or the socket.
+**Veyra at `c6633121`.** Its Chiaki patches at that point were build compatibility, extra frame metadata on the video
+callback, and the controller backports. The socket change came in 2.2.1.
 
 - Frame queue (`src/remoteplay/VideoIngress.cpp`): at most 4 encoded frames or 100 ms waiting for the decoder. On
   overflow, age, a gap in the frame index or a lost frame it empties the queue, drops everything until a keyframe and
