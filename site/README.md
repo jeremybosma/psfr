@@ -106,6 +106,7 @@ headless Chromium and ffmpeg. The film is 13 seconds, 1280 by 720, silent, H.264
 ```sh
 cd site
 ./_src/build-media.sh                 # needs node 22+, ffmpeg, python3, and Chromium (CHROME=/path/to/binary)
+python3 _src/stamp.py                 # refresh icon and media URLs in the pages and blog feed
 python3 _src/serve.py &               # preview on :8765 with clean URLs and the headers from vercel.json
 node _src/check.mjs /tmp/shots        # console errors, CSP, links, headings, meta, JSON-LD, film playback
 ```

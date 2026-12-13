@@ -13,7 +13,7 @@ func draw(_ size: Int) -> Data {
     let w = s * 0.40, h = s * 0.25
     let frames: [(CGFloat, CGFloat, NSColor)] = [
         (0.20, 0.50, NSColor(red: 0.25, green: 0.45, blue: 1.0, alpha: 0.95)),
-        (0.30, 0.375, NSColor(red: 0.45, green: 0.85, blue: 1.0, alpha: 0.95)),
+        (0.30, 0.375, NSColor.white),
         (0.40, 0.25, NSColor(red: 0.25, green: 0.45, blue: 1.0, alpha: 0.95)),
     ]
     for (i, f) in frames.enumerated() {

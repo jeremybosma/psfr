@@ -129,25 +129,25 @@
   "avif": [
    {
     "w": 640,
-    "file": "/static/img/og-post-frame-generation-640.2b7f4764.avif",
-    "bytes": 13036
+    "file": "/static/img/og-post-frame-generation-640.e0de8eaa.avif",
+    "bytes": 13133
    },
    {
     "w": 1200,
-    "file": "/static/img/og-post-frame-generation-1200.9df2f2b7.avif",
-    "bytes": 23689
+    "file": "/static/img/og-post-frame-generation-1200.63106d92.avif",
+    "bytes": 23669
    }
   ],
   "webp": [
    {
     "w": 640,
-    "file": "/static/img/og-post-frame-generation-640.dd4dc186.webp",
-    "bytes": 16878
+    "file": "/static/img/og-post-frame-generation-640.24121e3a.webp",
+    "bytes": 16928
    },
    {
     "w": 1200,
-    "file": "/static/img/og-post-frame-generation-1200.1bc351de.webp",
-    "bytes": 28848
+    "file": "/static/img/og-post-frame-generation-1200.432c9733.webp",
+    "bytes": 28822
    }
   ]
  },
