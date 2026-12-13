@@ -3,6 +3,18 @@
     <channel>
         <title>PSFR</title>
         <item>
+            <title>1.0.3</title>
+            <pubDate>Sun, 13 Dec 2026 08:35:56 +0100</pubDate>
+            <link>https://psfr.jeremybosma.nl</link>
+            <sparkle:version>4</sparkle:version>
+            <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>PSFR 1.0.3</h2>
+<p>This update changes only the app icon. The dashed outline of the middle frame is now white. Gameplay, streaming and frame generation are unchanged.</p>
+]]></description>
+            <enclosure url="https://psfr.jeremybosma.nl/download/PSFR-1.0.3.zip" length="6741195" type="application/octet-stream" sparkle:edSignature="tCp1yx8YdvK8MThEsmFrByhZ+2aOjYvBjqi425q6nztgelXj6d5oU31d9gVbsmpXnni3EhhATWhIcxL+pZgrDg=="/>
+        </item>
+        <item>
             <title>1.0.2</title>
             <pubDate>Sat, 12 Dec 2026 23:37:16 +0100</pubDate>
             <link>https://psfr.jeremybosma.nl</link>
