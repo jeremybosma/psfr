@@ -226,6 +226,8 @@ public final class RemoteSession {
     public let profile: StreamProfile
     public var onEvent: ((SessionEvent) -> Void)?
     public var onLog: ((String) -> Void)?
+    /// Vibration the game asks for, 0...255 for the heavy and the light motor. Called on a network thread.
+    public var onRumble: ((_ heavy: UInt8, _ light: UInt8) -> Void)?
     private var handle: OpaquePointer?
     private let decoder: VideoDecoder
     private let pipeline: FramePipeline
@@ -280,6 +282,7 @@ public final class RemoteSession {
             case FG_EVENT_LOGIN_PIN_REQUEST: me.onEvent?(.loginPinRequested(incorrect: code != 0))
             case FG_EVENT_QUIT: me.onEvent?(.quit(reason: message, isError: isError))
             case FG_EVENT_NICKNAME: me.onEvent?(.nickname(message))
+            case FG_EVENT_RUMBLE: me.onRumble?(UInt8(truncatingIfNeeded: code >> 8), UInt8(truncatingIfNeeded: code))
             case FG_EVENT_FEC_FAILURE: me.pipeline.stats.update { $0.fecFailures += 1 }
             default: break
             }
@@ -359,6 +362,7 @@ public final class RemoteSession {
         fg_session_set_controller(handle, s.buttons, s.l2, s.r2, s.lx, s.ly, s.rx, s.ry)
     }
 
+    /// Answers `loginPinRequested`. libchiaki keeps the code out of its log, also when FG_SESSION_LOG is set.
     public func setLoginPin(_ pin: String) { if let handle { _ = fg_session_set_login_pin(handle, pin) } }
 
     public var roundTripMs: Double { handle.map { Double(fg_session_rtt_us($0)) / 1000 } ?? 0 }

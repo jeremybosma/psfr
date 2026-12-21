@@ -97,6 +97,9 @@ struct ContentView: View {
                 Text("Pair this Mac with your PS5").font(.title2.weight(.semibold))
                 Text("You sign in to PlayStation once and enter a pairing code from the console.").foregroundStyle(.secondary)
                 Button("Set Up…") { model.showSetup = true }.buttonStyle(.borderedProminent).controlSize(.large)
+            case .connecting(let m) where model.passcode != nil:
+                Text(m).font(.title2.weight(.semibold))
+                PasscodeEntry(prompt: model.passcode!, submit: model.submitPasscode, cancel: model.disconnect)
             case .connecting(let m):
                 ProgressView().controlSize(.large)
                 Text(m).font(.title3)
@@ -119,7 +122,38 @@ struct ContentView: View {
     }
 }
 
-/// The keyboard's controller bindings, grouped the way a controller is laid out.
+/// Asks for the four digits a PlayStation user set as login passcode. They exist only in this field until they are sent.
+struct PasscodeEntry: View {
+    let prompt: PasscodePrompt
+    let submit: (String) -> Void
+    let cancel: () -> Void
+    @State private var code = ""
+    @FocusState private var focused: Bool
+
+    private func send() { submit(code); code = "" }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(prompt.state == .wrong ? "That passcode was not right. Try again." : "The four digits you enter on the PS5 to log in. PSFR does not save them.")
+                .foregroundStyle(prompt.state == .wrong ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+            SecureField("Passcode", text: $code)
+                .textFieldStyle(.roundedBorder).multilineTextAlignment(.center).frame(width: 140)
+                .focused($focused)
+                .onChange(of: code) { _, typed in code = PasscodePrompt.digits(in: typed) }
+                .onSubmit(send)
+                .disabled(prompt.state == .checking)
+            HStack {
+                Button("Cancel", role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
+                Button("Continue", action: send).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(code.count != PasscodePrompt.length || prompt.state == .checking)
+            }
+            .controlSize(.large)
+            ProgressView().controlSize(.small).opacity(prompt.state == .checking ? 1 : 0)
+        }
+        .onAppear { focused = true }
+        .onChange(of: prompt.state) { _, state in if state != .checking { focused = true } }
+    }
+}
+
 /// Shown over the picture while the network keeps interrupting the stream, so the stutter is not mistaken for the app or the game.
 struct LinkNotice: View {
     let health: LinkHealth
@@ -155,6 +189,7 @@ struct LinkNotice: View {
     }
 }
 
+/// The keyboard's controller bindings, grouped the way a controller is laid out.
 struct KeyboardHelp: View {
     private func keys(_ label: String) -> String {
         KeyboardPad.bindings.filter { $0.label == label }.map(\.key).joined(separator: " or ")

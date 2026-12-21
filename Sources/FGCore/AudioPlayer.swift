@@ -12,14 +12,24 @@ public struct AudioStatus: Codable {
     public var framesInserted = 0
     public var hardResyncs = 0
     public var framesReceived = 0
+    /// Times the output was reopened because the Mac's sound output changed.
+    public var outputRestarts = 0
+    public var outputLatencyMs = 0.0
     public init() {}
 }
 
 /// Plays the stream's PCM audio through a small ring buffer whose depth follows the video pipeline's delay,
 /// so sound stays aligned with the picture and its latency cannot grow without bound.
 public final class AudioPlayer {
-    private let engine = AVAudioEngine()
-    private var source: AVAudioSourceNode?
+    /// Opening, closing and reopening the output happen one after another here, never on the thread that delivers sound.
+    private let control = DispatchQueue(label: "audio.output", qos: .userInitiated)
+    private let makeOutput: () -> AudioOutput
+    private let settle: Double, retryDelays: [Double], restartLimit: (count: Int, seconds: Double)
+    private var output: AudioOutput?
+    private var wanted = false
+    private var check: DispatchWorkItem?
+    private var restarts: [Double] = []
+
     private let lock = NSLock()
     private var ring: [Int16] = []
     private var readIndex = 0, writeIndex = 0, filled = 0
@@ -30,10 +40,16 @@ public final class AudioPlayer {
     private var primed = false
     private var status = AudioStatus()
     private var smoothedFill = 0.0
+    private var videoDelay = 0.0, outputLatency = 0.0
     public var baseBufferMs = 30.0
     public var muted = false
 
-    public init() {}
+    public convenience init() { self.init(makeOutput: { EngineOutput() }) }
+
+    /// One change of output is reported several times, so it is acted on once it has been quiet for `settle` seconds.
+    init(makeOutput: @escaping () -> AudioOutput, settle: Double = 0.15, retryDelays: [Double] = [0.25, 0.5, 1, 2, 4], restartLimit: (count: Int, seconds: Double) = (4, 10)) {
+        self.makeOutput = makeOutput; self.settle = settle; self.retryDelays = retryDelays; self.restartLimit = restartLimit
+    }
 
     public func configure(channels: Int, sampleRate: Double) {
         stop()
@@ -45,29 +61,84 @@ public final class AudioPlayer {
         status = AudioStatus(); status.sampleRate = sampleRate; status.channels = channels
         lock.unlock()
         setVideoDelay(seconds: 0)
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2) else { return }
-        let node = AVAudioSourceNode(format: format) { [weak self] _, _, frameCount, bufferList -> OSStatus in
-            self?.render(Int(frameCount), UnsafeMutableAudioBufferListPointer(bufferList))
-            return noErr
-        }
-        source = node
-        engine.attach(node)
-        engine.connect(node, to: engine.mainMixerNode, format: format)
-        do { try engine.start(); lock.lock(); status.running = true; lock.unlock() } catch { lock.lock(); status.running = false; lock.unlock() }
+        control.async { self.wanted = true; self.restarts.removeAll(); self.open(attempt: 0) }
     }
 
     public func stop() {
-        if engine.isRunning { engine.stop() }
-        if let s = source { engine.detach(s); source = nil }
+        control.async { self.wanted = false; self.check?.cancel(); self.close() }
         lock.lock(); status.running = false; filled = 0; readIndex = 0; writeIndex = 0; primed = false; lock.unlock()
+    }
+
+    /// Waits until everything asked of the output so far has happened.
+    func flush() { control.sync {} }
+
+    private func close() {
+        output?.onChange = nil
+        output?.stop()
+        output = nil
+    }
+
+    private func open(attempt: Int) {
+        close()
+        let next = makeOutput()
+        next.onChange = { [weak self, weak next] in
+            guard let self, let next else { return }
+            self.control.async { if self.output === next { self.recheck(after: self.settle) } }
+        }
+        output = next
+        lock.lock(); let rate = rate; lock.unlock()
+        let started = (try? next.start(sampleRate: rate) { [weak self] in self?.render($0, $1) }) != nil
+        let latency = started ? next.latency : 0
+        lock.lock()
+        outputLatency = latency
+        updateTarget()
+        // Sound that arrived while nothing played would now be heard late.
+        if filled > targetFrames { discard(filled - targetFrames) }
+        primed = false; smoothedFill = Double(targetFrames)
+        status.running = started; status.outputLatencyMs = latency * 1000
+        lock.unlock()
+        // Without a usable output this gives up after the last delay; the next change of output starts it again.
+        if !started, attempt < retryDelays.count { recheck(after: retryDelays[attempt], attempt: attempt + 1) }
+    }
+
+    /// Reopens the output if sound stopped or still plays on the previous device. Reopening can itself report a change,
+    /// so nothing happens while the output is fine, and repeated restarts are spread out.
+    private func recheck(after delay: Double, attempt: Int = 0) {
+        check?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self, self.wanted, self.output?.isCurrent != true else { return }
+            let now = Clock.now()
+            self.restarts.removeAll { $0 < now - self.restartLimit.seconds }
+            if attempt == 0, self.restarts.count >= self.restartLimit.count {
+                self.recheck(after: self.restarts[0] + self.restartLimit.seconds - now + 0.01)
+                return
+            }
+            if attempt == 0 { self.restarts.append(now) }
+            self.lock.lock(); self.status.outputRestarts += 1; self.lock.unlock()
+            self.open(attempt: attempt)
+        }
+        check = item
+        control.asyncAfter(deadline: .now() + delay, execute: item)
     }
 
     /// Audio is held back by the same delay the video pipeline adds, plus a small jitter buffer.
     public func setVideoDelay(seconds: Double) {
         lock.lock()
-        targetFrames = Int((baseBufferMs / 1000 + max(0, seconds)) * rate)
-        status.targetMs = Double(targetFrames) / rate * 1000
+        videoDelay = max(0, seconds)
+        updateTarget()
         lock.unlock()
+    }
+
+    /// Wireless headphones play sound 100 ms or more after they get it. What they add beyond an ordinary output is taken off the wait.
+    private func updateTarget() {
+        let extra = max(0, outputLatency - 0.03)
+        targetFrames = Int((baseBufferMs / 1000 + max(0, videoDelay - extra)) * rate)
+        status.targetMs = Double(targetFrames) / rate * 1000
+    }
+
+    private func discard(_ frames: Int) {
+        readIndex = (readIndex + frames * channels) % ring.count
+        filled -= frames
     }
 
     public func push(_ samples: UnsafePointer<Int16>, frames: Int) {
@@ -85,9 +156,8 @@ public final class AudioPlayer {
         let limit = targetFrames + Int(rate * 0.12)
         if filled > limit {
             let drop = filled - targetFrames
-            readIndex = (readIndex + drop * channels) % ring.count
-            filled -= drop
-            status.framesDropped += drop; status.hardResyncs += 1
+            discard(drop)
+            if status.running { status.framesDropped += drop; status.hardResyncs += 1 }
         }
     }
 

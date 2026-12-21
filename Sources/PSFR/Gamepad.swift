@@ -5,13 +5,16 @@ import GameController
 /// Forwards the physical controller to the input mixer.
 final class Gamepad {
     private let mixer: InputMixer
+    private let rumble: RumbleDriver
     private var current: GCController?
+    /// True while a game is streaming: the PS and Create buttons then belong to the game instead of to macOS.
+    var isPlaying = false { didSet { if isPlaying != oldValue { claimSystemButtons() } } }
     private let queue = DispatchQueue(label: "input.gamepad", qos: .userInteractive)
     /// Called with the milliseconds between the controller's event and this app handling it.
     var onLag: ((Double) -> Void)?
 
-    init(mixer: InputMixer) {
-        self.mixer = mixer
+    init(mixer: InputMixer, rumble: RumbleDriver) {
+        self.mixer = mixer; self.rumble = rumble
         // Keep the controller working while another window, such as a terminal running fgctl, has focus.
         GCController.shouldMonitorBackgroundEvents = true
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in self?.attach() }
@@ -21,8 +24,12 @@ final class Gamepad {
 
     private func attach() {
         let pad = GCController.controllers().first { $0.extendedGamepad != nil }
-        current?.extendedGamepad?.valueChangedHandler = nil
+        if pad !== current {
+            current?.extendedGamepad?.valueChangedHandler = nil
+            rumble.setMotors(pad.flatMap(HapticMotors.init))
+        }
         current = pad
+        claimSystemButtons()
         guard let pad, let g = pad.extendedGamepad else {
             mixer.setPhysical(.neutral, connected: false)
             return
@@ -54,5 +61,18 @@ final class Gamepad {
         }
         g.valueChangedHandler = { g, _ in read(g) }
         read(g)
+    }
+
+    /// By default macOS acts on these two itself, holds back a short press until it knows it is not a long one, and never passes a long one on.
+    private func claimSystemButtons() {
+        guard let g = current?.extendedGamepad else { return }
+        for button in [g.buttonHome, g.buttonOptions] { button?.preferredSystemGestureState = isPlaying ? .disabled : .enabled }
+    }
+
+    /// Whether macOS has its own use for the PS and Create buttons, and what this app asked for. For `fgctl status`.
+    var systemButtons: [String: Any] {
+        guard let g = current?.extendedGamepad else { return [:] }
+        func describe(_ b: GCControllerButtonInput?) -> Any { b.map { ["macos_uses_it": $0.isBoundToSystemGesture, "left_to_game": $0.preferredSystemGestureState == .disabled] } ?? [:] as [String: Bool] }
+        return ["ps": describe(g.buttonHome), "create": describe(g.buttonOptions)]
     }
 }

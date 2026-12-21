@@ -112,9 +112,10 @@ final class KeyboardPad {
         if event.window != nil { window = event.window }
         let result = gate.handle(code: code, event: kind, bound: Self.byCode[code] != nil,
                                  shortcutModifier: !flags.intersection([.command, .control, .option]).isEmpty, focus: state)
-        log.append(["key": Int(code), "type": event.type == .keyDown ? "down" : (event.type == .keyUp ? "up" : "modifier"), "used": result.consumed,
+        // Codes and passwords typed into a field stay out of the log.
+        if !state.typing { log.append(["key": Int(code), "type": event.type == .keyDown ? "down" : (event.type == .keyUp ? "up" : "modifier"), "used": result.consumed,
                     "streaming": state.streaming, "app_active": state.appActive, "app_frontmost": state.appFrontmost, "window_is_key": state.windowIsKey,
-                    "source_pid": Int(event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) ?? 0)])
+                    "source_pid": Int(event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) ?? 0)]) }
         if log.count > 50 { log.removeFirst() }
         if result.changed { mixer.setKeyboard(KeyAction.state(for: gate.held, bindings: Self.byCode)) }
         return result.consumed ? nil : event
