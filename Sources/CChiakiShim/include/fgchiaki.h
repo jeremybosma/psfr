@@ -10,8 +10,8 @@
 typedef struct fg_session fg_session;
 
 typedef enum { FG_EVENT_CONNECTED = 0, FG_EVENT_LOGIN_PIN_REQUEST = 1, FG_EVENT_QUIT = 2, FG_EVENT_NICKNAME = 3, FG_EVENT_RUMBLE = 4, FG_EVENT_FEC_FAILURE = 5, FG_EVENT_DATA_HOLEPUNCH = 6,
-	// Vibration strength set on the console; code is 0 off, 1 strong, 2 medium, 3 weak.
-	FG_EVENT_VIBRATION_STRENGTH = 7 } fg_event_type;
+	// Vibration and trigger strength set on the console; code is 0 off, 1 strong, 2 medium, 3 weak.
+	FG_EVENT_VIBRATION_STRENGTH = 7, FG_EVENT_TRIGGER_STRENGTH = 8 } fg_event_type;
 
 typedef struct {
 	void *user;
@@ -22,6 +22,10 @@ typedef struct {
 	void (*audio)(const int16_t *buf, size_t samples, void *user);
 	void (*event)(fg_event_type type, int code, bool is_error, const char *text, void *user);
 	void (*log)(int level, const char *msg, void *user);
+	// Only with dualsense set. Vibration as interleaved signed 16-bit stereo PCM at 3 kHz.
+	void (*haptics)(const uint8_t *buf, size_t size, void *user);
+	// Only with dualsense set. A mode and ten bytes of parameters for each trigger, as in the DualSense's own report.
+	void (*triggers)(uint8_t left_mode, const uint8_t left[10], uint8_t right_mode, const uint8_t right[10], void *user);
 } fg_callbacks;
 
 typedef struct {
@@ -32,7 +36,7 @@ typedef struct {
 	bool ps5;
 	int width, height, fps, bitrate_kbps;
 	int codec; // 0 H.264, 1 H.265
-	bool dualsense;
+	bool dualsense; // tell the console a DualSense is connected instead of a DualShock 4
 	// Set both to connect over the internet through PlayStation Network instead of to host.
 	const char *psn_token;
 	const char *console_duid; // 64 hex characters, from fg_psn_list_devices

@@ -87,9 +87,18 @@ static void audio_frame_cb(int16_t *buf, size_t samples_count, void *user)
 		s->cb.audio(buf, samples_count, s->cb.user);
 }
 
+static void haptics_cb(uint8_t *buf, size_t size, void *user)
+{
+	fg_session *s = user;
+	if(s->cb.haptics)
+		s->cb.haptics(buf, size, s->cb.user);
+}
+
 static void event_cb(ChiakiEvent *event, void *user)
 {
 	fg_session *s = user;
+	if(event->type == CHIAKI_EVENT_TRIGGER_EFFECTS && s->cb.triggers)
+		s->cb.triggers(event->trigger_effects.type_left, event->trigger_effects.left, event->trigger_effects.type_right, event->trigger_effects.right, s->cb.user);
 	if(!s->cb.event)
 		return;
 	switch(event->type)
@@ -112,6 +121,9 @@ static void event_cb(ChiakiEvent *event, void *user)
 			break;
 		case CHIAKI_EVENT_HAPTIC_INTENSITY:
 			s->cb.event(FG_EVENT_VIBRATION_STRENGTH, (int)event->intensity, false, NULL, s->cb.user);
+			break;
+		case CHIAKI_EVENT_TRIGGER_INTENSITY:
+			s->cb.event(FG_EVENT_TRIGGER_STRENGTH, (int)event->intensity, false, NULL, s->cb.user);
 			break;
 		case CHIAKI_EVENT_HOLEPUNCH:
 			s->cb.event(FG_EVENT_DATA_HOLEPUNCH, event->data_holepunch.finished ? 1 : 0, false, NULL, s->cb.user);
@@ -192,6 +204,11 @@ fg_session *fg_session_create(const fg_connect *c, const fg_callbacks *callbacks
 	ChiakiAudioSink sink;
 	chiaki_opus_decoder_get_sink(&s->opus, &sink);
 	chiaki_session_set_audio_sink(&s->session, &sink);
+	if(c->dualsense)
+	{
+		ChiakiAudioSink haptics = { .user = s, .frame_cb = haptics_cb };
+		chiaki_session_set_haptics_sink(&s->session, &haptics);
+	}
 	ChiakiCtrlDisplaySink display = { .user = s, .cantdisplay_cb = display_cb };
 	chiaki_session_ctrl_set_display_sink(&s->session, &display);
 	chiaki_session_set_video_sample_cb(&s->session, video_cb, s);

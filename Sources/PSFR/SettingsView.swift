@@ -41,6 +41,11 @@ struct SettingsView: View {
                 } footer: {
                     Text("Passes the game's vibration on to the controller connected to this Mac, at the strength set on the PS5.").foregroundStyle(.secondary)
                 }
+                Section {
+                    Toggle("Adaptive triggers", isOn: Binding(get: { model.adaptiveTriggers }, set: { model.setAdaptiveTriggers($0) }))
+                } footer: {
+                    Text("For a DualSense that is connected when you press Start. The PS5 then sends vibration in another form, which PSFR turns back into rumble. If vibration feels wrong, switch this off and press Start again.").foregroundStyle(.secondary)
+                }
             }
             .formStyle(.grouped)
             .tabItem { Label("Controller", systemImage: "gamecontroller") }

@@ -45,6 +45,8 @@ final class AppModel: ObservableObject {
     private var declinedBitrateKbps = UserDefaults.standard.integer(forKey: "declinedBitrateKbps")
     @Published var inferenceScale = 1.0
     @Published private(set) var vibration = UserDefaults.standard.object(forKey: "vibration") as? Bool ?? true
+    /// Whether the console is told about a connected DualSense, which adaptive triggers need. It then sends vibration in another form too.
+    @Published private(set) var adaptiveTriggers = UserDefaults.standard.object(forKey: "adaptiveTriggers") as? Bool ?? true
     @Published var outputFPS = 60.0
     @Published var sharpScaling = true
     @Published var pacing = Pacing.smooth
@@ -88,7 +90,7 @@ final class AppModel: ObservableObject {
         if UserDefaults.standard.object(forKey: "sharpScaling") != nil { setSharpScaling(UserDefaults.standard.bool(forKey: "sharpScaling")) }
         if UserDefaults.standard.double(forKey: "outputFPS") == 120, (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 { setOutputFPS(120) }
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
-        gamepad = Gamepad(mixer: mixer, rumble: rumble, vibrates: vibration)
+        gamepad = Gamepad(mixer: mixer, rumble: rumble, vibrates: vibration, adaptsTriggers: adaptiveTriggers)
         gamepad?.onLag = { [pipeline] ms in pipeline.stats.sample("padLag", ms: ms) }
         if ProcessInfo.processInfo.environment["FG_MEASURE_MAIN"] != nil {
             // Diagnostic: how long work queued on the main thread waits, sampled every 10 ms.
@@ -188,6 +190,12 @@ final class AppModel: ObservableObject {
         vibration = on
         gamepad?.vibrates = on
         UserDefaults.standard.set(on, forKey: "vibration")
+    }
+
+    func setAdaptiveTriggers(_ on: Bool) {
+        adaptiveTriggers = on
+        gamepad?.adaptsTriggers = on
+        UserDefaults.standard.set(on, forKey: "adaptiveTriggers")
     }
 
     func setOutputFPS(_ fps: Double) {
@@ -321,7 +329,7 @@ final class AppModel: ObservableObject {
     private func startSession(console: RegisteredConsole, account: String, profile: StreamProfile, internet: InternetRoute?) {
         if internet == nil { phase = .connecting("Connecting to \(console.nickname)…") }
         do {
-            let session = try RemoteSession(console: console, accountID: account, profile: profile, pipeline: pipeline, audio: audio, internet: internet)
+            let session = try RemoteSession(console: console, accountID: account, profile: profile, pipeline: pipeline, audio: audio, internet: internet, dualSense: gamepad?.announcesDualSense == true)
             // A session that was already given up still reports its end, which must not touch the one started after it.
             session.onEvent = { [weak self, weak session] event in
                 Task { @MainActor in
@@ -330,7 +338,20 @@ final class AppModel: ObservableObject {
                 }
             }
             session.onRumble = { [rumble] heavy, light in rumble.message(heavy: heavy, light: light) }
+            session.onVibrationSound = { [rumble] in rumble.sound($0) }
             session.onVibrationStrength = { [rumble] in rumble.setStrength($0) }
+            session.onTriggers = { [weak self, weak session] left, right in
+                Task { @MainActor in
+                    guard let self, let session, self.box.get() === session else { return }
+                    self.gamepad?.setTriggers(left: left, right: right)
+                }
+            }
+            session.onTriggerStrength = { [weak self, weak session] power in
+                Task { @MainActor in
+                    guard let self, let session, self.box.get() === session else { return }
+                    self.gamepad?.setTriggerStrength(power)
+                }
+            }
             session.onLog = { [weak self] line in Task { @MainActor in self?.note(line) } }
             pipeline.discontinuity()
             pipeline.stats.reset()
@@ -430,6 +451,7 @@ final class AppModel: ObservableObject {
         telemetry.end(reason: "quit", model: self, wait: true)
         teardown()
         rumble.stopNow()
+        gamepad?.isPlaying = false
         displayHold.set(false)
         server?.stop()
     }

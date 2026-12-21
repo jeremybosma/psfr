@@ -32,11 +32,14 @@ about ten minutes.
    you press Stop during a rumble, and when you quit PSFR during one. `fgctl status` shows the messages received under `rumble`.
 10. **PS and Create**: press each one briefly, then hold it for two seconds. The console should react and macOS should not.
     `fgctl status` shows `left_to_game` under `system_buttons`. After Stop, macOS handles them again.
-11. Optional, for a latency feel: toggle frame generation with ⌘E while playing and note whether the extra delay
+11. **Adaptive triggers** (DualSense only, connected before Start): in a game that uses them, L2 and R2 should resist or give way,
+    and go loose when you press Stop, quit, or switch them off in Settings. `fgctl status` shows the effects under `triggers`, and
+    vibration then counts under `sounds` in `rumble`. Repeat steps 4 and 9 with the switch on and off.
+12. Optional, for a latency feel: toggle frame generation with ⌘E while playing and note whether the extra delay
    (about 37 ms at 60 FPS) bothers you; try Diagnostics → Pacing → Responsive.
 
 ## What to report
 
 Which step failed, what the game did, and the output of `fgctl status` taken right after. Not covered even by
-this test: the DualSense's finer haptics, adaptive triggers, the gyroscope, the touchpad surface, and the microphone, none of which the
+this test: the DualSense's finer haptics, the gyroscope, the touchpad surface, and the microphone, none of which the
 player forwards.

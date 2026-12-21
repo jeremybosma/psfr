@@ -44,6 +44,12 @@ each Homebrew package. The downloadable build carries copies of them, and of the
 The PlayStation Network sign-in uses the client identifier, endpoints, and flow of chiaki-ng's
 `scripts/psn-account-id.py` (AGPL-3.0-only), reimplemented in Swift in `Sources/FGRemote/Remote.swift`.
 
+Adaptive triggers and vibration for a DualSense are adapted from [DualStream](https://github.com/Nadhir-BM/DualStream)
+(AGPL-3.0, by Nadhir-BM and contributors), commit 5ffd8caf: `Sources/FGCore/TriggerEffect.swift` is a changed copy of its
+`App/Input/DualSenseTriggerEffect.swift`, with the changes listed at the top of the file. Turning the loudness of the
+console's vibration sound into rumble, in `Sources/FGCore/Rumble.swift`, follows its
+`Sources/DualStreamKit/HapticsRumble.swift` in idea; the code is PSFR's own.
+
 ## Build-time only
 
 CMake 4.5.1, Ninja 1.13.2, pkgconf 3.0.11, protobuf 6.33.6 and grpcio-tools 1.80.1 (Python, for nanopb's
