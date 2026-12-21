@@ -9,12 +9,14 @@ final class Gamepad {
     private var current: GCController?
     /// True while a game is streaming: the PS and Create buttons then belong to the game instead of to macOS.
     var isPlaying = false { didSet { if isPlaying != oldValue { claimSystemButtons() } } }
+    /// Off leaves the motors alone whatever the game asks for.
+    var vibrates: Bool { didSet { if vibrates != oldValue { connectMotors() } } }
     private let queue = DispatchQueue(label: "input.gamepad", qos: .userInteractive)
     /// Called with the milliseconds between the controller's event and this app handling it.
     var onLag: ((Double) -> Void)?
 
-    init(mixer: InputMixer, rumble: RumbleDriver) {
-        self.mixer = mixer; self.rumble = rumble
+    init(mixer: InputMixer, rumble: RumbleDriver, vibrates: Bool) {
+        self.mixer = mixer; self.rumble = rumble; self.vibrates = vibrates
         // Keep the controller working while another window, such as a terminal running fgctl, has focus.
         GCController.shouldMonitorBackgroundEvents = true
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in self?.attach() }
@@ -24,11 +26,10 @@ final class Gamepad {
 
     private func attach() {
         let pad = GCController.controllers().first { $0.extendedGamepad != nil }
-        if pad !== current {
-            current?.extendedGamepad?.valueChangedHandler = nil
-            rumble.setMotors(pad.flatMap(HapticMotors.init))
-        }
+        let changed = pad !== current
+        if changed { current?.extendedGamepad?.valueChangedHandler = nil }
         current = pad
+        if changed { connectMotors() }
         claimSystemButtons()
         guard let pad, let g = pad.extendedGamepad else {
             mixer.setPhysical(.neutral, connected: false)
@@ -62,6 +63,8 @@ final class Gamepad {
         g.valueChangedHandler = { g, _ in read(g) }
         read(g)
     }
+
+    private func connectMotors() { rumble.setMotors(vibrates ? current.flatMap(HapticMotors.init) : nil) }
 
     /// By default macOS acts on these two itself, holds back a short press until it knows it is not a long one, and never passes a long one on.
     private func claimSystemButtons() {

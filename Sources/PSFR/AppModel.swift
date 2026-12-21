@@ -44,6 +44,7 @@ final class AppModel: ObservableObject {
     /// The bitrate whose lower alternative was turned down, so it is not suggested again.
     private var declinedBitrateKbps = UserDefaults.standard.integer(forKey: "declinedBitrateKbps")
     @Published var inferenceScale = 1.0
+    @Published private(set) var vibration = UserDefaults.standard.object(forKey: "vibration") as? Bool ?? true
     @Published var outputFPS = 60.0
     @Published var sharpScaling = true
     @Published var pacing = Pacing.smooth
@@ -87,7 +88,7 @@ final class AppModel: ObservableObject {
         if UserDefaults.standard.object(forKey: "sharpScaling") != nil { setSharpScaling(UserDefaults.standard.bool(forKey: "sharpScaling")) }
         if UserDefaults.standard.double(forKey: "outputFPS") == 120, (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 { setOutputFPS(120) }
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
-        gamepad = Gamepad(mixer: mixer, rumble: rumble)
+        gamepad = Gamepad(mixer: mixer, rumble: rumble, vibrates: vibration)
         gamepad?.onLag = { [pipeline] ms in pipeline.stats.sample("padLag", ms: ms) }
         if ProcessInfo.processInfo.environment["FG_MEASURE_MAIN"] != nil {
             // Diagnostic: how long work queued on the main thread waits, sampled every 10 ms.
@@ -181,6 +182,12 @@ final class AppModel: ObservableObject {
         sharpScaling = on
         PresentTuning.sharpScaling = on
         UserDefaults.standard.set(on, forKey: "sharpScaling")
+    }
+
+    func setVibration(_ on: Bool) {
+        vibration = on
+        gamepad?.vibrates = on
+        UserDefaults.standard.set(on, forKey: "vibration")
     }
 
     func setOutputFPS(_ fps: Double) {
