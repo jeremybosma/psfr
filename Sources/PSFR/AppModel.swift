@@ -37,6 +37,10 @@ final class AppModel: ObservableObject {
     @Published var showDiagnostics = false
     @Published var showSetup = false
     @Published var linkNoticeDismissed = false
+    /// What the current or last session asked the console for; `profile` is what the next one will ask for.
+    private(set) var streamProfile = StreamProfile()
+    /// The bitrate whose lower alternative was turned down, so it is not suggested again.
+    private var declinedBitrateKbps = UserDefaults.standard.integer(forKey: "declinedBitrateKbps")
     @Published var inferenceScale = 1.0
     @Published var outputFPS = 60.0
     @Published var sharpScaling = true
@@ -176,6 +180,25 @@ final class AppModel: ObservableObject {
         pipeline.setInferenceScale(s)
     }
 
+    /// A lower bitrate worth trying while the link is poor. It is only ever a suggestion: nothing changes unless the person accepts it.
+    var suggestedBitrateKbps: Int? {
+        stats.link.suggestedBitrate(streamKbps: streamProfile.bitrateKbps, defaultKbps: StreamProfile().bitrateKbps, declinedKbps: declinedBitrateKbps)
+    }
+
+    func useSuggestedBitrate() {
+        guard let kbps = suggestedBitrateKbps else { return }
+        profile.bitrateKbps = kbps
+        saveProfile()
+    }
+
+    func dismissLinkNotice() {
+        if let kbps = suggestedBitrateKbps, profile.bitrateKbps > kbps {
+            declinedBitrateKbps = streamProfile.bitrateKbps
+            UserDefaults.standard.set(declinedBitrateKbps, forKey: "declinedBitrateKbps")
+        }
+        linkNoticeDismissed = true
+    }
+
     func saveProfile() {
         if let d = try? JSONEncoder().encode(profile) { UserDefaults.standard.set(d, forKey: "profile") }
     }
@@ -281,6 +304,7 @@ final class AppModel: ObservableObject {
             pipeline.discontinuity()
             pipeline.stats.reset()
             box.set(session)
+            streamProfile = profile
             route = internet == nil ? .local : .internet
             try session.start()
         } catch {

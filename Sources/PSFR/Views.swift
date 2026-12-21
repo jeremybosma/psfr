@@ -14,7 +14,10 @@ struct ContentView: View {
             if !showsVideo { idleCard }
         }
         .overlay(alignment: .top) {
-            if showsVideo, model.stats.link.poor, !model.linkNoticeDismissed { LinkNotice(health: model.stats.link) { model.linkNoticeDismissed = true } }
+            if showsVideo, model.stats.link.poor, !model.linkNoticeDismissed {
+                LinkNotice(health: model.stats.link, streamKbps: model.streamProfile.bitrateKbps, suggestedKbps: model.suggestedBitrateKbps,
+                           nextKbps: model.profile.bitrateKbps, accept: model.useSuggestedBitrate, dismiss: model.dismissLinkNotice)
+            }
         }
         .animation(.default, value: model.stats.link.poor)
         .toolbar {
@@ -120,6 +123,9 @@ struct ContentView: View {
 /// Shown over the picture while the network keeps interrupting the stream, so the stutter is not mistaken for the app or the game.
 struct LinkNotice: View {
     let health: LinkHealth
+    /// What this session asked the PS5 for, a lower bitrate worth trying if there is one, and what the next session will ask for.
+    let streamKbps: Int, suggestedKbps: Int?, nextKbps: Int
+    let accept: () -> Void
     let dismiss: () -> Void
 
     var body: some View {
@@ -129,6 +135,16 @@ struct LinkNotice: View {
                 Text("Your network is interrupting the stream").font(.callout.weight(.semibold))
                 Text("\(health.stalls) short freezes in the last minute. That causes stutter and extra delay. A network cable to the PS5 helps most, then one to this Mac, then a less crowded Wi-Fi band.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if let suggestedKbps {
+                    if nextKbps <= suggestedKbps {
+                        Text("The next session will use \(nextKbps / 1000) Mbit/s. To switch now, press Stop and then Start.")
+                            .font(.caption).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                    } else {
+                        Text("This stream asks for up to \(streamKbps / 1000) Mbit/s. A lower bitrate gives the network less to carry and may help.")
+                            .font(.caption).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                        Button("Use \(suggestedKbps / 1000) Mbit/s Next Time", action: accept).controlSize(.small).padding(.top, 4)
+                    }
+                }
             }
             Button(action: dismiss) { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Hide until the next session")
         }

@@ -99,7 +99,7 @@ privacy. Diagnostics (⌘D) shows the same controls beside the live measurements
 |---|---|---|
 | Frame generation | On | Off: about 37 ms less delay, uneven motion for a 30 FPS game |
 | Output | 60 FPS | 120 FPS (120 Hz display): smoother, about 25 to 30 ms more delay, GPU busy almost all the time |
-| Pacing | Smooth | Responsive: about 5 ms less delay, more late frames on an uneven network |
+| Pacing | Smooth | Responsive: about 5 ms less delay on a 120 Hz display and 1 to 12 ms less on a 60 Hz one, more late frames on an uneven network |
 | Generation speed | Fast | Power saving: about 5 W less, about 9 ms more delay. Fastest: more power, no gain on a steady stream |
 | Inference | Full resolution | 2/3 or 1/2: faster generation, generated frames 4 to 7 dB less accurate |
 | Scaling | Sharp (Lanczos) | Standard (bilinear): 0.7 ms less GPU time per frame, softer |

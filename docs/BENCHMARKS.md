@@ -236,6 +236,12 @@ evening driving. The player calls the link poor at 20 stalls or 3 long stalls in
 below 10 with no long one, shows a notice over the picture while it is poor, and lists the counts and the Mac's
 Wi-Fi channel, signal and rate under Diagnostics > Network. The tests replay the three recordings.
 
+Changed on 21 December 2026: the count was too strict on 30 FPS games. Their new pictures are large and their repeats
+tiny, so frames arrive about 8 and 25 ms apart on a perfect link, and a new picture was called a stall after 17 ms of real
+delay instead of 25. The counter now learns the usual interval of every second frame. With new pictures 12 ms behind and
+4 ms of random delay, both simulated, false stalls went from 32 to 2 a minute. The three recordings are judged as
+before: 93, 29 and 16 stalls against 86, 28 and 18, and poor for the same share of the time.
+
 Stream settings do not change the stall rate. Four profiles, alternated twice, three minutes each on the game's pause
 menu, stalls per minute as the app counts them:
 
@@ -263,7 +269,8 @@ Defaults after these runs: 60 FPS output with smooth pacing, 1080p at 15 Mbit/s 
 always. Nothing switches automatically on a poor link, because no setting measured here stalls less on one: 120 FPS
 output costs 22 ms more than 60, responsive pacing adds the same delay as smooth at 60, and a deeper buffer (60 ms
 against 25 ms, two alternated pairs) left failed generations at 48 and 21 against 19 and 47 while adding 3 to 4 ms.
-The app's part on a poor link is the notice.
+The app's part on a poor link is the notice. Since 21 December it also offers 15 Mbit/s for the next session when the stream asks for
+more. That is a suggestion, not a measured gain: nothing above tested 25 or 35 Mbit/s on a link that stalls.
 
 Closing run on the final build: 10.5 minutes connected with generation on while the link stalled about 108 times a
 minute (1,128 stalls). The app stayed up, software delay held between 69 and 77 ms and the queue at 3 or fewer, no
@@ -273,6 +280,32 @@ in the same session.
 Keeping generation history through a late picture cut timeline resets from 6 to 2 in 150 s but failed generations
 did not fall (61 with 8 long gaps against 28 with 5). Two more alternated pairs agreed (23 and 55 against 17 and 23),
 so it was dropped.
+
+## Responsive pacing on a 60 Hz display (replay)
+
+21 December 2026, M5 MacBook Pro. Every live figure above was taken on a 120 Hz display. On a 60 Hz one, Responsive lost
+generated frames even on a perfectly steady stream. A frame could be asked for up to half a refresh before its target,
+8 ms at 60 Hz, which is sooner than Responsive's delay budget promises it. At 120 Hz a frame that is not finished goes out one
+refresh later. At 60 Hz every refresh already has its frame, so it was dropped. The PS5 sends 59.94 frames a second, so
+the stream drifts in and out of the bad alignment about every 17 s. Responsive now asks at most 2 ms early when every
+refresh needs a frame. Smooth pacing is unchanged.
+
+A replay, not live play: a 30 FPS game in a 60 FPS stream goes through the real pipeline in real time with real frame generation,
+against a simulated display. Each run is 24 s with the first 3 s left out. "Worst second" is the fewest frames shown in any one second.
+
+| 60 Hz display, 60 FPS output | Smooth: shown, worst second, delay p50 (ms) | Responsive before | Responsive after |
+|---|---|---|---|
+| Steady arrivals, two runs each | 59.9, 59.9 / 58, 59 / 81, 81 | 57.7, 57.0 / 46, 46 / 76, 73 | 59.4, 59.2 / 56, 55 / 80, 79 |
+| Stalls every 0.7 to 1.7 s, long ones every 5 to 10 s | 57.4 / 49 / 89 | 55.0, 55.4 / 47, 47 / 77, 77 | 56.8 / 48 / 81 |
+| Recorded evening drive | 56.7 / 44 / 90 | 52.4 / 38 / 73 | 55.2 / 44 / 77 |
+| Recorded daytime link | 56.8 / 35 / 83 | 54.1 / 29 / 76 | 56.3 / 31 / 79 |
+
+The price is about 4 ms of Responsive's lower delay on such a display. On an uneven link it still shows fewer frames than
+Smooth, as intended. Run it with `PSFR_REPLAY=1 swift test -c release -Xswiftc -enable-testing --filter PacingReplayTests` on
+an otherwise idle Mac: a busy one delays the replay itself, which shows as a high "feed late" figure.
+
+A still picture is redrawn about four times a second, because there is nothing new to show. In the replay that reads as 3 to 4
+FPS shown and a p99 interval of 266.7 ms, so a low frame rate in the statistics can also mean a menu or a paused game.
 
 ## Audio (internet)
 
