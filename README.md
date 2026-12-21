@@ -59,8 +59,8 @@ flowchart LR
   lead time. The queue is bounded and late frames are dropped rather than shown late.
 - **Presentation**: a display-link thread asks for the due frame each refresh, and the time each frame
   actually reached the display is read back from Metal. Only that is reported as "presented".
-- **Sound**: plays from a ring buffer as deep as the picture's delay. When the Mac's sound output changes, it reopens on the
-  new one in step with the picture. Wireless headphones add delay of their own; up to the picture's delay is taken off the wait.
+- **Sound**: plays from a ring buffer as deep as the picture's delay. When the Mac's sound output changes, sound
+  moves to the new one and is brought back in step with the picture. Wireless headphones add delay of their own; up to the picture's delay is taken off the wait.
 - **Scaling**: the 1080p picture is enlarged to the window with Lanczos resampling. It adds no detail.
 - **Not used**: MetalFX frame interpolation needs motion vectors and depth from a game engine, which a
   video stream does not have. VideoToolbox super resolution does not accept a 1080p input. There is no neural

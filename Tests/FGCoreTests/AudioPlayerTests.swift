@@ -77,6 +77,17 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertEqual(FakeOutput.made.count, 1)
     }
 
+    func testWhenTheSystemMovesTheOutputByItselfOnlyTheWaitChanges() {
+        let p = player()
+        p.setVideoDelay(seconds: 0.07)
+        FakeOutput.latency = 0.08
+        FakeOutput.made[0].onChange?()
+        for _ in 0..<200 where p.snapshot.targetMs > 60 { wait(0.01, p) }
+        XCTAssertEqual(p.snapshot.targetMs, 50, accuracy: 0.1)
+        XCTAssertEqual(FakeOutput.made.count, 1)
+        XCTAssertEqual(p.snapshot.outputRestarts, 0)
+    }
+
     func testAnOutputThatKeepsStoppingCannotCauseARestartLoop() {
         let p = player(restartLimit: (3, 60))
         for _ in 0..<12 { let o = FakeOutput.made.last!; o.isCurrent = false; o.onChange?(); wait(0.03, p) }

@@ -88,14 +88,12 @@ public final class AudioPlayer {
         output = next
         lock.lock(); let rate = rate; lock.unlock()
         let started = (try? next.start(sampleRate: rate) { [weak self] in self?.render($0, $1) }) != nil
-        let latency = started ? next.latency : 0
+        setLatency(started ? next.latency : 0)
         lock.lock()
-        outputLatency = latency
-        updateTarget()
         // Sound that arrived while nothing played would now be heard late.
         if filled > targetFrames { discard(filled - targetFrames) }
         primed = false; smoothedFill = Double(targetFrames)
-        status.running = started; status.outputLatencyMs = latency * 1000
+        status.running = started
         lock.unlock()
         // Without a usable output this gives up after the last delay; the next change of output starts it again.
         if !started, attempt < retryDelays.count { recheck(after: retryDelays[attempt], attempt: attempt + 1) }
@@ -106,7 +104,9 @@ public final class AudioPlayer {
     private func recheck(after delay: Double, attempt: Int = 0) {
         check?.cancel()
         let item = DispatchWorkItem { [weak self] in
-            guard let self, self.wanted, self.output?.isCurrent != true else { return }
+            guard let self, self.wanted else { return }
+            // Usually the system moves a playing output to the new device by itself; only the wait has to follow then.
+            if let output = self.output, output.isCurrent { self.setLatency(output.latency); return }
             let now = Clock.now()
             self.restarts.removeAll { $0 < now - self.restartLimit.seconds }
             if attempt == 0, self.restarts.count >= self.restartLimit.count {
@@ -119,6 +119,13 @@ public final class AudioPlayer {
         }
         check = item
         control.asyncAfter(deadline: .now() + delay, execute: item)
+    }
+
+    private func setLatency(_ seconds: Double) {
+        lock.lock()
+        outputLatency = seconds; status.outputLatencyMs = seconds * 1000
+        updateTarget()
+        lock.unlock()
     }
 
     /// Audio is held back by the same delay the video pipeline adds, plus a small jitter buffer.
