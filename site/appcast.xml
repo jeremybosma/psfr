@@ -3,6 +3,22 @@
     <channel>
         <title>PSFR</title>
         <item>
+            <title>1.0.4</title>
+            <pubDate>Tue, 22 Dec 2026 00:19:10 +0100</pubDate>
+            <link>https://psfr.jeremybosma.nl</link>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>1.0.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>PSFR 1.0.4</h2>
+<ul>
+<li>Responsive pacing on 60 Hz displays: PSFR dropped some generated frames there, which showed as regular dips in smoothness during 30 FPS games. It now drops far fewer, for about 3 ms more delay. Smooth pacing, the default, is unchanged.</li>
+<li>The network check no longer counts the normal rhythm of a 30 FPS game as short freezes.</li>
+<li>When the network keeps interrupting a stream set above 15 Mbit/s, the notice over the picture offers 15 Mbit/s for the next session. Nothing changes unless you choose it, and closing the notice stops the suggestion for that bitrate.</li>
+</ul>
+]]></description>
+            <enclosure url="https://psfr.jeremybosma.nl/download/PSFR-1.0.4.zip" length="6815131" type="application/octet-stream" sparkle:edSignature="LKbNmttdT6Jw2SGXggRq18EVILZGz9SKgkuirpJEAhSyuc8mJ6+WcDHByM4rr/7QGpT7gv+6il2SDUvKWRuODg=="/>
+        </item>
+        <item>
             <title>1.0.3</title>
             <pubDate>Sun, 13 Dec 2026 08:35:56 +0100</pubDate>
             <link>https://psfr.jeremybosma.nl</link>
