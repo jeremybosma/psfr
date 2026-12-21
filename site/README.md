@@ -118,8 +118,8 @@ node _src/check.mjs /tmp/shots        # console errors, CSP, links, headings, me
 - Images come only from `docs/images/`, plus graphics drawn in CSS or SVG. No logos, artwork, fonts or
   screenshots from Sony, Rockstar Games or Apple.
 - Blog posts follow the same rule: facts come from the repository's documents, and what was not measured is said so.
-- The privacy page states what the app sends. When the app's statistics change, change that page, the last answer in both
-  question lists and `llms.txt`.
+- The privacy page states what the app sends. When the app's statistics change, change that page, the answer about data in
+  both question lists and `llms.txt`.
 - No cookies and no requests to other origins. The Anton typeface (SIL Open Font License) is served from
   `static/fonts/`. The only analytics are Vercel Web Analytics and Speed Insights: two same-origin scripts under
   `/_vercel/` at the end of every page, which exist only on Vercel. The privacy page says so; keep it true.

@@ -392,14 +392,14 @@ code { font-family: var(--mono); font-size: 0.88em; letter-spacing: 0; }
   .gnav__list li:last-child a { padding-right: 0; }
   .lnav { top: 0; }
   [id] { scroll-margin-top: calc(var(--lnav-h) + 8px); }
-  /* The menu wraps onto a second line that is empty while closed. Without these, the bar's height is shared between both lines and the first row sits at the top. */
-  .lnav__inner { width: calc(100% - 32px); gap: 0 14px; flex-wrap: wrap; align-content: flex-start; }
+  .lnav__inner { width: calc(100% - 32px); gap: 0 14px; }
   .lnav__title { font-size: 19px; line-height: var(--lnav-h); }
   .lnav__toggle { display: inline-flex; order: 2; }
   .lnav__cta { order: 3; }
-  .lnav__menu { order: 4; flex: 0 0 100%; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; max-height: 0; transition: max-height 0.5s var(--ease); }
+  /* The menu lies over the page. If it took up height in the bar, closing it would move the section a menu link is scrolling to. */
+  .lnav__menu { position: absolute; top: 100%; left: 0; right: 0; padding: 0 16px; background: #161617; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; max-height: 0; visibility: hidden; transition: max-height 0.5s var(--ease), visibility 0.5s; }
   .lnav__menu a { display: block; width: 100%; padding: 12px 0; font-size: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-  .lnav.is-open .lnav__menu { max-height: 260px; }
+  .lnav.is-open .lnav__menu { max-height: 260px; visibility: visible; }
   .hero { padding-top: 56px; }
   .hero__name { font-size: 21px; }
   .hero__shot { margin-top: 44px; width: 94%; }
