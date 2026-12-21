@@ -323,6 +323,7 @@ final class AppModel: ObservableObject {
                 }
             }
             session.onRumble = { [rumble] heavy, light in rumble.message(heavy: heavy, light: light) }
+            session.onVibrationStrength = { [rumble] in rumble.setStrength($0) }
             session.onLog = { [weak self] line in Task { @MainActor in self?.note(line) } }
             pipeline.discontinuity()
             pipeline.stats.reset()

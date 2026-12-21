@@ -25,6 +25,7 @@ public final class RumbleDriver {
     private var wanted = Level(), applied = Level()
     private var lastApplied = 0.0, lastMessage = 0.0
     private var applyScheduled = false, watching = false
+    private var strength = 1.0
     private var counted = RumbleStatus()
 
     /// `spacing` is the shortest time between two changes; the motors cannot follow faster ones.
@@ -44,18 +45,22 @@ public final class RumbleDriver {
         queue.async {
             guard on != self.playing else { return }
             self.playing = on
-            if on { self.counted = RumbleStatus() }
+            // The strength can arrive before play begins, so it is put back at the end instead.
+            if on { self.counted = RumbleStatus() } else { self.strength = 1 }
             self.wanted = Level()
             self.apply()
         }
     }
+
+    /// The vibration strength chosen on the console, 0...1, for the messages that follow.
+    public func setStrength(_ s: Double) { queue.async { self.strength = s } }
 
     public func message(heavy: UInt8, light: UInt8) {
         queue.async {
             guard self.playing else { return }
             self.counted.messages += 1; self.counted.heavy = Int(heavy); self.counted.light = Int(light)
             self.lastMessage = Clock.now()
-            self.wanted = Level(heavy: heavy, light: light)
+            self.wanted = Level(heavy: UInt8(Double(heavy) * self.strength), light: UInt8(Double(light) * self.strength))
             self.applySoon()
         }
     }

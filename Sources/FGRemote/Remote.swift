@@ -228,6 +228,8 @@ public final class RemoteSession {
     public var onLog: ((String) -> Void)?
     /// Vibration the game asks for, 0...255 for the heavy and the light motor. Called on a network thread.
     public var onRumble: ((_ heavy: UInt8, _ light: UInt8) -> Void)?
+    /// The vibration strength set on the console, 0...1. Called on a network thread.
+    public var onVibrationStrength: ((Double) -> Void)?
     private var handle: OpaquePointer?
     private let decoder: VideoDecoder
     private let pipeline: FramePipeline
@@ -283,6 +285,7 @@ public final class RemoteSession {
             case FG_EVENT_QUIT: me.onEvent?(.quit(reason: message, isError: isError))
             case FG_EVENT_NICKNAME: me.onEvent?(.nickname(message))
             case FG_EVENT_RUMBLE: me.onRumble?(UInt8(truncatingIfNeeded: code >> 8), UInt8(truncatingIfNeeded: code))
+            case FG_EVENT_VIBRATION_STRENGTH: me.onVibrationStrength?(Self.strength(code))
             case FG_EVENT_FEC_FAILURE: me.pipeline.stats.update { $0.fecFailures += 1 }
             default: break
             }
@@ -311,6 +314,9 @@ public final class RemoteSession {
     }
 
     deinit { close() }
+
+    /// Medium and weak follow chiaki-ng.
+    private static func strength(_ code: Int32) -> Double { [0: 0, 1: 1, 2: 0.5, 3: 0.33][code] ?? 1 }
 
     public func start() throws {
         guard let handle else { return }

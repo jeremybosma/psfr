@@ -9,7 +9,9 @@
 
 typedef struct fg_session fg_session;
 
-typedef enum { FG_EVENT_CONNECTED = 0, FG_EVENT_LOGIN_PIN_REQUEST = 1, FG_EVENT_QUIT = 2, FG_EVENT_NICKNAME = 3, FG_EVENT_RUMBLE = 4, FG_EVENT_FEC_FAILURE = 5, FG_EVENT_DATA_HOLEPUNCH = 6 } fg_event_type;
+typedef enum { FG_EVENT_CONNECTED = 0, FG_EVENT_LOGIN_PIN_REQUEST = 1, FG_EVENT_QUIT = 2, FG_EVENT_NICKNAME = 3, FG_EVENT_RUMBLE = 4, FG_EVENT_FEC_FAILURE = 5, FG_EVENT_DATA_HOLEPUNCH = 6,
+	// Vibration strength set on the console; code is 0 off, 1 strong, 2 medium, 3 weak.
+	FG_EVENT_VIBRATION_STRENGTH = 7 } fg_event_type;
 
 typedef struct {
 	void *user;

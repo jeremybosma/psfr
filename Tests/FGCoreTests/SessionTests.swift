@@ -91,6 +91,13 @@ final class RumbleTests: XCTestCase {
         XCTAssertTrue(m.running)
     }
 
+    func testTheConsolesVibrationStrengthApplies() {
+        let (d, m) = driver()
+        d.setStrength(0.5); d.message(heavy: 255, light: 0); d.setStrength(0); d.message(heavy: 255, light: 255)
+        _ = d.status
+        XCTAssertEqual(m.calls, ["0.5 0.0", "stop"])
+    }
+
     func testAnotherControllerTakesOver() {
         let (d, m) = driver()
         d.message(heavy: 255, light: 255)

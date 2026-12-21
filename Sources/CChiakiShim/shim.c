@@ -110,6 +110,9 @@ static void event_cb(ChiakiEvent *event, void *user)
 		case CHIAKI_EVENT_RUMBLE:
 			s->cb.event(FG_EVENT_RUMBLE, (event->rumble.left << 8) | event->rumble.right, false, NULL, s->cb.user);
 			break;
+		case CHIAKI_EVENT_HAPTIC_INTENSITY:
+			s->cb.event(FG_EVENT_VIBRATION_STRENGTH, (int)event->intensity, false, NULL, s->cb.user);
+			break;
 		case CHIAKI_EVENT_HOLEPUNCH:
 			s->cb.event(FG_EVENT_DATA_HOLEPUNCH, event->data_holepunch.finished ? 1 : 0, false, NULL, s->cb.user);
 			break;
