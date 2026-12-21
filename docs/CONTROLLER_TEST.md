@@ -1,7 +1,7 @@
 # Physical controller test
 
-No controller was connected to the Mac during development, so this path is implemented and unit-tested but has
-never been tried with real hardware. It takes about ten minutes.
+A DualSense has been played through PSFR and worked, but nobody has gone through these steps one by one yet. It takes
+about ten minutes.
 
 ## Before you start
 
