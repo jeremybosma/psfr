@@ -285,7 +285,7 @@ public final class RemoteSession {
             case FG_EVENT_QUIT: me.onEvent?(.quit(reason: message, isError: isError))
             case FG_EVENT_NICKNAME: me.onEvent?(.nickname(message))
             case FG_EVENT_RUMBLE: me.onRumble?(UInt8(truncatingIfNeeded: code >> 8), UInt8(truncatingIfNeeded: code))
-            case FG_EVENT_VIBRATION_STRENGTH: me.onVibrationStrength?(Self.strength(code))
+            case FG_EVENT_VIBRATION_STRENGTH: me.onVibrationStrength?(RemoteSession.strength(code))
             case FG_EVENT_FEC_FAILURE: me.pipeline.stats.update { $0.fecFailures += 1 }
             default: break
             }
