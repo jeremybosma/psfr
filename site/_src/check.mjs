@@ -29,8 +29,8 @@ for (const path of PAGES) {
       const ld = q('script[type="application/ld+json"]').map(s => { try { const j = JSON.parse(s.textContent); return (j['@graph'] || [j]).map(n => [].concat(n['@type']).join('+')); } catch (e) { return 'INVALID ' + e.message; } });
       const m = (n) => (document.querySelector('meta[name="' + n + '"],meta[property="' + n + '"]') || {}).content;
       const need = ['description', 'og:title', 'og:description', 'og:url', 'og:site_name', 'og:type', 'og:image', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:card'];
-      const faqLd = q('script[type="application/ld+json"]').flatMap(s => (JSON.parse(s.textContent)['@graph'] || []).filter(n => n['@type'] === 'FAQPage').flatMap(n => n.mainEntity.map(x => x.name)));
-      const faqDom = q('.faq__row h3').map(e => e.textContent.trim());
+      const faqLd = q('script[type="application/ld+json"]').flatMap(s => (JSON.parse(s.textContent)['@graph'] || []).filter(n => n['@type'] === 'FAQPage').flatMap(n => n.mainEntity.map(x => [x.name, x.acceptedAnswer.text])));
+      const faqDom = q('.faq__row').map(e => ['h3', 'p'].map(t => e.querySelector(t).textContent.replace(/\s+/g, ' ').trim()));
       return {
         title: document.title, lang: document.documentElement.lang, h1: q('h1').length, order,
         desc: (m('description') || '').length, missingMeta: need.filter(n => !m(n)), canonical: (document.querySelector('link[rel=canonical]') || {}).href,

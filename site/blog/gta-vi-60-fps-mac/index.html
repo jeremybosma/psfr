@@ -22,7 +22,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="How to play GTA VI at 60 FPS on a Mac. PSFR blog.">
 <meta property="article:published_time" content="2026-11-21T12:00:00+01:00">
-<meta property="article:modified_time" content="2026-11-21T12:00:00+01:00">
+<meta property="article:modified_time" content="2026-12-21T12:00:00+01:00">
 <meta property="article:author" content="Jeremy Bosma">
 <meta property="article:section" content="Guide">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=a42166005e">
 <link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/gameplay-640.b7f29f03.avif 640w, /static/img/gameplay-960.2bdb64f8.avif 960w, /static/img/gameplay-1280.112dbcc2.avif 1280w" imagesizes="(max-width: 1065px) 92vw, 980px" fetchpriority="high">
 <script src="/js-flag.js?v=1230a373ba"></script>
-<link rel="stylesheet" href="/styles.css?v=8069b1814d">
+<link rel="stylesheet" href="/styles.css?v=a94b7571bb">
 <script src="/main.js?v=853a215019" defer></script>
 <script type="application/ld+json">
 {
@@ -136,7 +136,7 @@
     "height": 630
    },
    "datePublished": "2026-11-21",
-   "dateModified": "2026-11-21"
+   "dateModified": "2026-12-21"
   },
   {
    "@type": "BreadcrumbList",
@@ -175,7 +175,7 @@
     "height": 630
    },
    "datePublished": "2026-11-21T12:00:00+01:00",
-   "dateModified": "2026-11-21T12:00:00+01:00",
+   "dateModified": "2026-12-21T12:00:00+01:00",
    "author": {
     "@id": "https://psfr.jeremybosma.nl/#author"
    },
@@ -228,13 +228,14 @@
 <nav class="lnav" aria-label="PSFR">
   <div class="lnav__inner">
     <a class="lnav__title" href="/">PSFR</a>
+    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="lnav__menu" id="lnav-menu">
       <a href="/">Overview</a>
       <a href="/gta-vi">GTA VI</a>
       <a href="/#specs">Tech Specs</a>
+      <a href="/#faq">FAQ</a>
       <a href="/blog">Blog</a>
     </div>
-    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <a class="btn btn--small lnav__cta" href="/download/PSFR.zip" download>Download</a>
   </div>
 </nav>
@@ -247,7 +248,7 @@
         <p class="eyebrow reveal"><a href="/blog">Blog</a> &middot; Guide</p>
         <h1 class="post-hero__title reveal d1">How to play GTA VI at 60 FPS on a Mac</h1>
         <p class="intro measure center reveal d2">GTA VI runs on a PS5 at 30 pictures a second. With Remote Play and PSFR you can play it on a Mac at 60. Here is the whole setup, what it costs, and how to fix the usual problems.</p>
-        <p class="post-hero__meta reveal d2">By <span>Jeremy Bosma</span> &middot; <time datetime="2026-11-21">21 November 2026</time> &middot; 5 minute read</p>
+        <p class="post-hero__meta reveal d2">By <span>Jeremy Bosma</span> &middot; <time datetime="2026-11-21">21 November 2026</time> &middot; 5 minute read &middot; Updated <time datetime="2026-12-21">21 December 2026</time></p>
       </div>
       <figure class="post-hero__shot reveal d2"><picture><source type="image/avif" srcset="/static/img/gameplay-640.b7f29f03.avif 640w, /static/img/gameplay-960.2bdb64f8.avif 960w, /static/img/gameplay-1280.112dbcc2.avif 1280w" sizes="(max-width: 1065px) 92vw, 980px"><source type="image/webp" srcset="/static/img/gameplay-640.a9087153.webp 640w, /static/img/gameplay-960.59b04e25.webp 960w, /static/img/gameplay-1280.65d9d989.webp 1280w" sizes="(max-width: 1065px) 92vw, 980px"><img src="/assets/gameplay.jpg" width="1280" height="720" alt="GTA VI gameplay streamed from a PS5 to a Mac with PSFR: two characters standing on a dirt road in front of parked cars" fetchpriority="high"></picture><figcaption class="caption">GTA VI, streamed from a PS5 over the internet with PSFR.</figcaption></figure>
     </header>
@@ -286,7 +287,7 @@
 
 <h2 id="controls">Keyboard or controller</h2>
 <p>While the player window is in front, the keyboard is the controller. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> is the left stick and the arrow keys are the right stick. <kbd>K</kbd>, <kbd>L</kbd>, <kbd>J</kbd> and <kbd>I</kbd> are Cross, Circle, Square and Triangle. <kbd>Q</kbd> and <kbd>E</kbd> are L1 and R1, Left Shift and Space are L2 and R2, <kbd>Esc</kbd> is Options and <kbd>P</kbd> is the PS button. <kbd>⌘K</kbd> shows the full layout.</p>
-<p>From the keyboard the sticks are all-or-nothing, so walking speed and fine aiming need a controller, and the mouse is not used. A controller connected to the Mac is passed through, but be aware that this path had not yet been tried with a physical controller when this was written.</p>
+<p>From the keyboard the sticks are all-or-nothing, so walking speed and fine aiming need a controller, and the mouse is not used. A controller connected to the Mac is passed through. A DualSense was used for one evening and worked. Its timing was not measured, and other controllers have not been tested.</p>
 
 <h2 id="away-from-home">Playing away from home</h2>
 <p>Nothing changes in how you start: press Start. If the console is not on the local network, PSFR asks PlayStation Network to introduce your Mac and your PS5, and the two then connect directly through both routers. This needs the sign-in from Set Up, which is refreshed automatically, and a PS5 that is on, or in rest mode with the two settings from step 1. Every number below was measured this way, with the Mac on Wi-Fi in another house.</p>
@@ -301,7 +302,7 @@
 <tr><th scope="row">On, 60 FPS (default)</th><td class="num">60</td><td class="num">5%</td><td class="num">65 ms</td></tr>
 <tr><th scope="row">On, 120 FPS</th><td class="num">120</td><td class="num">2%</td><td class="num">89 ms</td></tr>
 </tbody></table></div>
-<p>The price of smooth motion is delay, because a frame between two pictures cannot exist before the second one arrives. The player added 65 ms with frame generation on and 28 ms with it off: about <strong>37 ms</strong> more. That is the player&rsquo;s share only. Remote Play over the internet has its own, larger delay: in a separate test on the in-game map, about 270 ms passed between a stick movement and the changed frame reaching the Mac. Expect less on the home network and in gameplay; neither was measured.</p>
+<p>The price of smooth motion is delay, because a frame between two pictures cannot exist before the second one arrives. The player added 65 ms with frame generation on and 28 ms with it off: about <strong>37 ms</strong> more. That is the player&rsquo;s share only. Remote Play over the internet has its own, larger delay: in a separate test on the in-game map, about 270 ms passed between a stick movement and the changed frame reaching the Mac. A later test in gameplay on the home network, with the PS5 and the Mac both on Wi-Fi, measured about 216 ms.</p>
 <p>Generated frames are estimates. Fast small objects, particles and transparency can smear. The <a href="/blog/frame-generation-30-to-60-fps-apple-silicon">technical explainer</a> covers how the frames are made.</p>
 
 <h2 id="troubleshooting">Troubleshooting</h2>
@@ -309,10 +310,11 @@
 <li><strong>It will not connect away from home.</strong> PSFR says which step failed. If the sign-in has expired, Set Up asks for it once. If the console does not answer, it is off, or in rest mode without the two settings above. If there is no direct path through the routers, PSFR retries once; a different connection for the Mac, such as a phone hotspot, is the usual way around a router that blocks it.</li>
 <li><strong>Pairing fails.</strong> Pair on the console&rsquo;s own network.</li>
 <li><strong>Motion still looks uneven.</strong> Check the display&rsquo;s refresh rate: it has to be 60 or 120 Hz. Diagnostics (<kbd>⌘D</kbd>) shows the uneven intervals.</li>
-<li><strong>The game feels slow to respond.</strong> Switch frame generation off with <kbd>⌘E</kbd> for about 37 ms less delay. Or try Responsive pacing in Diagnostics: about 5 ms less delay, at the risk of more late frames on an uneven network.</li>
+<li><strong>The picture freezes or stutters.</strong> Usually that is the network, and PSFR shows a notice when it keeps happening. A network cable to the PS5 should help most, then one to the Mac, then a less crowded Wi-Fi band. If you raised the bitrate, try the default 15 Mbit/s again. A wired setup has not been measured yet.</li>
+<li><strong>The game feels slow to respond.</strong> Switch frame generation off with <kbd>⌘E</kbd> for about 37 ms less delay. Or try Responsive pacing in Diagnostics: about 5 ms less delay on a 120 Hz display, at the risk of more late frames on an uneven network.</li>
 <li><strong>Smearing around fast objects.</strong> That is a generated frame estimating badly. Switch frame generation off for that moment, then back on.</li>
 <li><strong>The keys do nothing.</strong> Keys act only while the player window is in front and a session is running. <kbd>⌘.</kbd> switches keyboard input off; press it again to switch it back on.</li>
-<li><strong>You want to use less power.</strong> Set generation speed to Power saving in Diagnostics: about 5 W less, about 9 ms more delay.</li>
+<li><strong>You want to use less power.</strong> Set generation speed to Power saving in Diagnostics: about 5 W less, about 9 ms more delay. On battery PSFR does this by itself.</li>
 </ul>
 
 <h2 id="limits">What this guide cannot promise</h2>

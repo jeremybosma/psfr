@@ -36,7 +36,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=a42166005e">
 <link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/player-800.0984fabe.avif 800w, /static/img/player-1280.814243ce.avif 1280w, /static/img/player-1600.29c09f29.avif 1600w" imagesizes="(max-width: 734px) 94vw, (max-width: 1217px) 92vw, 1120px" fetchpriority="high">
 <script src="/js-flag.js?v=1230a373ba"></script>
-<link rel="stylesheet" href="/styles.css?v=8069b1814d">
+<link rel="stylesheet" href="/styles.css?v=a94b7571bb">
 <script src="/main.js?v=853a215019" defer></script>
 <script type="application/ld+json">
 {
@@ -137,7 +137,7 @@
     "height": 630
    },
    "datePublished": "2026-11-21",
-   "dateModified": "2026-11-21",
+   "dateModified": "2026-12-21",
    "mainEntity": {
     "@id": "https://psfr.jeremybosma.nl/#software"
    },
@@ -199,74 +199,106 @@
     },
     {
      "@type": "Question",
-     "name": "Does PSFR run the game on the Mac?",
+     "name": "Does it change the game on my PS5?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. The game keeps running on your own PS5. PSFR receives the Remote Play video stream, generates the in-between frames, and sends your controller or keyboard input back to the console."
+      "text": "No. The game runs on your PS5 as usual, at its own frame rate, and nothing is installed there. PSFR receives the Remote Play video, makes the extra frames on your Mac, and sends your controller or keyboard input back."
      }
     },
     {
      "@type": "Question",
-     "name": "Can you play GTA VI on a Mac?",
+     "name": "How do I set it up?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes, by streaming it from your own PS5. With PSFR the game runs on the console and is shown on your Mac at 60 frames per second with frame generation. You need your own PS5 and your own copy of the game."
+      "text": "Open PSFR and choose Set Up… Sign in to PlayStation, find your PS5, and type the 8-digit code from the console under Settings → System → Remote Play → Pair Device. You do this once, on the same network as the PS5. After that you press Start. The setup guide has every step."
      }
     },
     {
      "@type": "Question",
-     "name": "What Mac do I need?",
+     "name": "How much delay does it add?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "A Mac with Apple silicon running macOS 27, with a display running at 60 Hz or 120 Hz. You also need a PS5 with Remote Play allowed and an account for PlayStation Network."
+      "text": "About 37 ms. In our GTA VI test PSFR added 65 ms with frame generation on and 28 ms with it off. That was over the internet, on an M5 MacBook Pro. Remote Play and the game have their own delay on top. At home in the same game, with the PS5 and the Mac both on Wi-Fi, about 216 ms passed between moving the stick and the new picture reaching the Mac. Your numbers will be different. It is not made for competitive games. You can switch frame generation off while you play with ⌘E."
      }
     },
     {
      "@type": "Question",
-     "name": "Is PSFR free?",
+     "name": "60 or 120 FPS?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes. PSFR is free and open source, released under the AGPL-3.0 licence. You need your own PS5, and your own copy of any game you play."
+      "text": "60 is the default and what we recommend. A 60 Hz display refreshes 60 times a second, so it cannot show 120 frames. You need a 120 Hz display for that. 120 is smoother, but it added 89 ms instead of 65 ms in the same test, and it keeps the GPU busy almost all the time."
      }
     },
     {
      "@type": "Question",
-     "name": "Is PSFR official?",
+     "name": "Which Macs does it run on?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A Mac with Apple silicon on macOS 27. Intel Macs and older macOS versions are not supported. Set your display to 60 Hz or 120 Hz. We measured everything on one M5 MacBook Pro, so we can’t say how well it runs on yours. Press ⌘D while you play to see your own numbers."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it only work with GTA VI?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. PSFR only looks at the video, so it is not tied to one game. GTA VI is the only game we have measured. At the default 60 FPS it fills in frames for games that run at 30. A game that already runs at 60 only gets extra frames at 120 FPS, on a 120 Hz display."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which controllers work?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "We played one evening with a DualSense and it worked. Other controllers that macOS supports as a standard gamepad should work too, but we have not tested them. Connect the controller to your Mac, not to the PS5. Buttons, sticks and triggers are passed on. Rumble, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not. You can also play with the keyboard. ⌘K shows the keys."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work away from home?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. If the PS5 is not on the local network, PlayStation Network introduces the Mac and the console and they connect directly over the internet. The PS5 has to be on, or in rest mode with “Stay Connected to the Internet” and “Enable Turning On PS5 from Network” switched on. Pair once at home first. Some routers block the connection. A phone hotspot is the usual way around that."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why is my stream choppy?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Usually it is the network. PSFR shows a notice when the stream keeps stalling, but it cannot repair that. A network cable to the PS5 should help most, then one to the Mac, then a less crowded Wi-Fi band. With both on Wi-Fi, the video crosses the air twice. We have not measured a wired setup yet. If you raised the bitrate, try the default 15 Mbit/s again. Also check that your display runs at 60 Hz or 120 Hz."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it safe to install?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The download is signed with a Developer ID and notarized by Apple, so macOS can check where it comes from and that it has not been altered. You sign in on Sony’s own page. PSFR keeps the sign-in token on your Mac, in a file only you can read. The full source is public if you want to check."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What data does it send, and how do I switch that off?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "After a session of a minute or longer, PSFR sends one anonymous report: the app and macOS version, Mac model, display refresh rate, settings, connection type, session length and how smoothly it ran. It never sends your account, console, game, picture, sound or input. It is on by default, and the app says so the first time you open it. You can switch it off in PSFR > Settings > Privacy. The privacy page lists everything."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it free?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. PSFR is free and open source, released under the AGPL-3.0 licence. The code is on GitHub. You need your own PS5, and your own copy of any game you play."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it official?",
      "acceptedAnswer": {
       "@type": "Answer",
       "text": "No. PSFR is an unofficial, independent project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Rockstar Games or Apple."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "How much latency does frame generation add?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "About 37 ms. In the GTA VI gameplay measurement the player added 65 ms of delay with frame generation on and 28 ms with it off. It can be switched off on the same stream at any time with ⌘E ."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Does PSFR work away from home?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Yes. If the PS5 is not on the local network, PlayStation Network introduces the Mac and the console and they connect directly over the internet. The PS5 has to be on, or in rest mode with its network features enabled, and pairing has to be done once at home."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Is PSFR safe to install?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "The download is signed with a Developer ID and notarized by Apple, so macOS can check where it comes from and that it has not been altered. PSFR is also open source, so every line can be read in the repository."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Does PSFR collect data?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "PSFR sends anonymous performance statistics after a streaming session, so the project can see how it performs on other Macs and networks. This is on by default and can be switched off in PSFR > Settings > Privacy. No account, console, game, video, audio or input data is sent; the privacy page lists everything."
      }
     }
    ]
@@ -296,13 +328,14 @@
 <nav class="lnav" aria-label="PSFR">
   <div class="lnav__inner">
     <a class="lnav__title" href="/">PSFR</a>
+    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="lnav__menu" id="lnav-menu">
       <a href="/" aria-current="page">Overview</a>
       <a href="/gta-vi">GTA VI</a>
       <a href="/#specs">Tech Specs</a>
+      <a href="/#faq">FAQ</a>
       <a href="/blog">Blog</a>
     </div>
-    <button class="lnav__toggle" type="button" aria-expanded="false" aria-controls="lnav-menu" aria-label="Menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <a class="btn btn--small lnav__cta" href="/download/PSFR.zip" download>Download</a>
   </div>
 </nav>
@@ -442,7 +475,7 @@
           <div class="route__link"></div>
           <div class="route__node"><b>Your PS5</b><span>At home, on or in rest mode</span></div>
         </div>
-        <p class="route__psn">All the numbers on this page were measured this way: a Mac on Wi-Fi in another house, 26 to 33 ms round trip.<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup></p>
+        <p class="route__psn">The numbers above were measured this way: a Mac on Wi-Fi in another house, 26 to 33 ms round trip.<sup><a href="#fn1" aria-label="Footnote 1">1</a></sup></p>
       </div>
     </div>
   </section>
@@ -512,7 +545,7 @@ fgctl stats</pre>
         <div class="tile tile--wide reveal d1">
           <svg class="tile__icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30V10M6 30h28M12 24l6-7 5 4 8-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <h3>Every option shows its cost.</h3>
-          <p>The defaults are the measured best combination. Everything else lives in Diagnostics (<kbd>⌘D</kbd>), next to what it costs: Responsive pacing saves about 5 ms of delay and risks more late frames on an uneven network; Power saving uses about 5 W less and adds about 9 ms.</p>
+          <p>The defaults are the measured best combination. Everything else lives in Diagnostics (<kbd>⌘D</kbd>), next to what it costs: Responsive pacing saves about 5 ms of delay on a 120 Hz display and risks more late frames on an uneven network; Power saving uses about 5 W less and adds about 9 ms.</p>
           <a class="more" href="#specs">See the Tech Specs</a>
         </div>
         <div class="tile reveal">
@@ -541,7 +574,7 @@ fgctl stats</pre>
         <div class="specs__row reveal"><dt>Requirements</dt><dd><p>Mac with Apple silicon</p><p>macOS 27</p><p>PS5 console with Remote Play allowed</p><p>Account for PlayStation Network</p><p>Display running at 60 Hz or 120 Hz</p><p class="muted">Pairing happens once on the console&rsquo;s own network</p></dd></div>
         <div class="specs__row reveal"><dt>Frame generation</dt><dd><p>Apple VideoToolbox low-latency frame interpolation</p><p>30 FPS game shown at 60 FPS (default)</p><p>120 FPS output on a 120 Hz display</p><p>10 ms per generated frame at 1080p<sup><a href="#fn3" aria-label="Footnote 3">3</a></sup></p><p>Inference at full, 2/3 or 1/2 resolution</p><p>Scene cuts are detected and not interpolated across</p></dd></div>
         <div class="specs__row reveal"><dt>Stream</dt><dd><p>H.264, 1080p, 60 FPS, 15 Mbit/s (default)</p><p>HEVC, 720p, 540p, 30 FPS and 10 to 35 Mbit/s available</p><p>Up to 1920&times;1080</p><p class="muted">No 1440p or 4K stream; no HDR</p></dd></div>
-        <div class="specs__row reveal"><dt>Picture</dt><dd><p>Sharp (Lanczos) scaling, default</p><p>Standard (bilinear) scaling</p><p>Smooth pacing (default) or Responsive</p><p>Generation speed: Fast (default), Power saving, Fastest</p></dd></div>
+        <div class="specs__row reveal"><dt>Picture</dt><dd><p>Sharp (Lanczos) scaling, default</p><p>Standard (bilinear) scaling</p><p>Smooth pacing (default) or Responsive</p><p>Generation speed: Automatic (default), Fast, Power saving, Fastest</p><p class="muted">Automatic is Fast on the power adapter and Power saving on battery</p></dd></div>
         <div class="specs__row reveal"><dt>Connection</dt><dd><p>Local network</p><p>Internet, through PlayStation Network sign-in<sup><a href="#fn6" aria-label="Footnote 6">6</a></sup></p><p>Direct connection between Mac and console</p><p>Toolbar shows Local network or Internet</p></dd></div>
         <div class="specs__row reveal"><dt>Input</dt><dd><p>Keyboard as controller</p><p>Controller pass-through, including DualSense<sup><a href="#fn7" aria-label="Footnote 7">7</a></sup></p><p>Agent control with <code>fgctl</code> and a local control socket</p><p class="muted">Not forwarded: haptics, adaptive triggers, gyroscope, touchpad surface, microphone</p></dd></div>
         <div class="specs__row reveal"><dt>Delay added by the player</dt><dd><p>Frame generation off: 28 ms</p><p>On, 60 FPS: 65 ms</p><p>On, 120 FPS: 89 ms</p><p class="muted">Median, measured over the internet<sup><a href="#fn2" aria-label="Footnote 2">2</a></sup></p></dd></div>
@@ -557,16 +590,20 @@ fgctl stats</pre>
         <h2 class="headline reveal d1">Asked. Answered.</h2>
       </div>
       <div class="faq">
-        <div class="faq__row reveal"><h3>What is PSFR?</h3><p>PSFR is a free, open-source Mac app that plays your PS5 over Remote Play and generates the in-between frames on the Mac, so a game that renders 30 frames per second is shown at 60.</p></div>
-        <div class="faq__row reveal"><h3>Does PSFR run the game on the Mac?</h3><p>No. The game keeps running on your own PS5. PSFR receives the Remote Play video stream, generates the in-between frames, and sends your controller or keyboard input back to the console.</p></div>
-        <div class="faq__row reveal"><h3>Can you play GTA VI on a Mac?</h3><p>Yes, by streaming it from your own PS5. With PSFR the game runs on the console and is shown on your Mac at 60 frames per second with frame generation. You need your own PS5 and your own copy of the game.</p></div>
-        <div class="faq__row reveal"><h3>What Mac do I need?</h3><p>A Mac with Apple silicon running macOS 27, with a display running at 60 Hz or 120 Hz. You also need a PS5 with Remote Play allowed and an account for PlayStation Network.</p></div>
-        <div class="faq__row reveal"><h3>Is PSFR free?</h3><p>Yes. PSFR is free and open source, released under the AGPL-3.0 licence. You need your own PS5, and your own copy of any game you play.</p></div>
-        <div class="faq__row reveal"><h3>Is PSFR official?</h3><p>No. PSFR is an unofficial, independent project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Rockstar Games or Apple.</p></div>
-        <div class="faq__row reveal"><h3>How much latency does frame generation add?</h3><p>About 37 ms. In the GTA VI gameplay measurement the player added 65 ms of delay with frame generation on and 28 ms with it off. It can be switched off on the same stream at any time with <kbd>⌘E</kbd>.</p></div>
-        <div class="faq__row reveal"><h3>Does PSFR work away from home?</h3><p>Yes. If the PS5 is not on the local network, PlayStation Network introduces the Mac and the console and they connect directly over the internet. The PS5 has to be on, or in rest mode with its network features enabled, and pairing has to be done once at home.</p></div>
-        <div class="faq__row reveal"><h3>Is PSFR safe to install?</h3><p>The download is signed with a Developer ID and notarized by Apple, so macOS can check where it comes from and that it has not been altered. PSFR is also open source, so every line can be read in the repository.</p></div>
-        <div class="faq__row reveal"><h3>Does PSFR collect data?</h3><p>PSFR sends anonymous performance statistics after a streaming session, so the project can see how it performs on other Macs and networks. This is on by default and can be switched off in PSFR &gt; Settings &gt; Privacy. No account, console, game, video, audio or input data is sent; the <a href="/privacy">privacy page</a> lists everything.</p></div>
+        <div class="faq__row reveal" id="faq-what"><h3>What is PSFR?</h3><p>PSFR is a free, open-source Mac app that plays your PS5 over Remote Play and generates the in-between frames on the Mac, so a game that renders 30 frames per second is shown at 60.</p></div>
+        <div class="faq__row reveal" id="faq-console"><h3>Does it change the game on my PS5?</h3><p>No. The game runs on your PS5 as usual, at its own frame rate, and nothing is installed there. PSFR receives the Remote Play video, makes the extra frames on your Mac, and sends your controller or keyboard input back.</p></div>
+        <div class="faq__row reveal" id="faq-setup"><h3>How do I set it up?</h3><p>Open PSFR and choose Set Up&hellip; Sign in to PlayStation, find your PS5, and type the 8-digit code from the console under Settings &rarr; System &rarr; Remote Play &rarr; Pair Device. You do this once, on the same network as the PS5. After that you press Start. The <a href="/blog/gta-vi-60-fps-mac">setup guide</a> has every step.</p></div>
+        <div class="faq__row reveal" id="faq-delay"><h3>How much delay does it add?</h3><p>About 37 ms. In our GTA VI test PSFR added 65 ms with frame generation on and 28 ms with it off. That was over the internet, on an M5 MacBook Pro. Remote Play and the game have their own delay on top. At home in the same game, with the PS5 and the Mac both on Wi-Fi, about 216 ms passed between moving the stick and the new picture reaching the Mac. Your numbers will be different. It is not made for competitive games. You can switch frame generation off while you play with <kbd>⌘E</kbd>.</p></div>
+        <div class="faq__row reveal" id="faq-120"><h3>60 or 120 FPS?</h3><p>60 is the default and what we recommend. A 60 Hz display refreshes 60 times a second, so it cannot show 120 frames. You need a 120 Hz display for that. 120 is smoother, but it added 89 ms instead of 65 ms in the same test, and it keeps the GPU busy almost all the time.</p></div>
+        <div class="faq__row reveal" id="faq-macs"><h3>Which Macs does it run on?</h3><p>A Mac with Apple silicon on macOS 27. Intel Macs and older macOS versions are not supported. Set your display to 60 Hz or 120 Hz. We measured everything on one M5 MacBook Pro, so we can&rsquo;t say how well it runs on yours. Press <kbd>⌘D</kbd> while you play to see your own numbers.</p></div>
+        <div class="faq__row reveal" id="faq-games"><h3>Does it only work with GTA VI?</h3><p>No. PSFR only looks at the video, so it is not tied to one game. GTA VI is the only game we have measured. At the default 60 FPS it fills in frames for games that run at 30. A game that already runs at 60 only gets extra frames at 120 FPS, on a 120 Hz display.</p></div>
+        <div class="faq__row reveal" id="faq-controllers"><h3>Which controllers work?</h3><p>We played one evening with a DualSense and it worked. Other controllers that macOS supports as a standard gamepad should work too, but we have not tested them. Connect the controller to your Mac, not to the PS5. Buttons, sticks and triggers are passed on. Rumble, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not. You can also play with the keyboard. <kbd>⌘K</kbd> shows the keys.</p></div>
+        <div class="faq__row reveal" id="faq-away"><h3>Does it work away from home?</h3><p>Yes. If the PS5 is not on the local network, PlayStation Network introduces the Mac and the console and they connect directly over the internet. The PS5 has to be on, or in rest mode with &ldquo;Stay Connected to the Internet&rdquo; and &ldquo;Enable Turning On PS5 from Network&rdquo; switched on. Pair once at home first. Some routers block the connection. A phone hotspot is the usual way around that.</p></div>
+        <div class="faq__row reveal" id="faq-choppy"><h3>Why is my stream choppy?</h3><p>Usually it is the network. PSFR shows a notice when the stream keeps stalling, but it cannot repair that. A network cable to the PS5 should help most, then one to the Mac, then a less crowded Wi-Fi band. With both on Wi-Fi, the video crosses the air twice. We have not measured a wired setup yet. If you raised the bitrate, try the default 15 Mbit/s again. Also check that your display runs at 60 Hz or 120 Hz.</p></div>
+        <div class="faq__row reveal" id="faq-safe"><h3>Is it safe to install?</h3><p>The download is signed with a Developer ID and notarized by Apple, so macOS can check where it comes from and that it has not been altered. You sign in on Sony&rsquo;s own page. PSFR keeps the sign-in token on your Mac, in a file only you can read. The <a href="https://github.com/jeremybosma/psfr" rel="noopener">full source</a> is public if you want to check.</p></div>
+        <div class="faq__row reveal" id="faq-data"><h3>What data does it send, and how do I switch that off?</h3><p>After a session of a minute or longer, PSFR sends one anonymous report: the app and macOS version, Mac model, display refresh rate, settings, connection type, session length and how smoothly it ran. It never sends your account, console, game, picture, sound or input. It is on by default, and the app says so the first time you open it. You can switch it off in PSFR &gt; Settings &gt; Privacy. The <a href="/privacy">privacy page</a> lists everything.</p></div>
+        <div class="faq__row reveal" id="faq-free"><h3>Is it free?</h3><p>Yes. PSFR is free and open source, released under the AGPL-3.0 licence. The code is on <a href="https://github.com/jeremybosma/psfr" rel="noopener">GitHub</a>. You need your own PS5, and your own copy of any game you play.</p></div>
+        <div class="faq__row reveal" id="faq-official"><h3>Is it official?</h3><p>No. PSFR is an unofficial, independent project. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Rockstar Games or Apple.</p></div>
       </div>
     </div>
   </section>
@@ -596,11 +633,11 @@ fgctl stats</pre>
     <ol class="footer__notes" aria-label="Footnotes">
       <li id="fn1">Measured on 21 November 2026 on a MacBook Pro with Apple silicon (M5), macOS 27, built-in display at 120 Hz, on AC power. Mac on Wi-Fi in another house, PS5 at home, connected through PlayStation Network, round trip 26 to 33 ms, no frames lost. GTA VI gameplay with the camera panned by the right stick, one 10-second pass per configuration. Stream: 1920&times;1080 H.264 at 60 FPS and 15 Mbit/s. &ldquo;Frames shown&rdquo; counts frames whose display time was confirmed by the system, not frames submitted. An interval is &ldquo;uneven&rdquo; (off cadence) when it is more than 25% away from the median interval: 313 of 585 with frame generation off, 29 of 560 with it on.</li>
       <li id="fn2">Delay added by the player, median: 28.1 ms with frame generation off, 65.0 ms with it on at 60 FPS, a difference of 37 ms in this run. It runs from an encoded frame leaving the network library to that frame on the display. It is the player&rsquo;s share only, not controller-to-screen latency.</li>
-      <li id="fn3">Median time to generate one frame at 1920&times;1080 with generation speed Fast (the default), 95th percentile 12.8 ms.</li>
+      <li id="fn3">Median time to generate one frame at 1920&times;1080 with generation speed Fast (the default on the power adapter; on battery PSFR uses Power saving), 95th percentile 12.8 ms.</li>
       <li id="fn4">Sustained run: 30 minutes of continuous panning on the in-game map over the internet at default settings, on the power adapter, sampled once a minute. 59 to 60 frames shown per second in each of the first ten minutes and 60 in every minute after; generation time 10.0 ms at the median in every minute; no frames lost; thermal state nominal. A map pan is flat 2D motion. Sustained driving, fast action and running on battery were not measured.</li>
       <li id="fn5">120 FPS output needs a 120 Hz display. Measured in the same session: 120 frames shown per second, 2% uneven intervals, 89 ms delay added by the player. Use a display running at 60 or 120 Hz; on a 144 Hz display 60 FPS cannot be spaced evenly.</li>
       <li id="fn6">Away from home needs the PlayStation sign-in from Set Up, and a PS5 that is on, or in rest mode with &ldquo;Stay Connected to the Internet&rdquo; and &ldquo;Enable Turning On PS5 from Network&rdquo; switched on. A PS5 that is fully off cannot be reached. Pairing has to happen once on the console&rsquo;s own network. Some routers block the direct connection.</li>
-      <li id="fn7">From the keyboard, sticks are all-or-nothing (full deflection), so walking speed and fine aiming need a controller. The mouse is not used. A controller connected to the Mac is passed through; at the time of the measurements above this path had not yet been tried with a physical controller. HDR, haptics, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded.</li>
+      <li id="fn7">From the keyboard, sticks are all-or-nothing (full deflection), so walking speed and fine aiming need a controller. The mouse is not used. A controller connected to the Mac is passed through. A DualSense was used for one evening and worked; its timing was not measured and other controllers have not been tested. HDR, haptics, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded.</li>
       <li id="fn8">Sharp scaling enlarges the 1080p picture to the window with Lanczos resampling. It adds no detail. It costs 0.7 ms more GPU time per frame than Standard (bilinear) scaling. In our test on a gameplay frame, Lanczos was the closest to the true picture of the methods tried. The comparison shows a heavily enlarged crop.</li>
       <li id="fn9">Everything here was measured with one Mac and one console: an M5 MacBook Pro and a PS5 running GTA VI. Other hardware, networks and games will give different numbers. Generated frames are estimates: fast small objects, particles and transparency can smear.</li>
     </ol>
