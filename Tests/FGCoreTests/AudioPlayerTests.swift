@@ -48,6 +48,11 @@ final class AudioPlayerTests: XCTestCase {
 
     private func wait(_ seconds: Double, _ p: AudioPlayer) { usleep(useconds_t(seconds * 1_000_000)); p.flush() }
 
+    /// Waits for a new output to be open; a busy Mac can take longer than usual.
+    private func waitForOutput(_ number: Int, _ p: AudioPlayer) {
+        for _ in 0..<200 where FakeOutput.made.count < number || !p.snapshot.running { wait(0.01, p) }
+    }
+
     /// Sends sound whose value counts up by one per 480 frames, so the test can tell how old a sample is.
     private func send(_ p: AudioPlayer, blocks: Range<Int>) {
         for b in blocks { p.push([Int16](repeating: Int16(b), count: 960), frames: 480) }
@@ -59,6 +64,7 @@ final class AudioPlayerTests: XCTestCase {
         // The engine reports one switch several times.
         FakeOutput.made[0].isCurrent = false
         for _ in 0..<5 { FakeOutput.made[0].onChange?() }
+        waitForOutput(2, p)
         wait(0.1, p)
         XCTAssertEqual(FakeOutput.made.count, 2)
         XCTAssertTrue(p.snapshot.running)
@@ -86,7 +92,7 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertFalse(p.snapshot.running)
         FakeOutput.available = true
         FakeOutput.made.last!.onChange?()
-        wait(0.1, p)
+        waitForOutput(5, p)
         XCTAssertTrue(p.snapshot.running)
     }
 
@@ -107,7 +113,7 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertEqual(FakeOutput.made[0].play(480).first! * 32768, 1, accuracy: 0.01)
         FakeOutput.made[0].isCurrent = false; FakeOutput.made[0].onChange?()
         send(p, blocks: 11..<61)         // half a second arrives while nothing plays
-        wait(0.1, p)
+        waitForOutput(2, p)
         XCTAssertEqual(p.snapshot.bufferedMs, 100, accuracy: 1)
         XCTAssertEqual(FakeOutput.made[1].play(480).first! * 32768, 51, accuracy: 0.01, "ten blocks behind the newest, as before the switch")
     }
@@ -118,11 +124,11 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertEqual(p.snapshot.targetMs, 100, accuracy: 0.1)
         FakeOutput.latency = 0.08
         FakeOutput.made[0].isCurrent = false; FakeOutput.made[0].onChange?()
-        wait(0.1, p)
+        waitForOutput(2, p)
         XCTAssertEqual(p.snapshot.targetMs, 50, accuracy: 0.1)
         FakeOutput.latency = 0.2
         FakeOutput.made[1].isCurrent = false; FakeOutput.made[1].onChange?()
-        wait(0.1, p)
+        waitForOutput(3, p)
         XCTAssertEqual(p.snapshot.targetMs, 30, accuracy: 0.1, "the buffer that covers network jitter stays")
     }
 }

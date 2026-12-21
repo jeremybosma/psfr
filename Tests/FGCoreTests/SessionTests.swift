@@ -110,12 +110,12 @@ final class RumbleTests: XCTestCase {
     }
 
     func testAForgottenVibrationEnds() {
-        let (d, m) = driver(hold: 0.1)
+        let (d, m) = driver(hold: 0.4)
         d.message(heavy: 255, light: 0)
-        for _ in 0..<4 { usleep(50_000); d.message(heavy: 255, light: 0) }
+        for _ in 0..<5 { usleep(100_000); d.message(heavy: 255, light: 0) }
         _ = d.status
         XCTAssertTrue(m.running, "a repeated level goes on")
-        usleep(300_000); _ = d.status
+        usleep(700_000); _ = d.status
         XCTAssertEqual(m.calls, ["1.0 0.0", "stop"])
     }
 
