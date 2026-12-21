@@ -304,6 +304,18 @@ The price is about 4 ms of Responsive's lower delay on such a display. On an une
 Smooth, as intended. Run it with `PSFR_REPLAY=1 swift test -c release -Xswiftc -enable-testing --filter PacingReplayTests` on
 an otherwise idle Mac: a busy one delays the replay itself, which shows as a high "feed late" figure.
 
+Checked live the same night, before 1.0.4: GTA VI in free roam with a steady camera pan, HEVC at 35 Mbit/s over Wi-Fi, on a monitor
+switched to 60 Hz. One minute per run, builds alternated.
+
+| Live, 60 Hz display | Shown / s | Dropped late per minute | Delay p50 (ms) |
+|---|---|---|---|
+| Responsive, 1.0.3 | 55.5, 53.4, 55.7 | 248, 314, 227 | 57, 58, 59 |
+| Responsive, 1.0.4 | 58.3, 58.3, 57.2 | 65, 89, 68 | 61, 60, 61 |
+| Smooth, 1.0.3 | 57.0, 58.8 | 119, 51 | 66, 62 |
+| Smooth, 1.0.4 | 58.6, 56.9, 59.2 | 48, 95, 41 | 62, 65, 70 |
+
+Smooth is the same code in both; its spread is the Wi-Fi link.
+
 A still picture is redrawn about four times a second, because there is nothing new to show. In the replay that reads as 3 to 4
 FPS shown and a p99 interval of 266.7 ms, so a low frame rate in the statistics can also mean a menu or a paused game.
 
