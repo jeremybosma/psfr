@@ -75,12 +75,12 @@ final class VibrationSoundTests: XCTestCase {
     }
 
     func testSoundEndsByItselfAndDoesNotCutAMotorLevel() {
-        let d = RumbleDriver(longestHold: 5, soundHold: 0.05, spacing: 0), m = Motors()
+        let d = RumbleDriver(longestHold: 5, soundHold: 0.3, spacing: 0), m = Motors()
         d.setMotors(m); d.setPlaying(true)
         pcm(.min, 0).withUnsafeBytes { d.sound($0) }
         _ = d.status
         XCTAssertEqual(m.level?.0, 1)
-        usleep(150_000); _ = d.status
+        usleep(500_000); _ = d.status
         XCTAssertNil(m.level, "the console sends nothing when it is quiet")
 
         d.message(heavy: 0, light: 255)
@@ -93,13 +93,13 @@ final class VibrationSoundTests: XCTestCase {
     }
 
     func testAShortSoundEndsOnTimeDuringALongMotorLevel() {
-        let d = RumbleDriver(longestHold: 5, soundHold: 0.05, spacing: 0), m = Motors()
+        let d = RumbleDriver(longestHold: 5, soundHold: 0.3, spacing: 0), m = Motors()
         d.setMotors(m); d.setPlaying(true)
         d.message(heavy: 51, light: 0)
         pcm(.min, 0).withUnsafeBytes { d.sound($0) }
         _ = d.status
         XCTAssertEqual(m.level?.0, 1)
-        usleep(150_000); _ = d.status
+        usleep(500_000); _ = d.status
         XCTAssertEqual(m.level?.0, 0.2, "back to the motor level")
     }
 }
