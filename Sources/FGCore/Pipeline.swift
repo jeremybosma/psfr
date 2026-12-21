@@ -58,6 +58,8 @@ public final class FramePipeline {
 
     private var lastSelection: (vsync: Double, target: Double)?
     private var presentLead = 0.0
+    /// How long before its target a frame may be shown when every refresh needs one; nil for the usual half refresh.
+    var earlyLimit: Double?
     private var latestSourceBuffer: CVPixelBuffer?
     private var latestPresentedBuffer: CVPixelBuffer?
     private var latestGeneratedSet: [CVPixelBuffer] = []
@@ -184,7 +186,7 @@ public final class FramePipeline {
         let (percentile, cap) = pacing == .smooth ? (0.95, 0.025) : (0.5, 0.008)
         let jitterMargin = min(cap, max(0.001, jitters[min(jitters.count - 1, Int(Double(jitters.count) * percentile))]))
         let interpolating = context.arrival - lastInterpolationGap < 1.0
-        lock.lock(); let lead = presentLead; lock.unlock()
+        lock.lock(); let lead = presentLead; earlyLimit = interpolating && pacing == .responsive ? 0.002 : nil; lock.unlock()
         let wanted = (interpolating ? hold + interpolationEstimate : 0) + jitterMargin + lead + 0.002
         delay = reset ? wanted : delay + min(0.002, max(-0.0005, wanted - delay))
         let target = media + minOffset + delay
@@ -319,17 +321,21 @@ public final class FramePipeline {
     public func dequeue(vsync: Double, refreshInterval: Double) -> ScheduledFrame? {
         lock.lock(); defer { lock.unlock() }
         var dropped = 0
-        while queue.count >= 2, queue[1].target <= vsync + 0.25 * refreshInterval { queue.removeFirst(); dropped += 1 }
+        let ticksPerFrame = enhancement ? max(1, Int((1 / outputFPS / refreshInterval).rounded())) : 1
+        // A frame may be shown up to half a refresh before its target. When every refresh needs a frame (60 FPS on a 60 Hz display), a generated
+        // one that is not finished by then has no second refresh to go to: the real frame after it takes its place. Smooth pacing's jitter margin
+        // covers those milliseconds; Responsive's is used up by every second frame, so it asks no earlier than the fixed 2 ms in the delay budget.
+        let early = ticksPerFrame == 1 ? min(0.5, (earlyLimit ?? .infinity) / refreshInterval) : 0.5
+        while queue.count >= 2, queue[1].target <= vsync + min(0.25, early) * refreshInterval { queue.removeFirst(); dropped += 1 }
         if dropped > 0 { stats.update { $0.droppedLate += dropped } }
         guard let head = queue.first else {
             stats.update { $0.queueDepth = 0 }
             return nil
         }
-        let ticksPerFrame = enhancement ? max(1, Int((1 / outputFPS / refreshInterval).rounded())) : 1
         let ticksSince = lastSelection.map { Int(((vsync - $0.vsync) / refreshInterval).rounded()) } ?? Int.max
         let lateness = vsync - head.target
         // Staying exactly on cadence gets a little slack, so a deadline drifting across a refresh boundary costs one hiccup rather than a run of them.
-        let slack = ticksSince == ticksPerFrame ? 0.6 : 0.5
+        let slack = ticksSince == ticksPerFrame ? early + 0.1 : early
         let due = (ticksSince >= ticksPerFrame && lateness >= -slack * refreshInterval) || (ticksSince >= 1 && lateness > 0.9 * refreshInterval)
         let depth = queue.count
         stats.update { $0.queueDepth = depth }

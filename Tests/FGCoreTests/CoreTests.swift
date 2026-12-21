@@ -241,6 +241,45 @@ final class PlumbingTests: XCTestCase {
         XCTAssertEqual(h.stalls, 0); XCTAssertFalse(h.poor)
     }
 
+    /// Four minutes of a 30 FPS game: every other frame is a new picture that takes `split` longer to arrive than its repeat, plus random delay.
+    private func thirtyFPSGame(split: Double, jitter: Double, holdEvery: Double? = nil) -> LinkHealth {
+        var m = LinkMonitor(), rng: UInt64 = 7, last = 0.0, held = 0.0, next = holdEvery ?? .infinity, seen = LinkHealth()
+        for i in 0..<(240 * 60) {
+            rng = rng &* 6364136223846793005 &+ 1442695040888963407
+            var t = Double(i) / 60 + (i % 2 == 0 ? split : 0) - jitter * log(1 - Double(rng >> 33) / Double(1 << 31))
+            if t > next { held = t + 0.05; next = t + holdEvery! }
+            t = max(t, held, last + 0.0003); last = t
+            m.frame(at: t, interval: 1.0 / 60)
+            let h = m.health(at: t)
+            if h.stalls >= seen.stalls { seen = h }
+        }
+        return seen
+    }
+
+    func testUnevenFramesOfAThirtyFPSGameAreNotStalls() {
+        let h = thirtyFPSGame(split: 0.012, jitter: 0.004)
+        XCTAssertLessThan(h.stalls, LinkMonitor.calmStalls)
+        XCTAssertFalse(h.poor)
+        XCTAssertNil(h.suggestedBitrate(streamKbps: 35000, defaultKbps: 15000, declinedKbps: 0))
+    }
+
+    func testStallsInAThirtyFPSGameStillCount() {
+        let h = thirtyFPSGame(split: 0.012, jitter: 0.001, holdEvery: 2)
+        XCTAssertGreaterThanOrEqual(h.stalls, 25)
+        XCTAssertTrue(h.poor)
+    }
+
+    func testLowerBitrateIsSuggestedOnlyOnAPoorLinkAboveTheDefault() {
+        var h = LinkHealth()
+        XCTAssertNil(h.suggestedBitrate(streamKbps: 35000, defaultKbps: 15000, declinedKbps: 0), "healthy link")
+        h.poor = true
+        XCTAssertEqual(h.suggestedBitrate(streamKbps: 35000, defaultKbps: 15000, declinedKbps: 0), 15000)
+        XCTAssertEqual(h.suggestedBitrate(streamKbps: 25000, defaultKbps: 15000, declinedKbps: 35000), 15000, "turned down for another bitrate")
+        XCTAssertNil(h.suggestedBitrate(streamKbps: 35000, defaultKbps: 15000, declinedKbps: 35000), "already turned down")
+        XCTAssertNil(h.suggestedBitrate(streamKbps: 15000, defaultKbps: 15000, declinedKbps: 0), "at the default")
+        XCTAssertNil(h.suggestedBitrate(streamKbps: 10000, defaultKbps: 15000, declinedKbps: 0), "below the default")
+    }
+
     func testQueueStaysBounded() {
         let p = FramePipeline(enhancement: false)
         let scene = FixtureScene(width: 640, height: 360)
