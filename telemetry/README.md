@@ -1,6 +1,8 @@
 # Telemetry ingest
 
-`ingest.ts` is the whole server: a Railway Function (Bun) in the Railway project `psfr`, next to a Postgres database.
+`ingest.ts` is the whole server: a Railway Function (Bun) in the Railway project `psfr`. Its data is in the database
+`psfr_prod` on the shared Postgres of the Railway project `revyo-software-master` (United States), under a login of the
+same name that owns only that database. That Postgres has daily, weekly and monthly backups.
 It accepts `POST /v1/session` with one JSON report per streaming session, keeps only the fields listed in `fields`
 (each checked for type and range, everything else dropped), and inserts one row into `sessions`. It creates the table
 and adds new columns on start, so adding a field is one line there plus one line in `Sources/PSFR/Telemetry.swift`.
@@ -8,17 +10,30 @@ and adds new columns on start, so adding a field is one line there plus one line
 - The app posts to `https://psfr.jeremybosma.nl/api/telemetry/v1/session`; `site/vercel.json` forwards that to the function.
   Only release builds carry that address (`scripts/release.sh` writes it into Info.plist), so a development build sends nothing.
   `PSFR_TELEMETRY_URL` in the environment overrides it for testing.
-- The database address exists only as the function's `DATABASE_URL` variable inside Railway (a reference to the
-  Postgres service's private network address). It is not in the app, this repository, or the site.
+- The database address exists only as the function's `DATABASE_URL` variable inside Railway. It is not in the app, this
+  repository, or the site. Private networking does not cross Railway projects, so the function connects through the
+  shared Postgres' public proxy, encrypted (`sslmode=require`; the server's certificate is self-signed and not verified).
+  The variable is a plain value, not a reference: if the proxy address or the `psfr_prod` password changes, update it by hand.
+- A new deployment takes over only after `/health` answers, which it does only once it has reached the database. So a wrong
+  `DATABASE_URL` fails the deployment and leaves the running one in place.
 - No address, account, console or installation identifier is stored. The time is kept to the hour. Rate limits
   (30 reports an hour per caller, 20,000 a day in total) are held in memory only.
 - To change the server, edit `ingest.ts` and replace the function's source in Railway with it.
 
 ## Private download counts
 
-In [Railway → psfr → production → Postgres](https://railway.com/project/48272d09-863b-4d90-8ff4-b5d9277b76f4/service/7e97aba0-0164-4cb8-9cca-cb7b7e46929c?environmentId=9b3a24be-8f17-4e26-bb4b-bce644544e2f),
-open **Database → Data → `download_daily`**. Each row has a UTC day, release version, channel and
-request count. Performance reports are next to it in `sessions`.
+The tables are `download_daily`, one row per UTC day, release version, channel and request count, and `sessions`, the
+performance reports. Railway's **Data** tab has no documented way to open `psfr_prod`, so use one of these:
+
+- A database app such as TablePlus: copy `DATABASE_URL` from **Railway → psfr → telemetry → Variables** and import it as a
+  connection.
+- A terminal with Bun, signed in to the Railway CLI. For the reports, replace the query with
+  `SELECT * FROM sessions ORDER BY id DESC LIMIT 20`:
+
+```bash
+npx @railway/cli run -p 48272d09-863b-4d90-8ff4-b5d9277b76f4 -e production -s telemetry -- \
+  bun -e 'console.table(await Bun.sql`SELECT day::text, version, channel, starts FROM download_daily ORDER BY day DESC, version, channel`); process.exit()'
+```
 
 The private `/v1/downloads` report gives Mac and source totals separately, for all recorded days and
 the last 7 and 30 UTC dates (including today), plus totals by version, version/channel and daily counts.
