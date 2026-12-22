@@ -16,11 +16,12 @@ Key facts:
 - The measurements here were made between 21 and 23 November 2026 with one Mac (M5 MacBook Pro, macOS 27) and one PS5 running GTA VI. Sustained driving, fast action, running on battery and other games were not measured.
 - Limits: the stream is at most 1920x1080 (no 1440p or 4K, no HDR). Generated frames are estimates; fast small objects, particles and transparency can smear. The gyroscope, the touchpad surface and the microphone are not forwarded.
 - Away from home: PlayStation Network introduces the Mac and the console and they connect directly. The PS5 must be on, or in rest mode with "Stay Connected to the Internet" and "Enable Turning On PS5 from Network" switched on. Pairing happens once on the console's own network.
-- Input: keyboard as controller, or a controller connected to the Mac (pass-through; a DualSense was used for one evening and worked, other controllers have not been tested). DualSense rumble and adaptive triggers are supported.
+- Input: keyboard as controller, or a controller connected to the Mac (pass-through; a DualSense was used for one evening with an earlier version and worked, other controllers have not been tested).
+- New in 1.1.0 and working: the sound follows the Mac's output during a session (tested with AirPods and MacBook speakers), and the display stays on while a game is streaming.
+- New in 1.1.0 and not fully tested: vibration, and adaptive triggers on a DualSense (how they feel is not confirmed; each has a switch in PSFR > Settings > Controller); the PS and Create buttons going to the game instead of to macOS (not tried with a controller); the login passcode prompt (tested with a simulated console only; the passcode is not saved).
 - 120 FPS output needs a 120 Hz display. A 60 Hz display cannot show more than 60 frames per second.
 - Choppy streams are usually the network. PSFR shows a notice when the stream keeps stalling. A network cable to the PS5 should help most, then one to the Mac, then a less crowded Wi-Fi band. A wired setup has not been measured.
 - Input delay: at home in GTA VI gameplay, with the PS5 and the Mac both on Wi-Fi, about 216 ms (median) passed between a stick movement and the new picture reaching the Mac, before the delay PSFR adds.
-- During a session the sound follows the Mac's audio output, such as AirPods or HDMI, and the display stays awake. A console login passcode can be typed in PSFR and is not saved.
 - Privacy: PSFR sends anonymous performance statistics after a streaming session, on by default, switched off in PSFR > Settings > Privacy. No PlayStation Network account data, console name or address, game titles, video, audio or input are sent. The website uses no cookies; it uses Vercel Web Analytics and Speed Insights, which count page views and measure loading speed without cookies and without identifying visitors.
 
 ## Pages
