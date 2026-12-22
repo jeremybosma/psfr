@@ -262,6 +262,8 @@ Stated plainly, so nobody assumes otherwise:
 - Physical controllers beyond one evening. A DualSense was played through PSFR once and worked; the checklist in
   [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is still open and its timing was not measured.
 - How vibration feels in the hand. It can be switched off in PSFR > Settings > Controller.
+- The PS and Create buttons going to the game instead of to macOS. This was built from Apple's documentation, with no
+  controller at hand.
 - The login passcode on a real console. It was tested against a simulated one (`scripts/test-chiaki.sh`).
 - Sustained driving. The 30-minute run panned the map; the driving run ended after about two minutes, so there are no
   long measurements or artifact checks at speed.
