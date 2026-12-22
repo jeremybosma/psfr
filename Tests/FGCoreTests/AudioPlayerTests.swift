@@ -80,10 +80,10 @@ final class AudioPlayerTests: XCTestCase {
     func testWhenTheSystemMovesTheOutputByItselfOnlyTheWaitChanges() {
         let p = player()
         p.setVideoDelay(seconds: 0.07)
-        FakeOutput.latency = 0.08
+        FakeOutput.latency = 0.06
         FakeOutput.made[0].onChange?()
-        for _ in 0..<200 where p.snapshot.targetMs > 60 { wait(0.01, p) }
-        XCTAssertEqual(p.snapshot.targetMs, 50, accuracy: 0.1)
+        for _ in 0..<200 where p.snapshot.targetMs > 90 { wait(0.01, p) }
+        XCTAssertEqual(p.snapshot.targetMs, 70, accuracy: 0.1)
         XCTAssertEqual(FakeOutput.made.count, 1)
         XCTAssertEqual(p.snapshot.outputRestarts, 0)
     }
@@ -133,13 +133,15 @@ final class AudioPlayerTests: XCTestCase {
         let p = player()
         p.setVideoDelay(seconds: 0.07)
         XCTAssertEqual(p.snapshot.targetMs, 100, accuracy: 0.1)
-        FakeOutput.latency = 0.08
+        FakeOutput.latency = 0.06
         FakeOutput.made[0].isCurrent = false; FakeOutput.made[0].onChange?()
         waitForOutput(2, p)
-        XCTAssertEqual(p.snapshot.targetMs, 50, accuracy: 0.1)
+        XCTAssertEqual(p.snapshot.targetMs, 70, accuracy: 0.1)
         FakeOutput.latency = 0.2
         FakeOutput.made[1].isCurrent = false; FakeOutput.made[1].onChange?()
         waitForOutput(3, p)
-        XCTAssertEqual(p.snapshot.targetMs, 30, accuracy: 0.1, "the buffer that covers network jitter stays")
+        XCTAssertEqual(p.snapshot.targetMs, 60, accuracy: 0.1, "enough stays to cover gaps in the network")
+        p.setVideoDelay(seconds: 0)
+        XCTAssertEqual(p.snapshot.targetMs, 30, accuracy: 0.1, "never more than without wireless headphones")
     }
 }

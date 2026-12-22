@@ -136,10 +136,11 @@ public final class AudioPlayer {
         lock.unlock()
     }
 
-    /// Wireless headphones play sound 100 ms or more after they get it. What they add beyond an ordinary output is taken off the wait.
+    /// Wireless headphones play sound 100 ms or more after they get it. What they add beyond an ordinary output is taken off the wait,
+    /// but not below 60 ms: over Wi-Fi sound arrives with gaps of about 50 ms, and with less in hand it was measured to drop out.
     private func updateTarget() {
-        let extra = max(0, outputLatency - 0.03)
-        targetFrames = Int((baseBufferMs / 1000 + max(0, videoDelay - extra)) * rate)
+        let wait = baseBufferMs / 1000 + videoDelay, extra = max(0, outputLatency - 0.03)
+        targetFrames = Int(max(wait - extra, min(wait, 0.06)) * rate)
         status.targetMs = Double(targetFrames) / rate * 1000
     }
 
