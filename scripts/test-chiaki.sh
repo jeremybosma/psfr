@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 unset FG_SESSION_LOG
 brew="$(brew --prefix)"
 # LoginPasscode plays a console on 127.0.0.1:9295.
-for test in DisplaySink LoginPasscode; do
+for test in DisplaySink DualSense LoginPasscode; do
   xcrun clang -ISources/CChiakiShim -ISources/CChiakiShim/include \
     -Ivendor/chiaki-ng/lib/include -Ivendor/build/lib/include \
     -Lvendor/build/lib -Lvendor/build/third-party -Lvendor/build/third-party/nanopb \

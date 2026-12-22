@@ -44,7 +44,8 @@ extension AppModel {
                     "hardware_decode": hw, "stream_profile": profile, "route": route, "internet_sign_in": internetReady,
                     "thermal_state": ["nominal", "fair", "serious", "critical"][min(3, ProcessInfo.processInfo.thermalState.rawValue)], "on_battery": AppModel.onBattery,
                     "generation_speed_automatic": onMain { self.generationSpeedAutomatic }, "input": encode(mixer.status), "audio": encode(audio.snapshot),
-                    "rumble": encode(rumble.status), "system_buttons": onMain { self.gamepad?.systemButtons ?? [:] }]
+                    "rumble": encode(rumble.status), "system_buttons": onMain { self.gamepad?.systemButtons ?? [:] },
+                    "triggers": onMain { self.gamepad?.triggerStatus ?? [:] }]
         case "stats":
             return ["ok": true, "stats": encode(pipeline.stats.snapshot()), "audio": encode(audio.snapshot)]
         case "trace":

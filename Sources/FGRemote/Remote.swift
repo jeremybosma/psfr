@@ -228,8 +228,12 @@ public final class RemoteSession {
     public var onLog: ((String) -> Void)?
     /// Vibration the game asks for, 0...255 for the heavy and the light motor. Called on a network thread.
     public var onRumble: ((_ heavy: UInt8, _ light: UInt8) -> Void)?
-    /// The vibration strength set on the console, 0...1. Called on a network thread.
+    /// With a DualSense: vibration as sound (see `RumbleDriver.sound`), the strength set on the console, and trigger effects.
+    /// Called on network threads.
+    public var onVibrationSound: ((UnsafeRawBufferPointer) -> Void)?
     public var onVibrationStrength: ((Double) -> Void)?
+    public var onTriggers: ((_ left: TriggerEffects.Raw, _ right: TriggerEffects.Raw) -> Void)?
+    public var onTriggerStrength: ((Double) -> Void)?
     private var handle: OpaquePointer?
     private let decoder: VideoDecoder
     private let pipeline: FramePipeline
@@ -242,7 +246,7 @@ public final class RemoteSession {
     private let stateLock = NSLock()
     private var closing = false
 
-    public init(console: RegisteredConsole, accountID: String, profile: StreamProfile, pipeline: FramePipeline, audio: AudioPlayer, internet: InternetRoute? = nil) throws {
+    public init(console: RegisteredConsole, accountID: String, profile: StreamProfile, pipeline: FramePipeline, audio: AudioPlayer, internet: InternetRoute? = nil, dualSense: Bool = false) throws {
         isInternet = internet != nil
         self.profile = profile; self.pipeline = pipeline; self.audio = audio
         decoder = VideoDecoder(codec: profile.codec)
@@ -260,7 +264,7 @@ public final class RemoteSession {
         connect.width = Int32(profile.width); connect.height = Int32(profile.height)
         connect.fps = Int32(profile.fps); connect.bitrate_kbps = Int32(profile.bitrateKbps)
         connect.codec = profile.codec == .hevc ? 1 : 0
-        connect.dualsense = false
+        connect.dualsense = dualSense
         withUnsafeMutableBytes(of: &connect.regist_key) { $0.copyBytes(from: console.registKey) }
         withUnsafeMutableBytes(of: &connect.morning) { $0.copyBytes(from: console.morning) }
         withUnsafeMutableBytes(of: &connect.psn_account_id) { $0.copyBytes(from: account) }
@@ -286,9 +290,17 @@ public final class RemoteSession {
             case FG_EVENT_NICKNAME: me.onEvent?(.nickname(message))
             case FG_EVENT_RUMBLE: me.onRumble?(UInt8(truncatingIfNeeded: code >> 8), UInt8(truncatingIfNeeded: code))
             case FG_EVENT_VIBRATION_STRENGTH: me.onVibrationStrength?(RemoteSession.strength(code))
+            case FG_EVENT_TRIGGER_STRENGTH: me.onTriggerStrength?(RemoteSession.strength(code))
             case FG_EVENT_FEC_FAILURE: me.pipeline.stats.update { $0.fecFailures += 1 }
             default: break
             }
+        }
+        callbacks.haptics = { buf, size, user in
+            Unmanaged<RemoteSession>.fromOpaque(user!).takeUnretainedValue().onVibrationSound?(UnsafeRawBufferPointer(start: buf, count: size))
+        }
+        callbacks.triggers = { leftMode, left, rightMode, right, user in
+            func raw(_ mode: UInt8, _ data: UnsafePointer<UInt8>?) -> TriggerEffects.Raw { .init(mode: mode, data: Array(UnsafeBufferPointer(start: data, count: 10))) }
+            Unmanaged<RemoteSession>.fromOpaque(user!).takeUnretainedValue().onTriggers?(raw(leftMode, left), raw(rightMode, right))
         }
         callbacks.log = { level, msg, user in
             // Warnings and errors only; libchiaki's messages at these levels carry no keys or account data.

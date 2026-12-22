@@ -89,8 +89,9 @@ Pinned versions are listed in [NOTICE.md](NOTICE.md).
    Pairing has to happen once on the console's own network.
 2. Press **Start**. The toolbar switches frame generation **Off / 60 FPS** on the same stream at any time
    (also ⌘E), and has full screen and Diagnostics (⌘D).
-3. A controller connected to the Mac is passed through, and the game's vibration is passed back to it. While you play, the
-   PS and Create buttons go to the game instead of to macOS. Without a controller, use the keyboard (below).
+3. A controller connected to the Mac is passed through, and the game's vibration is passed back to it. A DualSense that is
+   connected before you press Start also gets the game's adaptive trigger effects. While you play, the PS and Create buttons go
+   to the game instead of to macOS. Without a controller, use the keyboard (below).
 4. If your PlayStation user has a login passcode, PSFR asks for it when the console does. It is sent to the console and not
    saved or logged.
 
@@ -251,8 +252,8 @@ Update checks contact `psfr.jeremybosma.nl` and can be switched off in Settings 
 - Generated frames are estimates. Fast small objects, particles and transparency can smear; a scene cut is
   detected and not interpolated across.
 - Frame generation adds delay by design: a frame between two pictures cannot exist before the second arrives.
-- HDR, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded. Vibration is ordinary
-  rumble, not the DualSense's finer haptics.
+- HDR, the gyroscope, the touchpad surface and the microphone are not forwarded. Vibration is ordinary rumble, not the
+  DualSense's finer haptics; when the console sends those, PSFR turns their loudness into rumble.
 - Remote Play itself must be allowed on the console, and pairing needs the console's own network once.
 
 ## Not tested
@@ -261,7 +262,8 @@ Stated plainly, so nobody assumes otherwise:
 
 - Physical controllers beyond one evening. A DualSense was played through PSFR once and worked; the checklist in
   [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is still open and its timing was not measured.
-- How vibration feels in the hand. It can be switched off in PSFR > Settings > Controller.
+- How vibration and adaptive triggers feel in the hand. Each has a switch in PSFR > Settings > Controller. The console was
+  seen sending vibration and an "off" for the triggers, but no trigger effect yet.
 - The PS and Create buttons going to the game instead of to macOS. This was built from Apple's documentation, with no
   controller at hand.
 - The login passcode on a real console. It was tested against a simulated one (`scripts/test-chiaki.sh`).
