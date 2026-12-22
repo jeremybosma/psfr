@@ -5,7 +5,7 @@
   <link rel="self" type="application/atom+xml" href="https://psfr.jeremybosma.nl/blog/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://psfr.jeremybosma.nl/blog"/>
   <id>https://psfr.jeremybosma.nl/blog</id>
-  <updated>2026-12-21T12:00:00+01:00</updated>
+  <updated>2026-12-22T12:00:00+01:00</updated>
   <author><name>Jeremy Bosma</name><uri>https://github.com/jeremybosma</uri></author>
   <icon>https://psfr.jeremybosma.nl/favicon.ico?v=707a56d22a</icon>
   <rights>Copyright 2026 Jeremy Bosma</rights>
@@ -14,7 +14,7 @@
     <link rel="alternate" type="text/html" href="https://psfr.jeremybosma.nl/blog/gta-vi-60-fps-mac"/>
     <id>https://psfr.jeremybosma.nl/blog/gta-vi-60-fps-mac</id>
     <published>2026-11-21T12:00:00+01:00</published>
-    <updated>2026-12-21T12:00:00+01:00</updated>
+    <updated>2026-12-22T12:00:00+01:00</updated>
     <author><name>Jeremy Bosma</name></author>
     <category term="Guide"/>
     <summary>A practical guide to playing GTA VI at 60 FPS on a Mac with PS5 Remote Play and PSFR: what you need, setup, away from home, the 37 ms cost and fixes.</summary>
