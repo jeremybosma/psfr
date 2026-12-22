@@ -382,6 +382,6 @@ RGB grid of any region of the newest frame) and `scripts/fgsock.py` were added f
 - **No upscaling or neural image enhancement.** Veyra's NVIDIA-specific effects have no counterpart here; this app
   does frame generation only. The picture is scaled to the window with bilinear filtering.
 - HEVC, 720p, and 30 FPS stream settings exist in Diagnostics but were not measured. HDR is not supported.
-- The console's login passcode prompt is not supported; touchpad, gyro, rumble, haptics, and microphone are not forwarded.
+- Touchpad, gyro, haptics, and microphone are not forwarded.
 - The app links Homebrew libraries from `/opt/homebrew` and is ad-hoc signed, so it runs on this Mac, not as a
   distributable bundle.

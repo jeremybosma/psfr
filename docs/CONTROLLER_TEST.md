@@ -1,7 +1,7 @@
 # Physical controller test
 
-No controller was connected to the Mac during development, so this path is implemented and unit-tested but has
-never been tried with real hardware. It takes about ten minutes.
+A DualSense has been played through PSFR and worked, but nobody has gone through these steps one by one yet. It takes
+about ten minutes.
 
 ## Before you start
 
@@ -28,11 +28,15 @@ never been tried with real hardware. It takes about ten minutes.
    Cross). No button may stay held afterwards. chiaki-ng fixed stuck buttons in this situation after the version
    pinned here, so this is the step most likely to show a fault.
 8. Disconnect the controller (switch it off) while a stick is held. The game must stop moving within a second.
-9. Optional, for a latency feel: toggle frame generation with ⌘E while playing and note whether the extra delay
+9. **Vibration**: do something in the game that rumbles. The controller should vibrate, and stop when you pause the game, when
+   you press Stop during a rumble, and when you quit PSFR during one. `fgctl status` shows the messages received under `rumble`.
+10. **PS and Create**: press each one briefly, then hold it for two seconds. The console should react and macOS should not.
+    `fgctl status` shows `left_to_game` under `system_buttons`. After Stop, macOS handles them again.
+11. Optional, for a latency feel: toggle frame generation with ⌘E while playing and note whether the extra delay
    (about 37 ms at 60 FPS) bothers you; try Diagnostics → Pacing → Responsive.
 
 ## What to report
 
 Which step failed, what the game did, and the output of `fgctl status` taken right after. Not covered even by
-this test: haptics, adaptive triggers, the gyroscope, the touchpad surface, and the microphone, none of which the
+this test: the DualSense's finer haptics, adaptive triggers, the gyroscope, the touchpad surface, and the microphone, none of which the
 player forwards.

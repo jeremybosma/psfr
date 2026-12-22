@@ -59,6 +59,9 @@ flowchart LR
   lead time. The queue is bounded and late frames are dropped rather than shown late.
 - **Presentation**: a display-link thread asks for the due frame each refresh, and the time each frame
   actually reached the display is read back from Metal. Only that is reported as "presented".
+- **Sound**: plays from a ring buffer as deep as the picture's delay. When the Mac's sound output changes, sound
+  moves to the new one and is brought back in step with the picture. Wireless headphones add delay of their own; part of it is made up by
+  buffering less, down to 60 ms.
 - **Scaling**: the 1080p picture is enlarged to the window with Lanczos resampling. It adds no detail.
 - **Not used**: MetalFX frame interpolation needs motion vectors and depth from a game engine, which a
   video stream does not have. VideoToolbox super resolution does not accept a 1080p input. There is no neural
@@ -86,8 +89,12 @@ Pinned versions are listed in [NOTICE.md](NOTICE.md).
    Pairing has to happen once on the console's own network.
 2. Press **Start**. The toolbar switches frame generation **Off / 60 FPS** on the same stream at any time
    (also ⌘E), and has full screen and Diagnostics (⌘D).
-3. A controller connected to the Mac is passed through. This path has not been tried with real hardware yet;
-   [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is the checklist. Without one, use the keyboard (below).
+3. A controller connected to the Mac is passed through, and the game's vibration is passed back to it. While you play, the
+   PS and Create buttons go to the game instead of to macOS. Without a controller, use the keyboard (below).
+4. If your PlayStation user has a login passcode, PSFR asks for it when the console does. It is sent to the console and not
+   saved or logged.
+
+The display stays on while a game is streaming.
 
 ### Options
 
@@ -244,7 +251,8 @@ Update checks contact `psfr.jeremybosma.nl` and can be switched off in Settings 
 - Generated frames are estimates. Fast small objects, particles and transparency can smear; a scene cut is
   detected and not interpolated across.
 - Frame generation adds delay by design: a frame between two pictures cannot exist before the second arrives.
-- HDR, haptics, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded.
+- HDR, adaptive triggers, the gyroscope, the touchpad surface and the microphone are not forwarded. Vibration is ordinary
+  rumble, not the DualSense's finer haptics.
 - Remote Play itself must be allowed on the console, and pairing needs the console's own network once.
 
 ## Not tested
@@ -253,6 +261,10 @@ Stated plainly, so nobody assumes otherwise:
 
 - Physical controllers beyond one evening. A DualSense was played through PSFR once and worked; the checklist in
   [docs/CONTROLLER_TEST.md](docs/CONTROLLER_TEST.md) is still open and its timing was not measured.
+- How vibration feels in the hand. It can be switched off in PSFR > Settings > Controller.
+- The PS and Create buttons going to the game instead of to macOS. This was built from Apple's documentation, with no
+  controller at hand.
+- The login passcode on a real console. It was tested against a simulated one (`scripts/test-chiaki.sh`).
 - Sustained driving. The 30-minute run panned the map; the driving run ended after about two minutes, so there are no
   long measurements or artifact checks at speed.
 - Any Mac other than one M5 MacBook Pro, and any console or game other than one PS5 running GTA VI.

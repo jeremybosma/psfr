@@ -27,7 +27,9 @@ final class AppModel: ObservableObject {
         }
     }
 
-    @Published var phase: Phase = .ready
+    @Published var phase: Phase = .ready { didSet { phaseChanged(from: oldValue) } }
+    /// Set while the console waits for its login passcode.
+    @Published private(set) var passcode: PasscodePrompt?
     @Published var enhancement = true
     @Published var stats = StatsSnapshot()
     @Published var input = InputStatus()
@@ -42,6 +44,7 @@ final class AppModel: ObservableObject {
     /// The bitrate whose lower alternative was turned down, so it is not suggested again.
     private var declinedBitrateKbps = UserDefaults.standard.integer(forKey: "declinedBitrateKbps")
     @Published var inferenceScale = 1.0
+    @Published private(set) var vibration = UserDefaults.standard.object(forKey: "vibration") as? Bool ?? true
     @Published var outputFPS = 60.0
     @Published var sharpScaling = true
     @Published var pacing = Pacing.smooth
@@ -67,7 +70,9 @@ final class AppModel: ObservableObject {
     nonisolated let mixer = InputMixer()
     nonisolated let audio = AudioPlayer()
     nonisolated let box = SessionBox()
-    private var gamepad: Gamepad?
+    nonisolated let rumble = RumbleDriver()
+    private let displayHold = DisplayHold()
+    private(set) var gamepad: Gamepad?
     var keyboard: KeyboardPad?
     @Published var showKeys = false
     let telemetry = Telemetry()
@@ -83,7 +88,7 @@ final class AppModel: ObservableObject {
         if UserDefaults.standard.object(forKey: "sharpScaling") != nil { setSharpScaling(UserDefaults.standard.bool(forKey: "sharpScaling")) }
         if UserDefaults.standard.double(forKey: "outputFPS") == 120, (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 { setOutputFPS(120) }
         phase = credentials.console == nil || !credentials.isSignedIn ? .needsSetup : .ready
-        gamepad = Gamepad(mixer: mixer)
+        gamepad = Gamepad(mixer: mixer, rumble: rumble, vibrates: vibration)
         gamepad?.onLag = { [pipeline] ms in pipeline.stats.sample("padLag", ms: ms) }
         if ProcessInfo.processInfo.environment["FG_MEASURE_MAIN"] != nil {
             // Diagnostic: how long work queued on the main thread waits, sampled every 10 ms.
@@ -114,6 +119,16 @@ final class AppModel: ObservableObject {
     /// A console waking from rest mode often misses the first attempt and answers the second, so one silent attempt is retried.
     var retriedSilentConsole = false
 
+    /// Everything that must hold only while a game streams follows the phase, so no way of ending a session can miss it.
+    private func phaseChanged(from old: Phase) {
+        let streaming = phase == .streaming
+        if case .connecting = phase {} else { passcode = nil }
+        guard streaming != (old == .streaming) else { return }
+        displayHold.set(streaming)
+        rumble.setPlaying(streaming)
+        gamepad?.isPlaying = streaming
+    }
+
     func note(_ m: String) {
         messages.append(m)
         if messages.count > 200 { messages.removeFirst(messages.count - 200) }
@@ -128,6 +143,8 @@ final class AppModel: ObservableObject {
         if let s = box.get() { rttMs = s.roundTripMs; hardwareDecode = s.isHardwareDecoding }
         audio.setVideoDelay(seconds: enhancement ? stats.targetDelayMs / 1000 : 0)
         audio.muted = muted
+        // With no picture coming in, a message that would end a vibration is not coming either.
+        if phase == .streaming, stats.streamFPS == 0 { rumble.silence() }
         if phase == .streaming { telemetry.tick(stats: stats, audio: audioStatus, rttMs: rttMs) }
     }
 
@@ -165,6 +182,12 @@ final class AppModel: ObservableObject {
         sharpScaling = on
         PresentTuning.sharpScaling = on
         UserDefaults.standard.set(on, forKey: "sharpScaling")
+    }
+
+    func setVibration(_ on: Bool) {
+        vibration = on
+        gamepad?.vibrates = on
+        UserDefaults.standard.set(on, forKey: "vibration")
     }
 
     func setOutputFPS(_ fps: Double) {
@@ -299,7 +322,15 @@ final class AppModel: ObservableObject {
         if internet == nil { phase = .connecting("Connecting to \(console.nickname)…") }
         do {
             let session = try RemoteSession(console: console, accountID: account, profile: profile, pipeline: pipeline, audio: audio, internet: internet)
-            session.onEvent = { [weak self] event in Task { @MainActor in self?.handleEvent(event) } }
+            // A session that was already given up still reports its end, which must not touch the one started after it.
+            session.onEvent = { [weak self, weak session] event in
+                Task { @MainActor in
+                    guard let self, let session, self.box.get() === session else { return }
+                    self.handleEvent(event)
+                }
+            }
+            session.onRumble = { [rumble] heavy, light in rumble.message(heavy: heavy, light: light) }
+            session.onVibrationStrength = { [rumble] in rumble.setStrength($0) }
             session.onLog = { [weak self] line in Task { @MainActor in self?.note(line) } }
             pipeline.discontinuity()
             pipeline.stats.reset()
@@ -356,8 +387,10 @@ final class AppModel: ObservableObject {
             mixer.setStreamActive(true)
             telemetry.begin(stats: pipeline.stats.snapshot(), audio: audio.snapshot)
             linkNoticeDismissed = false
-        case .loginPinRequested:
-            note("The console asked for its login passcode; that is not supported yet.")
+        case .loginPinRequested(let incorrect):
+            guard case .connecting = phase else { return }
+            phase = .connecting("\(credentials.console?.nickname ?? "The PS5") asks for your login passcode")
+            passcode = PasscodePrompt(incorrect: incorrect)
         case .quit(let reason, let isError):
             telemetry.end(reason: isError ? "error" : "user", model: self)
             teardown()
@@ -368,11 +401,17 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func submitPasscode(_ code: String) {
+        guard let session = box.get(), let accepted = passcode?.submit(code) else { return }
+        session.setLoginPin(accepted)
+    }
+
     /// Returns input to neutral first, then releases the session off the main thread (closing joins libchiaki's threads).
     private func teardown() {
         mixer.setStreamActive(false)
         keyboard?.releaseAll()
         pendingInternet = nil
+        passcode = nil
         let s = box.get()
         box.set(nil)
         s?.setController(.neutral)
@@ -390,6 +429,8 @@ final class AppModel: ObservableObject {
     func shutdown() {
         telemetry.end(reason: "quit", model: self, wait: true)
         teardown()
+        rumble.stopNow()
+        displayHold.set(false)
         server?.stop()
     }
 }

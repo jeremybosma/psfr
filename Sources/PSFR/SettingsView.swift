@@ -37,6 +37,16 @@ struct SettingsView: View {
 
             Form {
                 Section {
+                    Toggle("Vibration", isOn: Binding(get: { model.vibration }, set: { model.setVibration($0) }))
+                } footer: {
+                    Text("Passes the game's vibration on to the controller connected to this Mac, at the strength set on the PS5.").foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Controller", systemImage: "gamecontroller") }
+
+            Form {
+                Section {
                     Toggle("Check for updates automatically", isOn: Binding(get: { updater.automaticChecks }, set: { updater.automaticChecks = $0 }))
                     Button("Check Now…") { updater.checkForUpdates() }
                 } footer: {
