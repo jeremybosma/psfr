@@ -3,6 +3,28 @@
     <channel>
         <title>PSFR</title>
         <item>
+            <title>1.1.0</title>
+            <pubDate>Tue, 22 Dec 2026 01:46:08 +0100</pubDate>
+            <link>https://psfr.jeremybosma.nl</link>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>PSFR 1.1.0</h2>
+<ul>
+<li>Sound follows the Mac's output during a session. Switch to AirPods or back to the speakers and it moves along, without restarting the stream.</li>
+<li>The display stays on while a game is streaming, also when you only touch the controller.</li>
+</ul>
+<h3>New, not fully tested</h3>
+<ul>
+<li>Vibration is passed on to your controller, and a DualSense also gets the game's adaptive triggers. In testing, vibration data came in from the PS5 and the normal controls kept working. How both feel in the hand is not confirmed yet, and no trigger effect came up in the parts we tested. Each has a switch in Settings &gt; Controller.</li>
+<li>If your PlayStation user has a login passcode, PSFR asks for it when the PS5 does, and does not save it. This was tested against a simulated console only.</li>
+<li>The PS and Create buttons go to the game instead of to macOS while you play. This has not been tried with a controller yet.</li>
+</ul>
+<p>The trigger conversion is adapted from the open source project DualStream.</p>
+]]></description>
+            <enclosure url="https://psfr.jeremybosma.nl/download/PSFR-1.1.0.zip" length="6931577" type="application/octet-stream" sparkle:edSignature="So1RfABHWRXUHTNy+gweLXqOghVNjse5emWR0iX0qAi4C19+raDljhdpnYfVpxdihLMdE0TYK+27cx1CWFAsCA=="/>
+        </item>
+        <item>
             <title>1.0.4</title>
             <pubDate>Tue, 22 Dec 2026 00:19:10 +0100</pubDate>
             <link>https://psfr.jeremybosma.nl</link>
